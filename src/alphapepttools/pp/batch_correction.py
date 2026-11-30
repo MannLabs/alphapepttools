@@ -1,70 +1,41 @@
 import logging
+from typing import cast
 
 import anndata as ad
 import numpy as np
+import pandas as pd
 import scanpy
 
 from alphapepttools._decorator import deprecated_copy
 from alphapepttools._utils import get_matrix
+from alphapepttools.pp._utils import _subset_adata
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 
-def coerce_nans_to_batch(
-    adata: ad.AnnData,
-    batch: str,
-) -> ad.AnnData:
-    """Coerce NaN values in a batch column to a single "NA" batch.
+def _coerce_nans_to_batch(batch_values: pd.Series) -> pd.Series:
+    """Replace missing values in a batch column with a single "NA" batch.
 
     Parameters
     ----------
-    adata
-        Annotated data matrix, where rows are cells and columns are features
-    batch
-        Name of the batch feature in obs, the variation associated with this feature will be corrected
+    batch_values
+        Batch labels, e.g. a column of `adata.obs`
 
     Returns
     -------
-    Annotated data matrix with NaN values in the batch column replaced by "NA"
-
-    Examples
-    --------
-    .. code-block:: python
-
-        import anndata as ad
-        import pandas as pd
-        import numpy as np
-        from alphapepttools.pp.batch_correction import coerce_nans_to_batch
-
-        # Create a sample AnnData object with NaN values in the batch column
-        data = np.random.rand(5, 3)
-        obs = pd.DataFrame({"batch": ["A", "B", np.nan, "A", np.nan]})
-        var = pd.DataFrame(index=["gene1", "gene2", "gene3"])
-        adata = ad.AnnData(X=data, obs=obs, var=var)
-
-        # Apply the function to coerce NaNs to 'NA'
-        adata_corrected = coerce_nans_to_batch(adata, batch="batch")
-        print(adata_corrected.obs["batch"].unique())
-        # ['A' 'B' 'NA']
-
+    Copy of `batch_values` with object dtype in which missing values are replaced by "NA"
     """
-    adata = adata.copy()
-
-    if adata.obs[batch].isna().sum() > 0:
-        logger.info(f" coerce_nans_to_batch: Replacing NaNs in {batch} with 'NA'...")
-        # Categorical columns reject fill values that are not among their categories
-        adata.obs[batch] = adata.obs[batch].astype(object).fillna("NA")
-    else:
-        logger.info(f" No NaNs found in {batch}.")
-
-    return adata
+    # Categorical columns reject fill values that are not among their categories
+    return batch_values.astype(object).fillna("NA")
 
 
 def drop_singleton_batches(
     adata: ad.AnnData,
     batch: str,
-) -> ad.AnnData:
+    *,
+    inplace: bool = True,
+) -> ad.AnnData | None:
     """Drop samples from batches that contain only a single sample.
 
     Parameters
@@ -73,10 +44,13 @@ def drop_singleton_batches(
         Annotated data matrix, where rows are cells and columns are features
     batch
         Name of the batch feature in obs, the variation associated with this feature will be corrected
+    inplace
+        If `True` (default), subsets `adata` inplace and returns `None`. If `False`, returns a filtered copy
+        of `adata` and leaves `adata` unchanged.
 
     Returns
     -------
-    Annotated data matrix with samples from singleton batches removed
+    If `inplace=True`, `None`. If `inplace=False`, a copy of `adata` with samples from singleton batches removed
 
     Examples
     --------
@@ -94,28 +68,33 @@ def drop_singleton_batches(
         adata = ad.AnnData(X=data, obs=obs, var=var)
 
         # Apply the function to drop singleton batches
-        adata_filtered = drop_singleton_batches(adata, batch="batch")
+        adata_filtered = drop_singleton_batches(adata, batch="batch", inplace=False)
         print(adata_filtered.shape)  # (2, 3) - only samples from batch "B" remain
 
     """
-    adata = adata.copy()
-
     # Always coerce NA values in the batch column into a single "NA" batch
-    # suppress logging here:
-    adata = coerce_nans_to_batch(adata, batch)
+    has_missing_batches = adata.obs[batch].isna().any()
+    batch_values = (
+        _coerce_nans_to_batch(cast("pd.Series", adata.obs[batch])) if has_missing_batches else adata.obs[batch]
+    )
 
     # If any level of the to-correct data has only one level, drop it
-    batch_level_count = adata.obs.groupby(batch)[batch].transform("count")
+    batch_level_count = batch_values.groupby(batch_values).transform("count")
 
     if any(batch_level_count == 1):
-        singleton_batch_samples = adata.obs.loc[batch_level_count == 1, batch]
+        singleton_batch_samples = batch_values[batch_level_count == 1]
         logger.info(
             f" coerce_nans_to_batch: Some levels of batch '{batch}' have only one sample. Dropped samples and their respective value in '{batch}': {list(zip(singleton_batch_samples.index.tolist(), singleton_batch_samples.tolist(), strict=False))}"
         )
-        return adata[batch_level_count > 1, :].copy()
-    logger.info(f" coerce_nans_to_batch: No singleton batches found for {batch}.")
+    else:
+        logger.info(f" coerce_nans_to_batch: No singleton batches found for {batch}.")
 
-    return adata
+    is_kept = (batch_level_count > 1).to_numpy()
+    adata = _subset_adata(adata, is_kept, axis=0, inplace=inplace)
+    if has_missing_batches:
+        adata.obs[batch] = batch_values[is_kept].to_numpy()
+
+    return None if inplace else adata
 
 
 @deprecated_copy(since="0.5.0", removed_in="0.6.0")
@@ -206,7 +185,7 @@ def scanpy_pycombat(
     # Harmonize NA values in the batch column into a single "NA" batch
     if proxy.obs[batch].isna().any():
         logger.info(f" scanpy_pycombat: Found NaNs in {batch}, coercing them into a 'NA' batch...")
-        proxy = coerce_nans_to_batch(proxy, batch)
+        proxy.obs[batch] = _coerce_nans_to_batch(cast("pd.Series", proxy.obs[batch]))
 
     # Batch correct; apparently pyCombat from scanpy sets everything to nan if there is a batch that contains only one cell
     # i.e. if a sample only occurs once per plate, everything fails and we get all nans
