@@ -78,16 +78,16 @@ def drop_singleton_batches(
         _coerce_nans_to_batch(cast("pd.Series", adata.obs[batch])) if has_missing_batches else adata.obs[batch]
     )
 
-    # If any level of the to-correct data has only one level, drop it
+    # Drop samples whose batch contains only one sample
     batch_level_count = batch_values.groupby(batch_values).transform("count")
 
-    if any(batch_level_count == 1):
+    if (batch_level_count == 1).any():
         singleton_batch_samples = batch_values[batch_level_count == 1]
         logger.info(
-            f" coerce_nans_to_batch: Some levels of batch '{batch}' have only one sample. Dropped samples and their respective value in '{batch}': {list(zip(singleton_batch_samples.index.tolist(), singleton_batch_samples.tolist(), strict=False))}"
+            f" drop_singleton_batches: Some levels of batch '{batch}' have only one sample. Dropped samples and their respective value in '{batch}': {list(zip(singleton_batch_samples.index.tolist(), singleton_batch_samples.tolist(), strict=False))}"
         )
     else:
-        logger.info(f" coerce_nans_to_batch: No singleton batches found for {batch}.")
+        logger.info(f" drop_singleton_batches: No singleton batches found for {batch}.")
 
     is_kept = (batch_level_count > 1).to_numpy()
     adata = _subset_adata(adata, is_kept, axis=0, inplace=inplace)
