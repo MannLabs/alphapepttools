@@ -1511,6 +1511,33 @@ def test_coerce_to_dataframe(
 # Contract tests for the `inplace` argument of shape-changing functions
 N_VIEW_OBS = 5
 
+
+@pytest.fixture
+def adata_with_missing_values() -> ad.AnnData:
+    """AnnData with missing values in the data and the metadata, and a layer"""
+    X = np.array(
+        [
+            [1.0, np.nan, 3.0, 4.0, np.nan],
+            [2.0, 2.0, np.nan, 5.0, np.nan],
+            [3.0, 3.0, 3.0, np.nan, np.nan],
+            [4.0, 4.0, 4.0, 4.0, 1.0],
+            [5.0, np.nan, 5.0, 5.0, np.nan],
+            [6.0, 6.0, 6.0, 6.0, 2.0],
+        ]
+    )
+    obs = pd.DataFrame(
+        {
+            "batch": ["a", "a", "b", np.nan, np.nan, "c"],
+            "condition": ["ctrl", "treat", "ctrl", np.nan, "treat", "ctrl"],
+        },
+        index=[f"s{i}" for i in range(1, 7)],
+    )
+    var = pd.DataFrame({"score": [0.1, np.nan, 0.7, 0.3, 0.9]}, index=[f"f{i}" for i in range(1, 6)])
+    adata = ad.AnnData(X=X, obs=obs, var=var)
+    adata.layers["raw"] = X * 2
+    return adata
+
+
 INPLACE_CASES = [
     pytest.param(
         apt.pp.filter_by_metadata,
