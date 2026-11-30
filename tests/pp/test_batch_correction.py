@@ -5,7 +5,7 @@ import pytest
 import scanpy
 from anndata.tests.helpers import assert_adata_equal
 
-from alphapepttools.pp.batch_correction import coerce_nans_to_batch, drop_singleton_batches, scanpy_pycombat
+from alphapepttools.pp.batch_correction import _coerce_nans_to_batch, drop_singleton_batches, scanpy_pycombat
 from alphapepttools.pp.impute import impute_gaussian
 
 
@@ -38,12 +38,20 @@ def pycombat_test_data_complex():
     return make_dummy_data()
 
 
+@pytest.fixture
+def adata_with_singleton_batches() -> ad.AnnData:
+    """AnnData with singleton batches (`b`, `c`), missing batch labels and a layer"""
+    X = np.arange(12, dtype=float).reshape(6, 2)
+    obs = pd.DataFrame({"batch": ["a", "a", "b", np.nan, np.nan, "c"]}, index=[f"s{i}" for i in range(1, 7)])
+    return ad.AnnData(X=X, obs=obs, layers={"raw": X * 2})
+
+
 def test_drop_singleton_batches():
     df = pd.DataFrame({"A": [1, 2, 3, 4, 5], "B": [1, 1, 2, 2, 3]}, index=list("ABCDE"))
     md = pd.DataFrame({"batch": ["x", "x", "y", "y", "z"]}, index=list("ABCDE"))
     adata = ad.AnnData(df, obs=md)
 
-    result = drop_singleton_batches(adata, "batch")
+    result = drop_singleton_batches(adata, "batch", inplace=False)
 
     expected_batch = ["x", "x", "y", "y"]
     assert result.obs["batch"].tolist() == expected_batch
@@ -51,19 +59,17 @@ def test_drop_singleton_batches():
 
 @pytest.mark.parametrize("batch_dtype", [object, "category"])
 def test_convert_na_to_batch(batch_dtype):
-    df = pd.DataFrame({"A": [1, 2, 3], "B": [1, 2, 3]}, index=list("ABC"))
-    md = pd.DataFrame({"batch": ["x", np.nan, "y"]}, index=list("ABC")).astype(batch_dtype)
-    adata = ad.AnnData(df, obs=md)
+    batch_values = pd.Series(["x", np.nan, "y"], index=list("ABC")).astype(batch_dtype)
 
-    result = coerce_nans_to_batch(adata, "batch")
+    result = _coerce_nans_to_batch(batch_values)
 
-    expected_batch = ["x", "NA", "y"]
-    assert result.obs["batch"].tolist() == expected_batch
+    assert result.tolist() == ["x", "NA", "y"]
 
 
 def _expected_combat(adata: ad.AnnData, batch: str, covariates: list[str] | None, layer: str | None) -> ad.AnnData:
     """Reference result: copy of `adata` where only the target matrix is replaced by its scanpy.pp.combat correction."""
-    proxy = coerce_nans_to_batch(ad.AnnData(X=adata.to_df(layer=layer).to_numpy(), obs=adata.obs.copy()), batch)
+    proxy = ad.AnnData(X=adata.to_df(layer=layer).to_numpy(), obs=adata.obs.copy())
+    proxy.obs[batch] = _coerce_nans_to_batch(proxy.obs[batch])
     corrected = scanpy.pp.combat(proxy, key=batch, covariates=covariates, inplace=False)
 
     expected = adata.copy()
@@ -72,6 +78,60 @@ def _expected_combat(adata: ad.AnnData, batch: str, covariates: list[str] | None
     else:
         expected.layers[layer] = corrected
     return expected
+
+
+@pytest.mark.parametrize("as_view", [False, True], ids=["actual", "view"])
+def test_drop_singleton_batches_inplace_false_returns_modified_copy(
+    adata_with_singleton_batches: ad.AnnData, *, as_view: bool
+) -> None:
+    """`inplace=False` returns a subset actual object and leaves the input (and the parent of a view) unchanged."""
+    adata_input = adata_with_singleton_batches[:5] if as_view else adata_with_singleton_batches
+    adata_input_before = adata_input.copy()
+    parent_before = adata_with_singleton_batches.copy()
+
+    result = drop_singleton_batches(adata_input, batch="batch", inplace=False)
+
+    assert isinstance(result, ad.AnnData)
+    assert not result.is_view
+    assert result.n_obs < adata_input.n_obs
+    assert adata_input.is_view == as_view
+    assert_adata_equal(adata_input, adata_input_before)
+    assert_adata_equal(adata_with_singleton_batches, parent_before)
+
+
+# Writing metadata to a view initializes it as an actual object, which anndata reports with a warning
+@pytest.mark.filterwarnings("ignore::anndata.ImplicitModificationWarning")
+@pytest.mark.parametrize("as_view", [False, True], ids=["actual", "view"])
+def test_drop_singleton_batches_inplace_true_matches_inplace_false(
+    adata_with_singleton_batches: ad.AnnData, *, as_view: bool
+) -> None:
+    """`inplace=True` returns None and subsets the input to match the `inplace=False` result.
+
+    A view input becomes an actual object and its parent stays unchanged.
+    """
+    adata_input = adata_with_singleton_batches[:5] if as_view else adata_with_singleton_batches
+    expected = drop_singleton_batches(adata_input, batch="batch", inplace=False)
+    parent_before = adata_with_singleton_batches.copy()
+
+    result = drop_singleton_batches(adata_input, batch="batch", inplace=True)
+
+    assert result is None
+    assert not adata_input.is_view
+    assert_adata_equal(adata_input, expected)
+    if as_view:
+        assert_adata_equal(adata_with_singleton_batches, parent_before)
+
+
+@pytest.mark.parametrize("inplace", [True, False])
+def test_drop_singleton_batches_coerces_missing_batch(
+    adata_with_singleton_batches: ad.AnnData, *, inplace: bool
+) -> None:
+    """Missing batch labels are grouped into an `NA` batch, which is kept if it has more than one sample."""
+    result = drop_singleton_batches(adata_with_singleton_batches, batch="batch", inplace=inplace)
+
+    adata_result = adata_with_singleton_batches if inplace else result
+    assert adata_result.obs_names.tolist() == ["s1", "s2", "s4", "s5"]
+    assert adata_result.obs["batch"].tolist() == ["a", "a", "NA", "NA"]
 
 
 @pytest.mark.parametrize("inplace", [True, False])
@@ -100,7 +160,7 @@ def test_scanpy_pycombat(
 
     adata = ad.AnnData(df, obs=md)
     adata = impute_gaussian(adata, inplace=False)
-    adata = drop_singleton_batches(adata, batch="batch")
+    drop_singleton_batches(adata, batch="batch", inplace=True)
     # Layer must differ from X, otherwise correcting the wrong matrix goes unnoticed
     adata.layers["new_layer"] = adata.X * 2 + 3
     original = adata.copy()
