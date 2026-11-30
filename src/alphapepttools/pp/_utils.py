@@ -1,6 +1,8 @@
 from typing import Literal
 
+import anndata as ad
 import numpy as np
+import numpy.typing as npt
 import pandas as pd
 
 
@@ -93,3 +95,42 @@ def _raise_on_missing_value(
     """
     if not (data == value).any():
         raise ValueError(f"`{value_name}` {value!r} does not exist in the provided column. {custom_message or ''}")
+
+
+def _subset_adata(
+    adata: ad.AnnData,
+    mask: npt.ArrayLike,
+    *,
+    axis: int,
+    inplace: bool,
+) -> ad.AnnData:
+    """Subset observations (`axis=0`) or features (`axis=1`) of an AnnData object
+
+    Parameters
+    ----------
+    adata
+        AnnData object to subset
+    mask
+        Boolean mask along `axis` selecting the entries to keep
+    axis
+        0 to subset observations, 1 to subset features
+    inplace
+        If `True`, `adata` itself is subset and returned. If `False`, `adata` is left unchanged
+        and a subset copy is returned
+
+    Returns
+    -------
+    The subset AnnData object, which is never a view
+    """
+    mask = np.asarray(mask, dtype=bool)
+    if not inplace:
+        # Copying only the subset avoids duplicating the full object before slicing it
+        return adata[mask, :].copy() if axis == 0 else adata[:, mask].copy()
+
+    # Private anndata API (as used by scanpy): plain slicing would return a view, which
+    # writes through to its parent on subsequent modification
+    if axis == 0:
+        adata._inplace_subset_obs(mask)  # noqa: SLF001
+    else:
+        adata._inplace_subset_var(mask)  # noqa: SLF001
+    return adata
