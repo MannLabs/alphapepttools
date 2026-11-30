@@ -1,9 +1,11 @@
 import warnings
+from importlib.metadata import version
 
 import anndata as ad
 import numpy as np
 import pandas as pd
 import pytest
+from packaging.version import Version
 from scipy import sparse
 
 from alphapepttools.pp.transform import _detect_special_values, detect_special_values, drop_special_values, nanlog
@@ -235,7 +237,21 @@ def test_drop_special_values_inplace_false_matches_inplace_true(
     np.testing.assert_array_equal(special_values_adata.layers["counts"], original.layers["counts"])
 
 
-@pytest.mark.parametrize("inplace", [True, False])
+@pytest.mark.parametrize(
+    "inplace",
+    [
+        pytest.param(
+            True,
+            marks=pytest.mark.xfail(
+                Version(version("anndata")) < Version("0.13"),
+                reason="anndata < 0.13 writes modifications of a view through to its parent object. "
+                "View handling of inplace functions is currently not addressed (#270)",
+                strict=True,
+            ),
+        ),
+        False,
+    ],
+)
 def test_drop_special_values_view(
     special_values_adata: ad.AnnData, special_values_expected: np.ndarray, *, inplace: bool
 ) -> None:
