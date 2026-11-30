@@ -1,9 +1,11 @@
 import warnings
+from collections.abc import Callable
 
 import anndata as ad
 import numpy as np
 import pandas as pd
 import pytest
+from anndata.tests.helpers import assert_adata_equal
 
 import alphapepttools as apt
 from alphapepttools.pp.data import (
@@ -297,10 +299,10 @@ def test_add_metadata(
     adata.var = pd.DataFrame({"UniProtID_new": ["P23456", "P34567", "P45678"]}, index=["G1", "G2", "G3"])
 
     # Add metadata to data
-    adata = apt.pp.add_metadata(
+    apt.pp.add_metadata(
         adata, sample_metadata, axis=0, keep_data_shape=keep_data_shape, keep_existing_metadata=keep_existing_metadata
     )
-    adata = apt.pp.add_metadata(
+    apt.pp.add_metadata(
         adata, feature_metadata, axis=1, keep_data_shape=keep_data_shape, keep_existing_metadata=keep_existing_metadata
     )
 
@@ -357,12 +359,12 @@ def test_add_metadata_nonmatching_sample_metadata(
         adata_before = adata.copy()
         with pytest.raises(ValueError):
             # when
-            adata = apt.pp.add_metadata(adata, md, axis=axis)
+            apt.pp.add_metadata(adata, md, axis=axis)
         assert adata.obs.equals(adata_before.obs)
         assert adata.var.equals(adata_before.var)
         assert np.array_equal(adata.X, adata_before.X)
     else:
-        adata = apt.pp.add_metadata(adata, md, axis=axis)
+        apt.pp.add_metadata(adata, md, axis=axis)
 
 
 # Test handling of incoming columns that overlap with existing metadata
@@ -454,8 +456,9 @@ def adata_for_filtering():
             index=df.columns,
         )
         adata = apt.pp.data._to_anndata(df)
-        adata = apt.pp.add_metadata(adata, sample_md, axis=0)
-        return apt.pp.add_metadata(adata, feature_md, axis=1)
+        apt.pp.add_metadata(adata, sample_md, axis=0)
+        apt.pp.add_metadata(adata, feature_md, axis=1)
+        return adata
 
     return make_dummy_data()
 
@@ -736,9 +739,10 @@ def adata_for_filtering():
     ],
 )
 def test_filter_by_metadata(adata_for_filtering, expected_adata_index, filter_dict, axis, logic, action):
-    adata = adata_for_filtering.copy()
     # when
-    adata = apt.pp.filter_by_metadata(adata, filter_dict, axis=axis, logic=logic, action=action)
+    adata = apt.pp.filter_by_metadata(
+        adata_for_filtering, filter_dict, axis=axis, logic=logic, action=action, inplace=False
+    )
     # then
     if len(expected_adata_index) == 0:
         assert adata.n_obs == 0 if axis == 0 else adata.n_vars == 0
@@ -1237,6 +1241,7 @@ def test_filter_data_completeness(
         groups=groups,
         action=action,
         keep_strategy=keep_strategy,
+        inplace=False,
     )
 
     # then
@@ -1307,7 +1312,9 @@ def test_filter_data_completeness_unknown_kwarg(data_test_completeness_filter):
 def test_filter_data_completeness_threshold_type_does_not_select_mode(
     data_test_completeness_filter, expected_columns, max_missing_kwargs
 ):
-    adata_filtered = apt.pp.filter_data_completeness(data_test_completeness_filter, **max_missing_kwargs, action="drop")
+    adata_filtered = apt.pp.filter_data_completeness(
+        data_test_completeness_filter, **max_missing_kwargs, action="drop", inplace=False
+    )
     assert adata_filtered.var.index.to_list() == expected_columns
 
 
@@ -1320,7 +1327,12 @@ def test_filter_data_completeness_unused_categories_ignored(data_test_completene
     for max_missing_kwargs in ({"max_missing_fraction": 0.5}, {"max_missing_count": 1}):
         for keep_strategy in ("all", "any"):
             with_unused = apt.pp.filter_data_completeness(
-                adata, **max_missing_kwargs, group_column="batch", keep_strategy=keep_strategy, action="drop"
+                adata,
+                **max_missing_kwargs,
+                group_column="batch",
+                keep_strategy=keep_strategy,
+                action="drop",
+                inplace=False,
             )
             without_unused = apt.pp.filter_data_completeness(
                 data_test_completeness_filter,
@@ -1328,6 +1340,7 @@ def test_filter_data_completeness_unused_categories_ignored(data_test_completene
                 group_column="batch",
                 keep_strategy=keep_strategy,
                 action="drop",
+                inplace=False,
             )
             assert with_unused.var.index.to_list() == without_unused.var.index.to_list()
 
@@ -1423,8 +1436,8 @@ def test_data_column_to_array(
 ):
     # given
     adata = _to_anndata(example_data)
-    adata = apt.pp.add_metadata(adata, example_sample_metadata, axis=0)
-    adata = apt.pp.add_metadata(adata, example_feature_metadata, axis=1)
+    apt.pp.add_metadata(adata, example_sample_metadata, axis=0)
+    apt.pp.add_metadata(adata, example_feature_metadata, axis=1)
 
     # when
     array = data_column_to_array(adata, column) if not transpose else data_column_to_array(adata.transpose(), column)
@@ -1493,3 +1506,136 @@ def test_coerce_to_dataframe(
         )
         # Check that obs columns are included
         assert list(result["cell_type"]) == ["type_A", "type_B", "type_C"]
+
+
+# Contract tests for the `inplace` argument of shape-changing functions
+N_VIEW_OBS = 5
+
+
+@pytest.fixture
+def adata_with_missing_values() -> ad.AnnData:
+    """AnnData with missing values in the data and the metadata, and a layer"""
+    X = np.array(
+        [
+            [1.0, np.nan, 3.0, 4.0, np.nan],
+            [2.0, 2.0, np.nan, 5.0, np.nan],
+            [3.0, 3.0, 3.0, np.nan, np.nan],
+            [4.0, 4.0, 4.0, 4.0, 1.0],
+            [5.0, np.nan, 5.0, 5.0, np.nan],
+            [6.0, 6.0, 6.0, 6.0, 2.0],
+        ]
+    )
+    obs = pd.DataFrame(
+        {
+            "batch": ["a", "a", "b", np.nan, np.nan, "c"],
+            "condition": ["ctrl", "treat", "ctrl", np.nan, "treat", "ctrl"],
+        },
+        index=[f"s{i}" for i in range(1, 7)],
+    )
+    var = pd.DataFrame({"score": [0.1, np.nan, 0.7, 0.3, 0.9]}, index=[f"f{i}" for i in range(1, 6)])
+    adata = ad.AnnData(X=X, obs=obs, var=var)
+    adata.layers["raw"] = X * 2
+    return adata
+
+
+INPLACE_CASES = [
+    pytest.param(
+        apt.pp.filter_by_metadata,
+        {"filter_dict": {"condition": ["ctrl"]}, "axis": 0},
+        id="filter_by_metadata-obs-keep",
+    ),
+    pytest.param(
+        apt.pp.filter_by_metadata,
+        {"filter_dict": {"score": (None, 0.5)}, "axis": 1, "action": "drop"},
+        id="filter_by_metadata-var-drop",
+    ),
+    pytest.param(
+        apt.pp.filter_data_completeness,
+        {"max_missing_fraction": 0.3, "action": "flag"},
+        id="filter_data_completeness-flag",
+    ),
+    pytest.param(
+        apt.pp.filter_data_completeness,
+        {"max_missing_fraction": 0.3, "action": "drop"},
+        id="filter_data_completeness-drop",
+    ),
+    pytest.param(
+        apt.pp.filter_data_completeness,
+        {"max_missing_count": 0, "group_column": "batch", "keep_strategy": "all", "action": "drop"},
+        id="filter_data_completeness-drop-grouped",
+    ),
+    pytest.param(
+        apt.pp.add_metadata,
+        {
+            "incoming_metadata": pd.DataFrame({"age": [30, np.nan, 50, 60]}, index=["s1", "s2", "s4", "s6"]),
+            "axis": 0,
+            "keep_existing_metadata": True,
+        },
+        id="add_metadata-obs-inner-join",
+    ),
+    pytest.param(
+        apt.pp.add_metadata,
+        {
+            "incoming_metadata": pd.DataFrame({"gene": ["g1", None, "g4"]}, index=["f1", "f2", "f4"]),
+            "axis": 1,
+            "keep_data_shape": True,
+        },
+        id="add_metadata-var-left-join",
+    ),
+]
+
+
+@pytest.mark.parametrize("as_view", [False, True], ids=["actual", "view"])
+@pytest.mark.parametrize(("func", "kwargs"), INPLACE_CASES)
+def test_inplace_false_returns_modified_copy(
+    adata_with_missing_values: ad.AnnData, func: Callable, kwargs: dict, *, as_view: bool
+) -> None:
+    """`inplace=False` returns a modified actual object and leaves the input (and the parent of a view) unchanged."""
+    adata_input = adata_with_missing_values[:N_VIEW_OBS] if as_view else adata_with_missing_values
+    adata_input_before = adata_input.copy()
+    parent_before = adata_with_missing_values.copy()
+
+    result = func(adata_input, **kwargs, inplace=False)
+
+    assert isinstance(result, ad.AnnData)
+    assert not result.is_view
+    assert result is not adata_input
+    with pytest.raises(AssertionError):
+        assert_adata_equal(result, adata_input_before)
+    assert adata_input.is_view == as_view
+    assert_adata_equal(adata_input, adata_input_before)
+    assert_adata_equal(adata_with_missing_values, parent_before)
+
+
+# Writing metadata to a view initializes it as an actual object, which anndata reports with a warning
+@pytest.mark.filterwarnings("ignore::anndata.ImplicitModificationWarning")
+@pytest.mark.parametrize("as_view", [False, True], ids=["actual", "view"])
+@pytest.mark.parametrize(("func", "kwargs"), INPLACE_CASES)
+def test_inplace_true_matches_inplace_false(
+    adata_with_missing_values: ad.AnnData, func: Callable, kwargs: dict, *, as_view: bool
+) -> None:
+    """`inplace=True` returns None and modifies the input to match the `inplace=False` result.
+
+    A view input becomes an actual object and its parent stays unchanged.
+    """
+    adata_input = adata_with_missing_values[:N_VIEW_OBS] if as_view else adata_with_missing_values
+    expected = func(adata_input, **kwargs, inplace=False)
+    parent_before = adata_with_missing_values.copy()
+
+    result = func(adata_input, **kwargs, inplace=True)
+
+    assert result is None
+    assert not adata_input.is_view
+    assert_adata_equal(adata_input, expected)
+    if as_view:
+        assert_adata_equal(adata_with_missing_values, parent_before)
+
+
+def test_filter_by_metadata_copy_does_not_write_through(adata_with_missing_values: ad.AnnData) -> None:
+    """Modifying the result of `filter_by_metadata(..., inplace=False)` inplace leaves the original object unchanged."""
+    parent_before = adata_with_missing_values.copy()
+    filtered = apt.pp.filter_by_metadata(adata_with_missing_values, {"condition": "ctrl"}, axis=0, inplace=False)
+
+    apt.pp.nanlog(filtered)
+
+    assert_adata_equal(adata_with_missing_values, parent_before)

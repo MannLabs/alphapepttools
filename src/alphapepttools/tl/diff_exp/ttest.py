@@ -210,8 +210,8 @@ def diff_exp_ttest(
     print(f"Comparing groups: {g1} vs {g2}")
 
     # perform single comparison between the two specified groups
-    g1_df = filter_by_metadata(adata, {between_column: g1}, axis=0).to_df(layer=layer)
-    g2_df = filter_by_metadata(adata, {between_column: g2}, axis=0).to_df(layer=layer)
+    g1_df = filter_by_metadata(adata, {between_column: g1}, axis=0, inplace=False).to_df(layer=layer)
+    g2_df = filter_by_metadata(adata, {between_column: g2}, axis=0, inplace=False).to_df(layer=layer)
 
     comparison_name = f"{g1}_VS_{g2}"
     features = pd.Series(adata.var_names)
