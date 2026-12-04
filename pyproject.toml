@@ -1,6 +1,6 @@
 [build-system]
 build-backend = "hatchling.build"
-requires = [ "hatchling" ]
+requires = [ "hatch-vcs", "hatchling" ]
 
 [project]
 name = "alphapepttools"
@@ -27,7 +27,7 @@ dependencies = [
   "alphabase",
   "anndata",
   "bpca>=0.1",
-  "cmcrameri",          # TODO: remove this to optional dependencies?
+  "cmcrameri<2",        # TODO: remove this to optional dependencies?
   "matplotlib>=3.10.5", # 3.10.5 contains a critical fix (https://github.com/matplotlib/matplotlib/pull/30217) to make matplotlib compatible with python 3.14
   "mudata",
   "mulink",
@@ -94,7 +94,8 @@ urls.Homepage = "https://github.com/MannLabs/alphapepttools"
 urls.Source = "https://github.com/MannLabs/alphapepttools"
 
 [tool.hatch.version]
-path = "src/alphapepttools/__init__.py"
+source = "vcs"
+raw-options.version_scheme = "guess-next-dev"
 
 [tool.hatch.envs.default]
 installer = "uv"
