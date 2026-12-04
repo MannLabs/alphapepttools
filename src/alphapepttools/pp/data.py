@@ -79,18 +79,20 @@ def add_metadata(  # noqa: C901, PLR0912
     verbose: bool = False,
     inplace: bool = True,
 ) -> ad.AnnData | None:
-    """Add metadata to an AnnData object while checking for matching indices or shape
+    """Add metadata to an AnnData object.
 
-    If axis is "obs" or 0, assume metadata.index <-> data.index and add metadata as '.obs' of the AnnData object.
-    If axis is "var" or 1, assume metadata.index <-> data.columns and add metadata as '.var' of the AnnData object.
+    Incoming DataFrame with metadata is added to the existing AnnData object. The axis parameter determines whether the metadata is added to observations (.obs) or features (.var). Incoming metadata must have an index that matches the corresponding axis of the AnnData object to be added.
+
+    If axis is "obs" or 0, the incoming_metadata index is matched against the observation index (.obs.index) of the AnnData object.
+    If axis is "var" or 1, the incoming_metadata index is matched against the feature index (.var.index) of the AnnData object.
 
     Parameters
     ----------
     adata
         AnnData object to add metadata to
     incoming_metadata
-        Metadata dataframe to add. The matching entity is always the INDEX, depending on axis it is
-        matched against obs (axis = "obs") or var (axis = "var")
+        Metadata dataframe to add. The matching entity is always the index, depending on axis it is
+        matched against the index of obs (axis = "obs") or var (axis = "var")
     axis
         Axis to add metadata to.
         - "obs" or 0: Add metadata to adata.obs, matching against the observation index.
@@ -102,7 +104,7 @@ def add_metadata(  # noqa: C901, PLR0912
     keep_existing_metadata
         If True, incoming metadata is added to the existing metadata. If False, incoming metadata replaces
         existing metadata. If columns between existing and incoming metadata are synonymous, the corresponding
-        incoming metadata columns are ignored
+        incoming metadata columns are ignored.
     verbose
         If True, print additional information about the operation
     inplace
@@ -171,34 +173,43 @@ def add_metadata(  # noqa: C901, PLR0912
     if any(incoming_metadata.index.duplicated()):
         raise ValueError("Duplicated metadata indices are not supported.")
 
-    _raise_nonoverlapping_indices(adata.to_df(), incoming_metadata, axis)
+    _raise_nonoverlapping_indices(
+        data=pd.DataFrame(index=adata.obs_names, columns=adata.var_names), metadata=incoming_metadata, axis=axis
+    )
 
     # set join type
     join = "left" if keep_data_shape else "inner"
-
-    ### Handle alignment of incoming and existing metadata
-    if keep_existing_metadata:
-        existing_metadata = cast("pd.DataFrame", adata.obs if axis == "obs" else adata.var)
-
-        # if existing metadata should be kept and new metadata contains synonymous fields to existing metadata, drop incoming fields
-        incoming_metadata = _handle_overlapping_columns(incoming_metadata, existing_metadata, verbose=verbose)
-
-        # join new to existing metadata; same join logic as for data
-        if verbose:
-            logging.info(f"pp.add_metadata(): Join incoming to existing metadata via {join} join on axis  {axis}.")
-
-        incoming_metadata = existing_metadata.join(incoming_metadata, how=join)
 
     ### Emulate join on AnnData level without copying
     # 1. Subset the AnnData object for inner join; _inplace_subset_* is `adata[index, :]`, but inplace
     if join == "inner":
         existing_fields = adata.obs.index if axis == "obs" else adata.var.index
         shared_fields = existing_fields.intersection(incoming_metadata.index)
+
         if not existing_fields.equals(shared_fields):
+            warnings.warn(
+                f"pp.add_metadata(): Dropping {len(existing_fields) - len(shared_fields)} of {len(existing_fields)} "
+                f"entries from adata.{axis} that are missing in incoming metadata. "
+                "Set keep_data_shape=True to keep them.",
+                stacklevel=2,
+            )
             if axis == "obs":
                 adata._inplace_subset_obs(shared_fields)  # noqa: SLF001
             else:
                 adata._inplace_subset_var(shared_fields)  # noqa: SLF001
+
+    # Handle alignment of incoming and existing metadata
+    if keep_existing_metadata:
+        existing_metadata = cast("pd.DataFrame", adata.obs if axis == "obs" else adata.var)
+
+        # if existing metadata should be kept and new metadata contains synonymous fields to existing metadata, drop incoming fields
+        incoming_metadata = _handle_overlapping_columns(metadata=incoming_metadata, _inplace_metadata=existing_metadata)
+
+        # join new to existing metadata to have one unified incoming metadata DataFrame
+        if verbose:
+            logging.info(f"pp.add_metadata(): Join incoming to existing metadata via {join} join on axis  {axis}.")
+
+        incoming_metadata = existing_metadata.join(incoming_metadata, how=join)
 
     # 2. Align the new metadata to obs or var of the AnnData object
     existing_index = adata.obs.index if axis == "obs" else adata.var.index
@@ -480,8 +491,6 @@ def _raise_nonoverlapping_indices(
 def _handle_overlapping_columns(
     metadata: pd.DataFrame,
     _inplace_metadata: pd.DataFrame,
-    *,
-    verbose: bool = True,
 ) -> pd.DataFrame:
     """Drop overlapping fields from incoming metadata to avoid name collisions.
 
@@ -491,8 +500,6 @@ def _handle_overlapping_columns(
         Incoming metadata DataFrame.
     _inplace_metadata
         Existing metadata DataFrame to check against.
-    verbose
-        Whether to display warnings about dropped columns.
 
     Returns
     -------
@@ -502,10 +509,9 @@ def _handle_overlapping_columns(
     overlapping_fields = metadata.columns.intersection(_inplace_metadata.columns)
     if not overlapping_fields.size:
         return metadata
-    if verbose:
-        warnings.warn(
-            f"pp.add_metadata(): Synonymous fields, dropping {overlapping_fields.to_list()} from incoming metadata."
-        )
+    warnings.warn(
+        f"pp.add_metadata(): Synonymous fields, dropping {overlapping_fields.to_list()} from incoming metadata."
+    )
     return metadata.drop(
         overlapping_fields,
         axis=1,
