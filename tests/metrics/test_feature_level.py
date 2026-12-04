@@ -7,6 +7,7 @@ import anndata as ad
 import numpy as np
 import pandas as pd
 import pytest
+from anndata.tests.helpers import assert_adata_equal
 
 from alphapepttools.metrics import (
     coefficient_of_variation,
@@ -70,16 +71,16 @@ class TestCV:
 
 class TestCoefficientOfVariation:
     @pytest.mark.parametrize("min_valid", [3, 4, 5])
-    @pytest.mark.parametrize("copy", [True, False])
+    @pytest.mark.parametrize("inplace", [False, True])
     @pytest.mark.parametrize("layer", [None, "layer"])
-    def test_coefficient_of_variation(self, example_adata, layer: str | None, min_valid: int, *, copy: bool):
+    def test_coefficient_of_variation(self, example_adata, layer: str | None, min_valid: int, *, inplace: bool):
         """Test CV computation for data with nan values"""
         adata, cv = example_adata
         expected_cv = cv[min_valid]
 
-        result = coefficient_of_variation(adata, layer=layer, min_valid=min_valid, copy=copy)
+        result = coefficient_of_variation(adata, layer=layer, min_valid=min_valid, inplace=inplace)
 
-        if copy:
+        if not inplace:
             assert isinstance(result, ad.AnnData)
             adata_result = result
         else:
@@ -157,9 +158,9 @@ class TestCoefficientOfVariationGrouped:
         assert "cv" not in adata.varm
 
     def test_grouped_copy_does_not_modify_original(self, grouped_adata) -> None:
-        """copy=True returns a modified copy and leaves the original alone"""
+        """inplace=False returns a modified copy and leaves the original alone"""
         adata, _ = grouped_adata
-        result = coefficient_of_variation(adata, group_column="group", copy=True)
+        result = coefficient_of_variation(adata, group_column="group", inplace=False)
 
         assert result is not None
         assert "cv" in result.varm
@@ -261,6 +262,14 @@ class TestPmad:
 
         assert _pmad(x=X) == pmad
 
+    def test__pmad_with_nans(self) -> None:
+        # Column 0: [1, 5, 6] -> median 5, MAD 1.0
+        # Column 1: [2, 1, 6] -> median 2, MAD 1.0
+        # Column 2: [3, 4, nan] -> median 3.5, MAD 0.5
+        # Column 3: all NaN -> ignored when averaging across features
+        X = np.array([[1.0, 2.0, 3.0, np.nan], [5.0, 1.0, 4.0, np.nan], [6.0, 6.0, np.nan, np.nan]])
+        assert np.isclose(_pmad(x=X), (1.0 + 1.0 + 0.5) / 3)
+
 
 class TestPooledMedianAbsoluteDeviation:
     @pytest.fixture
@@ -278,25 +287,46 @@ class TestPooledMedianAbsoluteDeviation:
         return {"adata": adata, "pmad": {"A": pmad, "B": pmad, "C": pmad}, "group_column": "sample_type"}
 
     @pytest.mark.parametrize("layer", [None, "layer"])
-    def test_pooled_median_absolute_deviation_return(self, adata_pmad: ad.AnnData, layer: str | None) -> None:
+    def test_pooled_median_absolute_deviation__return(self, adata_pmad: ad.AnnData, layer: str | None) -> None:
         """Test if `pooled_median_absolute_deviation` computes group-wise PMAD correctly"""
+        adata = adata_pmad["adata"].copy()
+        original_adata = adata.copy()
+        group_column = adata_pmad["group_column"]
         reference = pd.DataFrame.from_dict(adata_pmad["pmad"], orient="index", columns=["pmad"])
 
-        pmad = pooled_median_absolute_deviation(
-            adata_pmad["adata"], group_column=adata_pmad["group_column"], layer=layer, inplace=False
-        )
+        pmad = pooled_median_absolute_deviation(adata, group_column=group_column, layer=layer, inplace=False)
 
+        assert_adata_equal(adata, original_adata)
         pd.testing.assert_frame_equal(pmad, reference)
 
     @pytest.mark.parametrize("layer", [None, "layer"])
-    def test_pooled_median_absolute_deviation_inplace(self, adata_pmad: ad.AnnData, layer: str | None) -> None:
+    def test_pooled_median_absolute_deviation__inplace(self, adata_pmad: ad.AnnData, layer: str | None) -> None:
         """Test if `pooled_median_absolute_deviation` sets PMAD correctly in anndata object"""
-        reference = adata_pmad["pmad"]
         adata = adata_pmad["adata"].copy()
+        group_column = adata_pmad["group_column"]
+        reference = adata_pmad["pmad"].copy()
 
-        pooled_median_absolute_deviation(adata, group_column=adata_pmad["group_column"], layer=layer, inplace=True)
+        returned_result = pooled_median_absolute_deviation(adata, group_column=group_column, layer=layer, inplace=True)
 
+        assert returned_result is None
         assert adata.uns.get("metrics").get("pmad") == reference
+
+    def test_pooled_median_absolute_deviation_with_nans(self) -> None:
+        X = np.array(
+            [
+                [1.0, 2.0, 3.0],
+                [5.0, 1.0, 4.0],
+                [6.0, 6.0, np.nan],
+                [9.0, 3.0, 10.0],
+                [4.0, 8.0, 11.0],
+                [7.0, 4.0, 12.0],
+            ]
+        )
+        adata = ad.AnnData(X=X, obs=pd.DataFrame({"condition": ["ctrl"] * 3 + ["treat"] * 3}))
+
+        result = pooled_median_absolute_deviation(adata, group_column="condition", inplace=False)
+        assert np.isclose(result.loc["ctrl", "pmad"], (1.0 + 1.0 + 0.5) / 3)
+        assert np.isclose(result.loc["treat", "pmad"], (2.0 + 1.0 + 1.0) / 3)
 
 
 @pytest.fixture
@@ -335,12 +365,15 @@ class TestPooledCoefficientOfVariation:
     @pytest.mark.parametrize("layer", [None, "layer"])
     def test_pooled_coefficient_of_variation_return(self, adata_pcv: ad.AnnData, layer: str | None) -> None:
         """Test if `pooled_coefficient_of_variation` computes group-wise PCV correctly"""
+        adata = adata_pcv["adata"].copy()
+        original_adata = adata.copy()
+        group_column = adata_pcv["group_column"]
+
         reference = pd.DataFrame.from_dict(adata_pcv["pcv"], orient="index", columns=["pcv"])
 
-        pcv = pooled_coefficient_of_variation(
-            adata_pcv["adata"], group_column=adata_pcv["group_column"], layer=layer, inplace=False
-        )
+        pcv = pooled_coefficient_of_variation(adata, group_column=group_column, layer=layer, inplace=False)
 
+        assert_adata_equal(adata, original_adata)
         pd.testing.assert_frame_equal(pcv, reference, atol=1e-4)
 
     @pytest.mark.parametrize("layer", [None, "layer"])
@@ -349,9 +382,12 @@ class TestPooledCoefficientOfVariation:
         reference = adata_pcv["pcv"]
         adata = adata_pcv["adata"].copy()
 
-        pooled_coefficient_of_variation(adata, group_column=adata_pcv["group_column"], layer=layer, inplace=True)
+        returned_value = pooled_coefficient_of_variation(
+            adata, group_column=adata_pcv["group_column"], layer=layer, inplace=True
+        )
         result = adata.uns.get("metrics").get("pcv")
 
+        assert returned_value is None
         assert all(key == ref_key for key, ref_key in zip(result.keys(), reference.keys(), strict=True))
         assert all(
             np.isclose(value, ref_value, atol=1e-4)

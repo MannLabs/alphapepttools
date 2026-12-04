@@ -49,9 +49,10 @@ def test_drop_singleton_batches():
     assert result.obs["batch"].tolist() == expected_batch
 
 
-def test_convert_na_to_batch():
+@pytest.mark.parametrize("batch_dtype", [object, "category"])
+def test_convert_na_to_batch(batch_dtype):
     df = pd.DataFrame({"A": [1, 2, 3], "B": [1, 2, 3]}, index=list("ABC"))
-    md = pd.DataFrame({"batch": ["x", np.nan, "y"]}, index=list("ABC"))
+    md = pd.DataFrame({"batch": ["x", np.nan, "y"]}, index=list("ABC")).astype(batch_dtype)
     adata = ad.AnnData(df, obs=md)
 
     result = coerce_nans_to_batch(adata, "batch")
@@ -116,21 +117,6 @@ def test_scanpy_pycombat(
         assert result is None
 
     assert_adata_equal(adata, expected)
-
-
-def test_scanpy_pycombat_layer_none(pycombat_test_data_simple):
-    """When layer=None, the corrected matrix is written back to adata.X (not a layer)."""
-    df, md = pycombat_test_data_simple
-    adata = ad.AnnData(df, obs=md)
-    X_before = adata.X.copy()
-
-    result = scanpy_pycombat(adata, batch="batch", layer=None)
-
-    # in-place modification on the local `adata` rebound in the function — returns None
-    assert result is None
-    # caller's adata.X was modified before the rebind (astype on line 184), and copy=False
-    # path still mutates the caller's X via line 212 when no NaN-coerce is needed
-    assert not np.array_equal(adata.X, X_before)
 
 
 @pytest.mark.parametrize("batch_dtype", [object, "category"])
