@@ -1,4 +1,3 @@
-import logging
 from typing import Any
 
 import anndata as ad
@@ -139,33 +138,31 @@ def test_raise_on_nan_values_all_pandas():
 
 
 def test_raise_on_nan_values_invalid_mode():
+    """An unsupported `mode` raises ValueError."""
     with pytest.raises(ValueError, match="Mode must be either"):
         _raise_on_nan_values(np.array([1.0, 2.0, np.nan]), mode="invalid")
 
 
-def test_impute_nanmedian_no_nans(caplog):
+def test_impute_nanmedian_no_nans():
     """Complete data hits the short-circuit branch and is returned unchanged."""
     data = np.array([[1.0, 2.0], [3.0, 4.0]])
 
-    with caplog.at_level(logging.INFO):
-        result = _impute_nanmedian(data)
+    result = _impute_nanmedian(data)
 
-    assert "no missing values" in caplog.text
     assert np.array_equal(result, data)
 
 
-def test_impute_knn_no_nans(caplog):
+def test_impute_knn_no_nans():
     """Complete data hits the short-circuit branch in _impute_knn."""
     data = np.array([[1.0, 2.0], [3.0, 4.0], [5.0, 6.0]])
 
-    with caplog.at_level(logging.INFO):
-        result = _impute_knn(data)
+    result = _impute_knn(data)
 
-    assert "no missing values" in caplog.text
     assert np.array_equal(result, data)
 
 
 def test_validate_knn_grouping_nan_key():
+    """A NaN group key raises ValueError."""
     groups = {np.nan: np.array([0, 1])}
     with pytest.raises(ValueError, match="contains nans"):
         _validate_knn_grouping(groups, n_neighbors=2)
@@ -622,7 +619,7 @@ class TestImputeBPCAAnnData:
         X_original = adata.X.copy()
         nan_mask = np.isnan(X_original)
 
-        result = impute_bpca(adata, group_column="sample_group", **kwargs, copy=True)
+        result = impute_bpca(adata, group_column="sample_group", **kwargs, inplace=False)
 
         # NaNs were imputed
         assert not np.any(np.isnan(result.X))

@@ -18,7 +18,7 @@ def pycombat_test_data_simple():
             index=list("ABCDEFGHI"),
             dtype=np.float64,
         )
-        md = pd.DataFrame({"batch": list("xxxxxyyyy")}, index=list("ABCDEFGHI"))
+        md = pd.DataFrame({"batch": list("xxxxxyyyy"), "condition": list("ababaabab")}, index=list("ABCDEFGHI"))
         return df, md
 
     return make_dummy_data()
@@ -32,7 +32,10 @@ def pycombat_test_data_complex():
             index=list("ABCDEFGHIJ"),
             dtype=np.float64,
         )
-        md = pd.DataFrame({"batch": [*list("xxx"), np.nan, np.nan, *list("yyyyz")]}, index=list("ABCDEFGHIJ"))
+        md = pd.DataFrame(
+            {"batch": [*list("xxx"), np.nan, np.nan, *list("yyyyz")], "condition": list("ababababab")},
+            index=list("ABCDEFGHIJ"),
+        )
         return df, md
 
     return make_dummy_data()
@@ -76,7 +79,7 @@ def _expected_combat(adata: ad.AnnData, batch: str, covariates: list[str] | None
 
 @pytest.mark.parametrize("inplace", [True, False])
 @pytest.mark.parametrize("layer", [None, "new_layer"])
-@pytest.mark.parametrize("covariates", [None])
+@pytest.mark.parametrize("covariates", [None, ["condition"]])
 @pytest.mark.parametrize(
     ("datatype"),
     [

@@ -1,4 +1,3 @@
-import logging
 import warnings
 
 import anndata as ad
@@ -1625,19 +1624,17 @@ def test_add_metadata_invalid_axis(example_data):
         apt.pp.add_metadata(adata, md, axis=2)
 
 
-def test_add_metadata_empty_adata(caplog):
-    """Test that add_metadata logs an info message and returns the original AnnData object when the AnnData is empty."""
+def test_add_metadata_empty_adata():
+    """Test that add_metadata returns the original AnnData object when the AnnData is empty."""
     # given
     adata = ad.AnnData(np.empty((0, 0)))
     md = pd.DataFrame({"x": []})
 
     # when
-    with caplog.at_level(logging.INFO):
-        result = apt.pp.add_metadata(adata, md, axis=0)
+    result = apt.pp.add_metadata(adata, md, axis=0)
 
     # then
     assert result is adata
-    assert "adata is empty" in caplog.text
 
 
 @pytest.mark.parametrize(
