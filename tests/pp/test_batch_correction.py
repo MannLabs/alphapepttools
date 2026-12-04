@@ -3,6 +3,7 @@ import numpy as np
 import pandas as pd
 import pytest
 import scanpy
+from anndata.tests.helpers import assert_adata_equal
 
 from alphapepttools.pp.batch_correction import coerce_nans_to_batch, drop_singleton_batches, scanpy_pycombat
 from alphapepttools.pp.impute import impute_gaussian
@@ -59,8 +60,21 @@ def test_convert_na_to_batch():
     assert result.obs["batch"].tolist() == expected_batch
 
 
-@pytest.mark.parametrize("copy", [False, True])
-@pytest.mark.parametrize("layer", [False, True])
+def _expected_combat(adata: ad.AnnData, batch: str, covariates: list[str] | None, layer: str | None) -> ad.AnnData:
+    """Reference result: copy of `adata` where only the target matrix is replaced by its scanpy.pp.combat correction."""
+    proxy = coerce_nans_to_batch(ad.AnnData(X=adata.to_df(layer=layer).to_numpy(), obs=adata.obs.copy()), batch)
+    corrected = scanpy.pp.combat(proxy, key=batch, covariates=covariates, inplace=False)
+
+    expected = adata.copy()
+    if layer is None:
+        expected.X = corrected
+    else:
+        expected.layers[layer] = corrected
+    return expected
+
+
+@pytest.mark.parametrize("inplace", [True, False])
+@pytest.mark.parametrize("layer", [None, "new_layer"])
 @pytest.mark.parametrize("covariates", [None])
 @pytest.mark.parametrize(
     ("datatype"),
@@ -72,7 +86,7 @@ def test_convert_na_to_batch():
     ],
 )
 def test_scanpy_pycombat(
-    datatype, pycombat_test_data_simple, pycombat_test_data_complex, covariates, layer: str, *, copy: bool
+    datatype, pycombat_test_data_simple, pycombat_test_data_complex, covariates, layer: str, *, inplace: bool
 ):
     """
     Test the scanpy_pycombat function with various scenarios.
@@ -84,24 +98,24 @@ def test_scanpy_pycombat(
         df, md = pycombat_test_data_complex
 
     adata = ad.AnnData(df, obs=md)
-    adata = impute_gaussian(adata, copy=True)
+    adata = impute_gaussian(adata, inplace=False)
     adata = drop_singleton_batches(adata, batch="batch")
-    adata.layers["new_layer"] = adata.X.copy()
+    # Layer must differ from X, otherwise correcting the wrong matrix goes unnoticed
+    adata.layers["new_layer"] = adata.X * 2 + 3
+    original = adata.copy()
 
-    # Compute expected results
-    expected_adata = adata.copy()
-    scanpy.pp.combat(expected_adata, key="batch", covariates=covariates, inplace=True)
+    expected = _expected_combat(original, batch="batch", covariates=covariates, layer=layer)
 
-    # Get comparison data from wrapper
-    result = scanpy_pycombat(adata, batch="batch", covariates=covariates, layer=layer, copy=copy)
+    result = scanpy_pycombat(adata, batch="batch", covariates=covariates, layer=layer, inplace=inplace)
 
-    if copy:
+    if not inplace:
         assert isinstance(result, ad.AnnData)
+        assert_adata_equal(adata, original)
         adata = result
     else:
         assert result is None
 
-    pd.testing.assert_frame_equal(adata.to_df(layer=layer), expected_adata.to_df())
+    assert_adata_equal(adata, expected)
 
 
 def test_scanpy_pycombat_layer_none(pycombat_test_data_simple):
