@@ -49,3 +49,27 @@ def validate_layer(adata: ad.AnnData, layer: str | None) -> None:
     """
     if layer is not None and layer not in adata.layers:
         raise ValueError(f"Layer '{layer}' not found in adata.layers. Available layers: {list(adata.layers.keys())}")
+
+
+def _resolve_axis(axis: str | int) -> str:
+    """Normalize an axis specifier to the canonical "obs" / "var" string.
+
+    Accepts ``"obs"`` or ``0`` for observations (rows), ``"var"`` or ``1`` for features (columns).
+
+    Parameters
+    ----------
+    axis
+        Axis specifier.
+
+    Returns
+    -------
+    Either ``"obs"`` or ``"var"``.
+
+    Raises
+    ------
+    ValueError
+        If ``axis`` is not one of ``{"obs", "var", 0, 1}``.
+    """
+    if axis not in ("obs", "var", 0, 1):
+        raise ValueError(f"axis must be 'obs', 'var', 0, or 1, got '{axis}'")
+    return "obs" if axis in ("obs", 0) else "var"
