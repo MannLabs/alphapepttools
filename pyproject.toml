@@ -27,7 +27,7 @@ dependencies = [
   "alphabase",
   "anndata",
   "bpca>=0.1",
-  "cmcrameri",          # TODO: remove this to optional dependencies?
+  "cmcrameri<2",        # TODO: remove this to optional dependencies?
   "matplotlib>=3.10.5", # 3.10.5 contains a critical fix (https://github.com/matplotlib/matplotlib/pull/30217) to make matplotlib compatible with python 3.14
   "mudata",
   "mulink",
