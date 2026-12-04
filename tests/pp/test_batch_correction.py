@@ -133,24 +133,23 @@ def test_scanpy_pycombat_layer_none(pycombat_test_data_simple):
     assert not np.array_equal(adata.X, X_before)
 
 
-def test_scanpy_pycombat_coerces_nan_batches():
-    """NaN values in the batch column should be coerced to an 'NA' batch."""
-    df = pd.DataFrame(
-        {"A": [1.0, 2.0, 4.0, 8.0, 16.0, 32.0], "B": [1.0, 2.0, 3.0, 4.0, 5.0, 6.0]},
-        index=list("ABCDEF"),
+@pytest.mark.parametrize("batch_dtype", [object, "category"])
+@pytest.mark.parametrize("inplace", [False, True])
+def test_scanpy_pycombat_nan_batch(pycombat_test_data_simple, batch_dtype, *, inplace: bool):
+    """NaNs in the batch column are corrected as a single 'NA' batch, also when modifying inplace."""
+    df, _ = pycombat_test_data_simple
+    md = pd.DataFrame({"batch": ["x", "x", "x", np.nan, np.nan, "y", "y", "y", "y"]}, index=df.index).astype(
+        batch_dtype
     )
-    md = pd.DataFrame({"batch": ["x", "x", "x", np.nan, np.nan, np.nan]}, index=list("ABCDEF"))
     adata = ad.AnnData(df, obs=md)
+    original = adata.copy()
 
-    # expected: NaN batches become one "NA" batch, then combat corrects on that grouping
-    expected_adata = coerce_nans_to_batch(adata.copy(), "batch")
-    expected_adata.X = expected_adata.X.astype(float)
-    scanpy.pp.combat(expected_adata, key="batch", inplace=True)
+    expected = _expected_combat(original, batch="batch", covariates=None, layer=None)
 
-    result = scanpy_pycombat(adata, batch="batch", copy=True)
+    result = scanpy_pycombat(adata, batch="batch", inplace=inplace)
+    adata = adata if inplace else result
 
-    assert result.obs["batch"].tolist() == ["x", "x", "x", "NA", "NA", "NA"]
-    pd.testing.assert_frame_equal(result.to_df(), expected_adata.to_df())
+    assert_adata_equal(adata, expected)
 
 
 def test_scanpy_pycombat_raises_on_nan_data(pycombat_test_data_simple):
