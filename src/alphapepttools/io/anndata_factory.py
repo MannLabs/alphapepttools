@@ -1,6 +1,6 @@
 """Factory class to convert PSM DataFrames to AnnData format."""
 
-from typing import Any, Literal, cast
+from typing import Any, Literal
 
 import anndata as ad
 import pandas as pd
@@ -94,17 +94,14 @@ class AnnDataFactory:
         metadata.index.name = None
         metadata = metadata[~metadata.index.duplicated(keep="first")]
 
-        return cast(
-            "ad.AnnData",
-            add_metadata(
-                adata=adata,
-                incoming_metadata=metadata,
-                axis=axis,
-                keep_data_shape=True,
-                inplace=False,
-                verbose=False,
-            ),
+        add_metadata(
+            adata=adata,
+            incoming_metadata=metadata,
+            axis=axis,
+            keep_data_shape=True,
+            verbose=False,
         )
+        return adata
 
     def create_anndata(
         self,
