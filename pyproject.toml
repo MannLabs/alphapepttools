@@ -190,9 +190,11 @@ lint.pydocstyle.convention = "numpy"
 testpaths = [ "tests" ]
 strict = true
 markers = [
-  # `anndata.tests.helpers` applies this marker at import time but only registers it in anndata's
-  # own (uninstalled) conftest, so strict_markers fails collection of tests importing these helpers
+  # `anndata.tests.helpers` applies these markers at import time but only registers them in anndata's
+  # own (uninstalled) conftest, so strict_markers fails collection of tests importing these helpers.
+  # `gpu` happens to be registered by zarr's pytest plugin when zarr is installed, but not in every CI env.
   "array_api: anndata-internal marker for array-API test parameters",
+  "gpu: anndata-internal marker for GPU (cupy) test parameters",
 ]
 
 addopts = [
