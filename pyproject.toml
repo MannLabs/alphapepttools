@@ -188,10 +188,12 @@ lint.pydocstyle.convention = "numpy"
 
 [tool.pytest.ini_options]
 testpaths = [ "tests" ]
-strict_config = true
-strict_xfail = true
-strict_markers = false
-strict_parametrization_ids = true
+strict = true
+markers = [
+  # `anndata.tests.helpers` applies this marker at import time but only registers it in anndata's
+  # own (uninstalled) conftest, so strict_markers fails collection of tests importing these helpers
+  "array_api: anndata-internal marker for array-API test parameters",
+]
 
 addopts = [
   "--import-mode=importlib", # allow using test files with same name
