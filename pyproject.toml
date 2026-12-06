@@ -188,7 +188,11 @@ lint.pydocstyle.convention = "numpy"
 
 [tool.pytest.ini_options]
 testpaths = [ "tests" ]
-xfail_strict = true
+strict_config = true
+strict_xfail = true
+strict_markers = false
+strict_parametrization_ids = true
+
 addopts = [
   "--import-mode=importlib", # allow using test files with same name
 ]
