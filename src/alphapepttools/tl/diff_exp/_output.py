@@ -25,7 +25,7 @@ def negative_log10_pvalue(pvalue: float, ceiling: float = tl_defaults.CEILING_NE
     --------
     .. code-block:: python
 
-        from alphapepttools.tl.diff_exp._results import negative_log10_pvalue
+        from alphapepttools.tl.diff_exp._output import negative_log10_pvalue
 
         # Regular p-value
         result = negative_log10_pvalue(0.01)
@@ -69,7 +69,7 @@ def determine_max_replicates(
 
         import anndata as ad
         import numpy as np
-        from alphapepttools.tl.diff_exp._results import determine_max_replicates
+        from alphapepttools.tl.diff_exp._output import determine_max_replicates
 
         # Create example data with two groups
         adata = ad.AnnData(X=np.random.rand(6, 5), obs={"condition": ["A", "A", "A", "B", "B", "B"]})

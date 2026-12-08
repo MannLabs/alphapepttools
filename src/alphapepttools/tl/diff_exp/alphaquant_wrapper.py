@@ -15,7 +15,7 @@ except ModuleNotFoundError:  # pragma: no cover - optional dep, env-dependent
 
 from alphapepttools._logging import get_logger
 from alphapepttools.tl import tl_defaults
-from alphapepttools.tl.diff_exp._results import determine_max_replicates, negative_log10_pvalue
+from alphapepttools.tl.diff_exp._output import determine_max_replicates, negative_log10_pvalue
 
 logger = get_logger()
 

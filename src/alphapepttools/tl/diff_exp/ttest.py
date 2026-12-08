@@ -9,7 +9,7 @@ from alphapepttools._layers import validate_layer
 from alphapepttools._logging import get_logger
 from alphapepttools.pp.data import filter_by_metadata
 from alphapepttools.tl.defaults import tl_defaults
-from alphapepttools.tl.diff_exp._results import determine_max_replicates, negative_log10_pvalue
+from alphapepttools.tl.diff_exp._output import determine_max_replicates, negative_log10_pvalue
 from alphapepttools.tl.stats import nan_safe_bh_correction
 
 logger = get_logger()

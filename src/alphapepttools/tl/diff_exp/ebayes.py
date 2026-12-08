@@ -17,7 +17,7 @@ except ModuleNotFoundError:
 
 from alphapepttools._layers import get_matrix, validate_layer
 from alphapepttools.tl.defaults import tl_defaults
-from alphapepttools.tl.diff_exp._results import (
+from alphapepttools.tl.diff_exp._output import (
     determine_max_replicates,
     negative_log10_pvalue,
 )
