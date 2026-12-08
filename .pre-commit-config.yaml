@@ -14,7 +14,7 @@ repos:
           - --preserve-cell-outputs
           - -- # no typo, see https://github.com/srstevenson/nb-clean?tab=readme-ov-file#cleaning-pre-commit-hook
   - repo: https://github.com/biomejs/pre-commit
-    rev: v2.5.3
+    rev: v2.6.10
     hooks:
       - id: biome-format
         exclude: ^\.cruft\.json$ # inconsistent indentation with cruft - file never to be modified manually.
