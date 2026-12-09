@@ -73,13 +73,13 @@ optional-dependencies.stable = [
   "anndata==0.12.10",
   "bpca==0.1",
   "cmcrameri==1.9",
-  "matplotlib==3.10.8",
+  "matplotlib==3.11.2",  # first release with cp315 wheels
   "mudata==0.3.8",
   "mulink==0.0.1",
   "openpyxl==3.1.5",
-  "pyarrow==23.0.1",
+  "pyarrow==26",         # first release with cp315 wheels
   "scanpy==1.11.5",      # scanpy version 1.12 dropped support for python<3.12
-  "scikit-learn==1.8",
+  "scikit-learn==1.9.1", # first release with cp315 wheels
   "scverse-misc==0.1.9",
   "session-info2==0.4",
   "tqdm==4.70",
