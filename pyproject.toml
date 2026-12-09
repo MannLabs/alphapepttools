@@ -180,7 +180,7 @@ lint.pydocstyle.convention = "numpy"
 # (mirroring ruff's `tests/* -> ANN` ignore) and stray top-level scripts are not
 # part of the distribution.
 src.include = [ "src" ]
-environment.python-version = "3.12"
+environment.python-version = "3.13"
 rules.invalid-assignment = "ignore"
 rules.no-matching-overload = "ignore"
 rules.not-iterable = "ignore"
