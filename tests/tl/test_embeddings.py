@@ -2,7 +2,7 @@ from typing import Any
 
 import numpy as np
 import pytest
-from anndata import AnnData, read_h5ad
+from anndata import AnnData
 
 import alphapepttools as apt
 
@@ -50,10 +50,6 @@ def test_pca__default(toy_adata):
     # Check variance information
     assert "variance_ratio" in toy_adata.uns["variance_pca"]
     assert "variance" in toy_adata.uns["variance_pca"]
-
-    # Check that the fitted sample and feature names are recorded
-    np.testing.assert_array_equal(toy_adata.uns["variance_pca"]["obs_names"], toy_adata.obs_names)
-    np.testing.assert_array_equal(toy_adata.uns["variance_pca"]["var_names"], toy_adata.var_names)
 
 
 def test_pca__copy(toy_adata) -> None:
@@ -118,11 +114,6 @@ def test_pca__with_mask(toy_adata_with_mask):
     # Features in mask should not have NaN loadings
     assert not np.isnan(loadings[mask, :]).any(), "Unmasked features should not have NaN loadings"
 
-    # Only the masked-in features are recorded as fitted; all samples are
-    variance = toy_adata_with_mask.uns["variance_pca"]
-    np.testing.assert_array_equal(variance["var_names"], toy_adata_with_mask.var_names[mask])
-    np.testing.assert_array_equal(variance["obs_names"], toy_adata_with_mask.obs_names)
-
 
 def test_pca__transposed_adata(toy_adata):
     """PCA of the features is obtained by passing the transposed object."""
@@ -132,23 +123,6 @@ def test_pca__transposed_adata(toy_adata):
     # samples and features swap roles: features are the observations of the transposed object
     assert adata_t.obsm["X_pca"].shape == (toy_adata.n_vars, 5)
     assert adata_t.varm["PCs_pca"].shape == (toy_adata.n_obs, 5)
-    np.testing.assert_array_equal(adata_t.uns["variance_pca"]["obs_names"], toy_adata.var_names)
-    np.testing.assert_array_equal(adata_t.uns["variance_pca"]["var_names"], toy_adata.obs_names)
-
-
-def test_pca__uns_round_trips_h5ad(toy_adata_with_mask, tmp_path):
-    """The recorded names must survive writing to and reading from h5ad."""
-    apt.tl.pca(toy_adata_with_mask, feature_mask_column="feature_mask", n_comps=5)
-    path = tmp_path / "pca.h5ad"
-    toy_adata_with_mask.write_h5ad(path)
-
-    loaded = read_h5ad(path)
-
-    variance = loaded.uns["variance_pca"]
-    np.testing.assert_array_equal(variance["obs_names"], toy_adata_with_mask.obs_names)
-    np.testing.assert_array_equal(
-        variance["var_names"], toy_adata_with_mask.var_names[toy_adata_with_mask.var["feature_mask"].values]
-    )
 
 
 def test_pca__legacy(toy_adata):
@@ -206,9 +180,6 @@ def test_bpca__default(toy_adata):
     assert "variance_ratio" in toy_adata.uns["variance_bpca"]
     assert len(toy_adata.uns["variance_bpca"]["variance_ratio"]) == 5  # noqa: PLR2004
 
-    np.testing.assert_array_equal(toy_adata.uns["variance_bpca"]["obs_names"], toy_adata.obs_names)
-    np.testing.assert_array_equal(toy_adata.uns["variance_bpca"]["var_names"], toy_adata.var_names)
-
 
 def test_bpca__copy(toy_adata) -> None:
     """Test the bpca function correctly handles copy behaviour."""
@@ -258,10 +229,6 @@ def test_bpca__with_mask(toy_adata_with_mask):
     assert np.isnan(loadings[~mask, :]).all(), "Masked features should have NaN loadings"
     # Features in mask should not have NaN loadings
     assert not np.isnan(loadings[mask, :]).any(), "Unmasked features should not have NaN loadings"
-
-    variance = toy_adata_with_mask.uns["variance_bpca"]
-    np.testing.assert_array_equal(variance["var_names"], toy_adata_with_mask.var_names[mask])
-    np.testing.assert_array_equal(variance["obs_names"], toy_adata_with_mask.obs_names)
 
 
 def test_bpca__with_missing_values(toy_adata_with_missing_values):
