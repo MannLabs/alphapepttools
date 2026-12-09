@@ -46,6 +46,16 @@ in particular, the [API documentation][].
 You need to have Python 3.12 or newer installed on your system (Linux/MacOS/Windows).
 If you don't have Python installed, we recommend installing [Mambaforge][].
 
+<!-- TODO: Remove once h5py publishes Python 3.15 wheels on PyPI (https://github.com/h5py/h5py/issues/2993) -->
+> [!WARNING]
+> **Python 3.15:** install with
+>
+> ```bash
+> pip install --extra-index-url https://scverse.org/h5py-abi3-index/simple/ alphapepttools
+> ```
+>
+> This works on Linux x86_64, macOS arm64 and Windows. On other platforms, install `h5py` from conda-forge first.
+
 There are several alternative options to install alphapepttools:
 
 1. Install the latest release of `alphapepttools` from [PyPI](https://pypi.org/project/alphapepttools/):
