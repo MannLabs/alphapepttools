@@ -24,7 +24,7 @@ jobs:
       matrix:
         include:
           - os: ubuntu-latest
-            python: "3.11"
+            python: "3.12"
             name: LOOSE-FULL
             extras: "full"
           - os: ubuntu-latest
@@ -32,7 +32,7 @@ jobs:
             name: LOOSE-FULL
             extras: "full"
           - os: ubuntu-latest
-            python: "3.11"
+            python: "3.12"
             name: STABLE-FULL
             extras: "full-stable"
           - os: ubuntu-latest
@@ -48,6 +48,10 @@ jobs:
 
     steps:
       - uses: actions/checkout@v7.0.1
+        with:
+          filter: blob:none
+          fetch-depth: 0
+          persist-credentials: false
       - name: Set up Python ${{ matrix.python }}
         uses: actions/setup-python@v7
         with:

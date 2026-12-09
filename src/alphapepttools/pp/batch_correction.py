@@ -1,14 +1,12 @@
-import logging
-
 import anndata as ad
 import numpy as np
 import scanpy
 
 from alphapepttools._decorator import deprecated_copy
-from alphapepttools._utils import get_matrix
+from alphapepttools._layers import get_matrix
+from alphapepttools._logging import get_logger
 
-logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger(__name__)
+logger = get_logger()
 
 
 def coerce_nans_to_batch(

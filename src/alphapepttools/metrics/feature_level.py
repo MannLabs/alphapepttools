@@ -10,7 +10,7 @@ import pandas as pd
 from scipy.stats import median_abs_deviation
 
 from alphapepttools._decorator import deprecated_copy
-from alphapepttools._utils import get_matrix
+from alphapepttools._layers import get_matrix
 
 METRICS_KEY = "metrics"
 PMAD_KEY = "pmad"
@@ -424,8 +424,8 @@ def _pmad(x: np.ndarray) -> float:
 
     """
     # Compute feature-wise MAD (axis=0) and aggregate over all features
-    mad = median_abs_deviation(x, axis=0)
-    return np.mean(mad)
+    mad = median_abs_deviation(x, axis=0, nan_policy="omit")
+    return np.nanmean(mad)
 
 
 def pooled_median_absolute_deviation(
