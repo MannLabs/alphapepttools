@@ -113,8 +113,7 @@ def _store_pca_results(
 
     Returns
     -------
-    The updated AnnData object with PCA results added to `adata.obsm`, `adata.varm`, and `adata.uns` attributes.
-    The `adata.uns` entry holds the variance decomposition and the `obs_names` and `var_names` the PCA was fitted on.
+    The updated AnnData object with PCA results added to `adata.obsm`, `adata.varm`, and `adata.uns` attributes
     """
     # get key names for storing PCA results
     if embeddings_name is None:
@@ -132,11 +131,9 @@ def _store_pca_results(
     # check if PCA was run for all features or only for a subset
     if meta_data_mask_column_name is None:
         loadings_mat = pca_res[1].T.copy()
-        fitted_var_names = adata.var_names.to_numpy()
     else:
         n_pcs = pca_res[0].shape[1]
         mask = np.where(adata.var[meta_data_mask_column_name].values)[0]
-        fitted_var_names = adata.var_names[mask].to_numpy()
 
         # feature loading of the features used in PCA (nan values for all features NOT used in PCA)
         loadings_mat = np.full((adata.n_vars, n_pcs), np.nan)
@@ -156,8 +153,6 @@ def _store_pca_results(
     adata.uns[variance_key] = {
         "variance_ratio": pca_res[2].copy(),  # Ratio of explained variance (n_comp)
         "variance": pca_res[3].copy() if pca_res[3] is not None else None,  # Explained variance (n_comp)
-        "obs_names": adata.obs_names.to_numpy(),  # Samples the PCA was fitted on (n_obs)
-        "var_names": fitted_var_names,  # Features the PCA was fitted on (n_fitted_vars)
     }
 
     return adata
@@ -177,8 +172,7 @@ def pca(
 
     Computes PCA coordinates, loadings and variance decomposition of the observations (samples) in `adata`.
     The passed adata will be changed as a result to include the pca calculations: the PCA coordinates are stored in
-    `adata.obsm`, the feature loadings in `adata.varm`, and the variance decomposition together with the fitted
-    sample and feature names in `adata.uns`.
+    `adata.obsm`, the feature loadings in `adata.varm`, and the variance decomposition in `adata.uns`.
     For a PCA of the features instead of the samples, pass the transposed object: ``pca(adata=adata.T)``.
     Uses the implementation of Scanpy, which in turn uses implementation of
     *scikit-learn* :cite:p:`Pedregosa2011`.
@@ -224,10 +218,6 @@ def pca(
     `.uns['variance_pca' | embeddings_name]['variance']` : :class:`~numpy.ndarray` (shape `(n_comps,)`)
         Explained variance, equivalent to the eigenvalues of the
         covariance matrix.
-    `.uns['variance_pca' | embeddings_name]['obs_names']` : :class:`~numpy.ndarray` (shape `(adata.n_obs,)`)
-        Samples the PCA was fitted on.
-    `.uns['variance_pca' | embeddings_name]['var_names']` : :class:`~numpy.ndarray` (shape `(n_fitted_vars,)`)
-        Features the PCA was fitted on.
 
     Examples
     --------
@@ -268,7 +258,7 @@ def pca(
         # The PCA results are now stored in the AnnData object:
         # adata.obsm['X_pca'] - PCA coordinates for each sample (5 x 2)
         # adata.varm['PCs_pca'] - Feature loadings (5 x 2)
-        # adata.uns['variance_pca'] - Variance explained by each PC and the fitted sample and feature names
+        # adata.uns['variance_pca'] - Variance explained by each PC
 
         # To get the PCA embedding of samples in the reduced space:
         sample_pca_coords = adata.obsm["X_pca"]
@@ -352,7 +342,7 @@ def bpca(
 
     Bayesian implementation of PCA that explicitly supports missing values. Computes latent space coordinates, loadings and
     variance decomposition of the observations (samples) in `adata`. The coordinates are stored in `adata.obsm`, the feature
-    loadings in `adata.varm`, and the variance decomposition together with the fitted sample and feature names in `adata.uns`.
+    loadings in `adata.varm`, and the variance decomposition in `adata.uns`.
     For a BPCA of the features instead of the samples, pass the transposed object: ``bpca(adata=adata.T)``.
 
     Parameters
@@ -390,10 +380,6 @@ def bpca(
         The principal components containing the loadings.
     `.uns['variance_bpca' | embeddings_name]['variance_ratio']` : :class:`~numpy.ndarray` (shape `(n_comps,)`)
         Ratio of explained variance.
-    `.uns['variance_bpca' | embeddings_name]['obs_names']` : :class:`~numpy.ndarray` (shape `(adata.n_obs,)`)
-        Samples the BPCA was fitted on.
-    `.uns['variance_bpca' | embeddings_name]['var_names']` : :class:`~numpy.ndarray` (shape `(n_fitted_vars,)`)
-        Features the BPCA was fitted on.
 
     Notes
     -----
