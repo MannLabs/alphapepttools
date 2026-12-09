@@ -63,6 +63,10 @@ jobs:
         run: |
           python -m pip install --upgrade pip wheel
       - name: Install dependencies
+        env:
+          # TODO: drop once h5py publishes cp315 wheels on PyPI (https://github.com/h5py/h5py/issues/2993);
+          # tests/test_ci_workarounds.py fails as a reminder. Until then, pip falls back to scverse's abi3 build.
+          PIP_EXTRA_INDEX_URL: ${{ matrix.python == '3.15' && 'https://scverse.org/h5py-abi3-index/simple/' || '' }}
         run: |
           if [ -n "${{ matrix.extras }}" ]; then
             pip install ${{ matrix.pip-flags }} ".[dev,test,${{ matrix.extras }}]"
