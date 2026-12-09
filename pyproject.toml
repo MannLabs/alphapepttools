@@ -1,6 +1,6 @@
 [build-system]
 build-backend = "hatchling.build"
-requires = [ "hatchling" ]
+requires = [ "hatch-vcs", "hatchling" ]
 
 [project]
 name = "alphapepttools"
@@ -13,10 +13,9 @@ maintainers = [
 authors = [
   { name = "MannLabs" },
 ]
-requires-python = ">=3.11"
+requires-python = ">=3.12"
 classifiers = [
   "Programming Language :: Python :: 3 :: Only",
-  "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
   "Programming Language :: Python :: 3.13",
   "Programming Language :: Python :: 3.14",
@@ -27,14 +26,15 @@ dependencies = [
   "alphabase",
   "anndata",
   "bpca>=0.1",
-  "cmcrameri",          # TODO: remove this to optional dependencies?
-  "matplotlib>=3.10.5", # 3.10.5 contains a critical fix (https://github.com/matplotlib/matplotlib/pull/30217) to make matplotlib compatible with python 3.14
+  "cmcrameri<2",         # TODO: remove this to optional dependencies?
+  "matplotlib>=3.10.5",  # 3.10.5 contains a critical fix (https://github.com/matplotlib/matplotlib/pull/30217) to make matplotlib compatible with python 3.14
   "mudata",
   "mulink",
   "openpyxl",
   "pyarrow",
   "scanpy",
   "scikit-learn",
+  "scverse-misc>=0.1.8", # bounded by logging functionality added in 0.1.8
   # for debug logging (referenced from the issue template)
   "session-info2",
   "tqdm",
@@ -78,8 +78,9 @@ optional-dependencies.stable = [
   "mulink==0.0.1",
   "openpyxl==3.1.5",
   "pyarrow==23.0.1",
-  "scanpy==1.11.5",     # scanpy version 1.12 dropped support for python<3.12
+  "scanpy==1.11.5",      # scanpy version 1.12 dropped support for python<3.12
   "scikit-learn==1.8",
+  "scverse-misc==0.1.9",
   "session-info2==0.4",
   "tqdm==4.70",
 ]
@@ -94,7 +95,8 @@ urls.Homepage = "https://github.com/MannLabs/alphapepttools"
 urls.Source = "https://github.com/MannLabs/alphapepttools"
 
 [tool.hatch.version]
-path = "src/alphapepttools/__init__.py"
+source = "vcs"
+raw-options.version_scheme = "guess-next-dev"
 
 [tool.hatch.envs.default]
 installer = "uv"
@@ -199,7 +201,7 @@ omit = [
 ]
 
 [tool.ty.environment]
-python-version = "3.11"
+python-version = "3.12"
 
 # Type-check only the shipped package; tests are exempt from annotation checks
 # (mirroring ruff's `tests/* -> ANN` ignore) and stray top-level scripts are not

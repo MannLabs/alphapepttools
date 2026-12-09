@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="https://raw.githubusercontent.com/MannLabs/alphapepttools/main/docs/_static/logo/alphapepttools.svg" alt="alphapepttools logo" width="25%">
+</p>
+
 # alphapepttools
 
 ![PyPI - Version](https://img.shields.io/pypi/v/alphapepttools)
@@ -39,7 +43,7 @@ in particular, the [API documentation][].
 
 ## Installation
 
-You need to have Python 3.11 or newer installed on your system.
+You need to have Python 3.12 or newer installed on your system (Linux/MacOS/Windows).
 If you don't have Python installed, we recommend installing [Mambaforge][].
 
 There are several alternative options to install alphapepttools:
@@ -57,6 +61,9 @@ As the package is still under development, consider installing the latest develo
 ```bash
 pip install git+https://github.com/MannLabs/alphapepttools.git@main
 ```
+
+For a full list of dependencies, see the dependencies section in the [pyproject.toml](pyproject.toml).
+Installation should take less than 5 minutes.
 
 ### Installation extras
 
@@ -103,9 +110,8 @@ The following labels are used (should be safe-explanatory):
 
 #### Release a new version
 
-This package uses a shared release process defined in the
-[alphashared](https://github.com/MannLabs/alphashared) repository. Please see the instructions
-[there](https://github.com/MannLabs/alphashared/blob/reusable-release-workflow/.github/workflows/README.md#release-a-new-version)
+The version number is derived from git tags. Publishing a GitHub release with a `vX.Y.Z` tag builds the package and uploads it to PyPI.
+See [Publishing a release](docs/contributing.md#publishing-a-release) in the contributing guide for step-by-step instructions.
 
 ## Contact
 

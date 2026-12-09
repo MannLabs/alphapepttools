@@ -12,6 +12,7 @@ from alphapepttools.pp.impute import (
     _impute_knn,
     _impute_nanmedian,
     _raise_on_nan_values,
+    _validate_knn_grouping,
 )
 
 
@@ -129,6 +130,51 @@ def test___raise_on_nan_values(dummy_data_all_nan) -> None:
         _raise_on_nan_values(dummy_data_all_nan, mode="all")
 
 
+def test_raise_on_nan_values_all_pandas():
+    """`mode='all'` on a pandas DataFrame raises on all-NaN columns."""
+    df = pd.DataFrame({"good": [1.0, 2.0], "all_nan": [np.nan, np.nan]})
+    with pytest.raises(ValueError, match="contain all nan values"):
+        _raise_on_nan_values(df, mode="all")
+
+
+def test_raise_on_nan_values_invalid_mode():
+    """An unsupported `mode` raises ValueError."""
+    with pytest.raises(ValueError, match="Mode must be either"):
+        _raise_on_nan_values(np.array([1.0, 2.0, np.nan]), mode="invalid")
+
+
+def test_impute_nanmedian_no_nans():
+    """Complete data hits the short-circuit branch and is returned unchanged."""
+    data = np.array([[1.0, 2.0], [3.0, 4.0]])
+
+    result = _impute_nanmedian(data)
+
+    assert np.array_equal(result, data)
+
+
+def test_impute_knn_no_nans():
+    """Complete data hits the short-circuit branch in _impute_knn."""
+    data = np.array([[1.0, 2.0], [3.0, 4.0], [5.0, 6.0]])
+
+    result = _impute_knn(data)
+
+    assert np.array_equal(result, data)
+
+
+def test_validate_knn_grouping_nan_key():
+    """A NaN group key raises ValueError."""
+    groups = {np.nan: np.array([0, 1])}
+    with pytest.raises(ValueError, match="contains nans"):
+        _validate_knn_grouping(groups, n_neighbors=2)
+
+
+def test_validate_knn_grouping_group_too_small():
+    """Group with fewer members than n_neighbors must raise."""
+    groups = {"A": np.array([0]), "B": np.array([1, 2])}
+    with pytest.raises(ValueError, match="greater equal number of"):
+        _validate_knn_grouping(groups, n_neighbors=2)
+
+
 def test__impute_nanmedian(median_imputation_dummy_data) -> None:
     """Test median imputation for data with nan values"""
     X, X_ref = median_imputation_dummy_data
@@ -231,18 +277,18 @@ class TestImputeGaussianAnnData:
 
         return ad.AnnData(X=dummy_data_all_nan, obs=obs)
 
-    @pytest.mark.parametrize("copy", [False, True])
+    @pytest.mark.parametrize("inplace", [True, False])
     @pytest.mark.parametrize("layer", [None, "layer2"])
     @pytest.mark.parametrize("group_column", [None, "sample_group"])
     def test_impute_gaussian(
-        self, gaussian_imputation_dummy_anndata, layer: str, group_column: str, *, copy: bool
+        self, gaussian_imputation_dummy_anndata, layer: str, group_column: str, *, inplace: bool
     ) -> None:
         """Test gaussian imputation for data with nan values"""
         adata, X_ref, X_ref_grouped = gaussian_imputation_dummy_anndata
 
-        result = impute_gaussian(adata, layer=layer, group_column=group_column, copy=copy)
+        result = impute_gaussian(adata, layer=layer, group_column=group_column, inplace=inplace)
 
-        if copy:
+        if not inplace:
             assert isinstance(result, ad.AnnData)
             adata_imputed = result
         else:
@@ -338,17 +384,19 @@ class TestImputeMedianAnnData:
 
         return ad.AnnData(X=dummy_data_all_nan, obs=obs)
 
-    @pytest.mark.parametrize("copy", [False, True])
+    @pytest.mark.parametrize("inplace", [True, False])
     @pytest.mark.parametrize(
         ("layer", "group_column"),
         [(None, None), ("layer2", None), (None, "sample_group"), ("layer2", "sample_group")],
     )
-    def test_impute_median(self, median_imputation_dummy_anndata, layer: str, group_column: str, *, copy: bool) -> None:
+    def test_impute_median(
+        self, median_imputation_dummy_anndata, layer: str, group_column: str, *, inplace: bool
+    ) -> None:
         """Test median imputation for data with nan values"""
         adata, X_ref, X_ref_grouped = median_imputation_dummy_anndata
-        result = impute_median(adata, layer=layer, group_column=group_column, copy=copy)
+        result = impute_median(adata, layer=layer, group_column=group_column, inplace=inplace)
 
-        if copy:
+        if not inplace:
             assert isinstance(result, ad.AnnData)
             adata_imputed = result
         else:
@@ -442,16 +490,16 @@ class TestImputeKNNAnnData:
 
         return ad.AnnData(X=dummy_data_all_nan, obs=obs)
 
-    @pytest.mark.parametrize("copy", [True, False])
+    @pytest.mark.parametrize("inplace", [False, True])
     @pytest.mark.parametrize("layer", [None, "layer2"])
     @pytest.mark.parametrize("group_column", [None, "sample_group"])
-    def test_impute_knn(self, knn_imputation_dummy_anndata, layer: str, group_column: str, *, copy: bool) -> None:
+    def test_impute_knn(self, knn_imputation_dummy_anndata, layer: str, group_column: str, *, inplace: bool) -> None:
         """Test median imputation for data with nan values"""
         adata, X_ref, X_ref_grouped, kwargs = knn_imputation_dummy_anndata
 
-        result = impute_knn(adata, layer=layer, group_column=group_column, **kwargs, copy=copy)
+        result = impute_knn(adata, layer=layer, group_column=group_column, **kwargs, inplace=inplace)
 
-        if copy:
+        if not inplace:
             assert isinstance(result, ad.AnnData)
             adata_imputed = result
         else:
@@ -481,7 +529,7 @@ class TestImputeKNNAnnData:
         adata, _, _, _ = knn_imputation_dummy_anndata_all_nan
 
         with pytest.raises(ValueError, match="Features with index"):
-            _ = impute_knn(adata, layer=None, group_column="sample_group_with_nan", n_neighbors=1, copy=True)
+            _ = impute_knn(adata, layer=None, group_column="sample_group_with_nan", n_neighbors=1, inplace=False)
 
     def test_impute_median__missing_group_column(
         self,
@@ -491,7 +539,7 @@ class TestImputeKNNAnnData:
         adata, _, _, _ = knn_imputation_dummy_anndata_all_nan
 
         with pytest.raises(KeyError):
-            _ = impute_knn(adata, group_column="non_existent_column", n_neighbors=1, copy=True)
+            _ = impute_knn(adata, group_column="non_existent_column", n_neighbors=1, inplace=False)
 
     def test_impute_median__missing_layer(
         self,
@@ -501,7 +549,7 @@ class TestImputeKNNAnnData:
         adata, _, _, _ = knn_imputation_dummy_anndata_all_nan
 
         with pytest.raises(KeyError):
-            _ = impute_knn(adata, layer="non_existent_layer", copy=True)
+            _ = impute_knn(adata, layer="non_existent_layer", inplace=False)
 
 
 class TestImputeBPCAAnnData:
@@ -546,15 +594,15 @@ class TestImputeBPCAAnnData:
 
         return ad.AnnData(X=dummy_data_all_nan, obs=obs)
 
-    @pytest.mark.parametrize("copy", [True, False])
+    @pytest.mark.parametrize("inplace", [False, True])
     @pytest.mark.parametrize("layer", [None, "layer2"])
-    def test_impute_bpca(self, bpca_imputation_dummy_anndata, layer: str, *, copy: bool) -> None:
+    def test_impute_bpca(self, bpca_imputation_dummy_anndata, layer: str, *, inplace: bool) -> None:
         """Test BPCA imputation for data with nan values"""
         adata, X_ref, _, kwargs = bpca_imputation_dummy_anndata
 
-        result = impute_bpca(adata, layer=layer, **kwargs, copy=copy)
+        result = impute_bpca(adata, layer=layer, **kwargs, inplace=inplace)
 
-        if copy:
+        if not inplace:
             assert isinstance(result, ad.AnnData)
             adata_imputed = result
         else:
@@ -564,6 +612,19 @@ class TestImputeBPCAAnnData:
         X_imputed = adata_imputed.X if layer is None else adata_imputed.layers[layer]
 
         assert np.allclose(X_imputed, X_ref, equal_nan=False)
+
+    def test_impute_bpca_group_column(self, bpca_imputation_dummy_anndata) -> None:
+        """BPCA imputation with `group_column` runs the per-group write-back path."""
+        adata, _, _, kwargs = bpca_imputation_dummy_anndata
+        X_original = adata.X.copy()
+        nan_mask = np.isnan(X_original)
+
+        result = impute_bpca(adata, group_column="sample_group", **kwargs, inplace=False)
+
+        # NaNs were imputed
+        assert not np.any(np.isnan(result.X))
+        # Non-NaN values were preserved
+        assert np.allclose(result.X[~nan_mask], X_original[~nan_mask])
 
     @pytest.mark.parametrize("group_column", [None, "sample_group"])
     def test_impute_bpca__feature_all_nan(self, bpca_imputation_dummy_anndata_all_nan, group_column: str) -> None:

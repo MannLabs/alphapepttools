@@ -1,4 +1,3 @@
-import logging
 from collections.abc import Iterable
 from typing import cast
 
@@ -7,8 +6,10 @@ import numpy as np
 import scanpy as sc
 from bpca import BPCA
 
-logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger(__name__)
+from alphapepttools._decorator import deprecated_copy
+from alphapepttools._logging import get_logger
+
+logger = get_logger()
 
 
 def _check_inputs_for_dim_reduction(
@@ -158,6 +159,7 @@ def _store_pca_results(
     return adata
 
 
+@deprecated_copy(since="0.5.0", removed_in="0.6.0")
 def pca(
     adata: ad.AnnData,
     layer: str | None = None,
@@ -165,9 +167,9 @@ def pca(
     n_comps: int | None = None,
     meta_data_mask_column_name: str | None = None,
     *,
-    copy: bool = False,
+    inplace: bool = True,
     **pca_kwargs: dict | None,
-) -> None | ad.AnnData:
+) -> ad.AnnData | None:
     """Principal component analysis :cite:p:`Pedregosa2011`.
 
     Computes PCA coordinates, loadings and variance decomposition of the observations (samples) in `adata`.
@@ -199,14 +201,16 @@ def pca(
         the features to be used in PCA. This is useful for running PCA with the
         core proteome as "mask_var" to remove nan values. Must be of boolean dtype.
         If None, all features are used (data should not include NaNs!).
-    copy
-        If `False` (default), modifies `adata` inplace and returns `None`. If `True`, returns a copy of the `adata` object.
+    inplace
+        If `True` (default), modifies `adata` inplace and returns `None`. If `False`, returns a modified copy
+        of `adata`.
     **pca_kwargs
         Additional keyword arguments for the :func:`scanpy.pp.pca` By default None.
 
     Returns
     -------
-    If `copy=True` and an updated `adata` object, else changes anndata object inplace.
+    If `inplace=True` (default) modifies the anndata object inplace and returns None.
+    If `inplace=False`, returns a modified copy.
 
     Sets the following fields:
     `.obsm['X_pca' | embeddings_name]` : :class:`~scipy.sparse.csr_matrix` | :class:`~scipy.sparse.csc_matrix` | :class:`~numpy.ndarray` (shape `(adata.n_obs, n_comps)`)
@@ -271,7 +275,7 @@ def pca(
         variance_ratio = adata.uns["variance_pca"]["variance_ratio"]
 
     """
-    adata = adata.copy() if copy else adata
+    adata = adata if inplace else adata.copy()
     logger.info("computing PCA")
 
     _check_inputs_for_dim_reduction(adata=adata, layer=layer, meta_data_mask_column_name=meta_data_mask_column_name)
@@ -295,7 +299,7 @@ def pca(
         default_uns_key="variance_pca",
     )
 
-    return adata if copy else None
+    return None if inplace else adata
 
 
 def _run_bpca(
@@ -328,6 +332,7 @@ def _run_bpca(
     return (usage, loadings, explained_variance_ratio, None)
 
 
+@deprecated_copy(since="0.5.0", removed_in="0.6.0")
 def bpca(
     adata: ad.AnnData,
     layer: str | None = None,
@@ -335,9 +340,9 @@ def bpca(
     n_comps: int = 50,
     meta_data_mask_column_name: str | None = None,
     *,
-    copy: bool = False,
+    inplace: bool = True,
     **bpca_kwargs,
-) -> None | ad.AnnData:
+) -> ad.AnnData | None:
     """Bayesian Principal Component Analysis
 
     Bayesian implementation of PCA that explicitly supports missing values. Computes latent space coordinates, loadings and
@@ -364,14 +369,16 @@ def bpca(
         If provided, the colname in `adata.var` to use as a mask for
         the features to be used in PCA. This is useful for running PCA with the
         core proteome as "mask_var" to remove nan values. Must be of boolean dtype.
-    copy
-        If `False` (default), modifies `adata` inplace and returns `None`. If `True`, returns a copy of the `adata` object.
+    inplace
+        If `True` (default), modifies `adata` inplace and returns `None`. If `False`, returns a modified copy
+        of `adata`.
     **bpca_kwargs
         Additional keyword arguments to :class:`bpca.BPCA`. By default None.
 
     Returns
     -------
-    If `copy=True` and an updated `adata` object, else changes anndata object inplace.
+    If `inplace=True` (default) modifies the anndata object inplace and returns None.
+    If `inplace=False`, returns a modified copy.
 
     Sets the following fields:
     `.obsm['X_bpca' | embeddings_name]` : :class:`~numpy.ndarray` (shape `(adata.n_obs, n_comps)`)
@@ -420,7 +427,7 @@ def bpca(
     --------
     :class:`bpca.BPCA`
     """
-    adata = adata.copy() if copy else adata
+    adata = adata if inplace else adata.copy()
     _check_inputs_for_dim_reduction(adata=adata, layer=layer, meta_data_mask_column_name=meta_data_mask_column_name)
 
     var_mask = (
@@ -442,4 +449,4 @@ def bpca(
         default_uns_key="variance_bpca",
     )
 
-    return adata if copy else None
+    return None if inplace else adata
