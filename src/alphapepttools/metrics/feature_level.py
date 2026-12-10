@@ -377,7 +377,7 @@ def pooled_coefficient_of_variation(
     References
     ----------
     - Chawade, A., Alexandersson, E. & Levander, F. Normalyzer: A Tool for Rapid Evaluation of Normalization Methods
-    for Omics Data Sets. J. Proteome Res. 13, 3114-3120 (2014).
+      for Omics Data Sets. J. Proteome Res. 13, 3114-3120 (2014).
 
     """
     pcv_groupwise = _compute_pooled_groupwise_metric(
