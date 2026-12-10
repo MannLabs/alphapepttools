@@ -1,4 +1,154 @@
-@article{Virshup_2023,
+@article{Albrecht.2025,
+  title   = {A {{Simplified Perchloric Acid Workflow With Neutralization}} ({{PCA N}}) for {{Democratizing Deep Plasma Proteomics}} at {{Population Scale}}},
+  author  = {Albrecht, Vincent and {M{\"u}ller-Reif}, Johannes B. and Brennsteiner, Vincenth and Mann, Matthias},
+  year    = 2025,
+  month   = nov,
+  journal = {Molecular \& Cellular Proteomics},
+  volume  = {24},
+  number  = {11},
+  pages   = {101071},
+  issn    = {15359476},
+  doi     = {10.1016/j.mcpro.2025.101071},
+  langid  = {english}
+}
+
+@article{Ammar.2023,
+  title    = {Accurate {{Label-Free Quantification}} by {{directLFQ}} to {{Compare Unlimited Numbers}} of {{Proteomes}}},
+  author   = {Ammar, Constantin and Schessner, Julia Patricia and Willems, Sander and Michaelis, Andr{\'e} C. and Mann, Matthias},
+  year     = 2023,
+  month    = jul,
+  journal  = {Molecular \& Cellular Proteomics},
+  volume   = {22},
+  number   = {7},
+  pages    = {100581},
+  issn     = {1535-9476},
+  doi      = {10.1016/j.mcpro.2023.100581},
+  abstract = {Recent advances in mass spectrometry--based proteomics enable the acquisition of increasingly large datasets within relatively short times, which exposes bottlenecks in the bioinformatics pipeline. Although peptide identification is already scalable, most label-free quantification (LFQ) algorithms scale quadratic or cubic with the sample numbers, which may even preclude the analysis of large-scale data. Here we introduce directLFQ, a ratio-based approach for sample normalization and the calculation of protein intensities. It estimates quantities via aligning samples and ion traces by shifting them on top of each other in logarithmic space. Importantly, directLFQ scales linearly with the number of samples, allowing analyses of large studies to finish in minutes instead of days or months. We quantify 10,000 proteomes in 10~min and 100,000 proteomes in less than 2~h, a 1000-fold faster than some implementations of the popular LFQ algorithm MaxLFQ. In-depth characterization of directLFQ reveals excellent normalization properties and benchmark results, comparing favorably to MaxLFQ for both data-dependent acquisition and data-independent acquisition. In addition, directLFQ provides normalized peptide intensity estimates for peptide-level comparisons. It is an important part of an overall quantitative proteomic pipeline that also needs to include high sensitive statistical analysis leading to proteoform resolution. Available as an open-source Python package and a graphical user interface with a one-click installer, it can be used in the AlphaPept ecosystem as well as downstream of most common computational proteomics pipelines.}
+}
+
+@misc{Ammar.2025,
+  title         = {Tree-Based Quantification Infers Proteoform Regulation in Bottom-up Proteomics Data},
+  author        = {Ammar, Constantin and Thielert, Marvin and Weiss, Caroline A. M. and Rodriguez, Edwin H. and Strauss, Maximilian T. and Rosenberger, Florian A. and Zeng, Wen-Feng and Mann, Matthias},
+  year          = 2025,
+  month         = mar,
+  primaryclass  = {New Results},
+  pages         = {2025.03.06.641844},
+  publisher     = {bioRxiv},
+  doi           = {10.1101/2025.03.06.641844},
+  abstract      = {Quantitative readout is essential in proteomics, yet current bioinformatics methods lack a framework to handle the inherent multi-level nature of the data (fragments, MS1 isotopes, charge states, modifications, peptides and genes). We present AlphaQuant, which introduces tree-based quantification. This approach organizes quantitative data into a hierarchical tree across levels. It allows differential analyses at fragment and MS1 level, recovering up to 50-fold more regulated proteins compared to a state-of-the-art approach. Using gradient boosting on tree features, we address the largely unsolved challenge of scoring quantification accuracy, as opposed to precision. Our method clusters peptides with similar quantitative behavior, providing a new approach to the protein grouping problem and enabling identification of regulated proteoforms directly from bottom-up data. Combined with deep learning classification, we infer phosphopeptides from proteome data alone, validating our findings with EGFR stimulation data. We then describe proteoform diversity across mouse tissues, revealing distinct patterns of post translational modifications and alternative splicing.},
+  archiveprefix = {bioRxiv},
+  chapter       = {New Results},
+  langid        = {english}
+}
+
+@article{Arend.2025,
+  title    = {Systematic Evaluation of Normalization Approaches in Tandem Mass Tag and Label-Free Protein Quantification Data Using {{PRONE}}},
+  author   = {Arend, Lis and Adamowicz, Klaudia and Schmidt, Johannes R and Burankova, Yuliya and Zolotareva, Olga and Tsoy, Olga and Pauling, Josch K and Kalkhof, Stefan and Baumbach, Jan and List, Markus and Laske, Tanja},
+  year     = 2025,
+  month    = may,
+  journal  = {Briefings in Bioinformatics},
+  volume   = {26},
+  number   = {3},
+  pages    = {bbaf201},
+  issn     = {1477-4054},
+  doi      = {10.1093/bib/bbaf201},
+  abstract = {Despite the significant progress in accuracy and reliability in mass spectrometry technology, as well as the development of strategies based on isotopic labeling or internal standards in recent decades, systematic biases originating from non-biological factors remain a significant challenge in data analysis. In addition, the wide range of available normalization methods renders the choice of a suitable normalization method challenging. We systematically evaluated 17 normalization and 2 batch effect correction methods, originally developed for preprocessing DNA microarray data but widely applied in proteomics, on 6 publicly available spike-in and 3 label-free and tandem mass tag datasets. Opposed to state-of-the-art normalization practice, we found that a reduction in intragroup variation is not directly related to the effectiveness of the normalization methods. Furthermore, our results demonstrated that the methods RobNorm and Normics, specifically developed for proteomics data, in line with LoessF performed consistently well across the spike-in datasets, while EigenMS exhibited a high false-positive rate. Finally, based on experimental data, we show that normalization substantially impacts downstream analyses, and the impact is highly dataset-specific, emphasizing the importance of use-case-specific evaluations for novel proteomics datasets. For this, we developed the PROteomics Normalization Evaluator (PRONE), a unifying R package enabling comparative evaluation of normalization methods, including their impact on downstream analyses, while offering considerable flexibility, acknowledging the lack of universally accepted standards. PRONE is available on Bioconductor with a web application accessible at https://exbio.wzw.tum.de/prone/.}
+}
+
+@article{Argelaguet.2020,
+  title      = {{{MOFA}}+: A Statistical Framework for Comprehensive Integration of Multi-Modal Single-Cell Data},
+  shorttitle = {{{MOFA}}+},
+  author     = {Argelaguet, Ricard and Arnol, Damien and Bredikhin, Danila and Deloro, Yonatan and Velten, Britta and Marioni, John C. and Stegle, Oliver},
+  year       = 2020,
+  month      = dec,
+  journal    = {Genome Biology},
+  volume     = {21},
+  number     = {1},
+  pages      = {111},
+  issn       = {1474-760X},
+  doi        = {10.1186/s13059-020-02015-1},
+  abstract   = {Abstract             Technological advances have enabled the profiling of multiple molecular layers at single-cell resolution, assaying cells from multiple samples or conditions. Consequently, there is a growing need for computational strategies to analyze data from complex experimental designs that include multiple data modalities and multiple groups of samples. We present Multi-Omics Factor Analysis v2 (MOFA+), a statistical framework for the comprehensive and scalable integration of single-cell multi-modal data. MOFA+ reconstructs a low-dimensional representation of the data using computationally efficient variational inference and supports flexible sparsity constraints, allowing to jointly model variation across multiple sample groups and data modalities.},
+  langid     = {english}
+}
+
+@article{Bader.2020,
+  title    = {Proteome Profiling in Cerebrospinal Fluid Reveals Novel Biomarkers of {{Alzheimer}}'s Disease},
+  author   = {Bader, Jakob M. and Geyer, Philipp E. and M{\"u}ller, Johannes B. and Strauss, Maximilian T. and Koch, Manja and Leypoldt, Frank and Koertvelyessy, Peter and Bittner, Daniel and Schipke, Carola G. and Incesoy, Enise I. and Peters, Oliver and Deigendesch, Nikolaus and Simons, Mikael and Jensen, Majken K. and Zetterberg, Henrik and Mann, Matthias},
+  year     = 2020,
+  month    = jun,
+  journal  = {Molecular Systems Biology},
+  volume   = {16},
+  number   = {6},
+  pages    = {e9356},
+  issn     = {1744-4292},
+  doi      = {10.15252/msb.20199356},
+  abstract = {Neurodegenerative diseases are a growing burden, and there is an urgent need for better biomarkers for diagnosis, prognosis, and treatment efficacy. Structural and functional brain alterations are reflected in the protein composition of cerebrospinal fluid (CSF). Alzheimer's disease (AD) patients have higher CSF levels of tau, but we lack knowledge of systems-wide changes of CSF protein levels that accompany AD. Here, we present a highly reproducible mass spectrometry (MS)-based proteomics workflow for the in-depth analysis of CSF from minimal sample amounts. From three independent studies (197 individuals), we characterize differences in proteins by AD status ({$>~$}1,000 proteins, CV~{$<~$}20\%). Proteins with previous links to neurodegeneration such as tau, SOD1, and PARK7 differed most strongly by AD status, providing strong positive controls for our approach. CSF proteome changes in Alzheimer's disease prove to be widespread and often correlated with tau concentrations. Our unbiased screen also reveals a consistent glycolytic signature across our cohorts and a recent study. Machine learning suggests clinical utility of this proteomic signature.},
+  langid   = {english},
+  pmcid    = {PMC7266499},
+  pmid     = {32485097}
+}
+
+@article{Badia-i-Mompel.2022,
+  title      = {{{decoupleR}}: Ensemble of Computational Methods to Infer Biological Activities from Omics Data},
+  shorttitle = {{{decoupleR}}},
+  author     = {{Badia-i-Mompel}, Pau and V{\'e}lez Santiago, Jes{\'u}s and Braunger, Jana and Geiss, Celina and Dimitrov, Daniel and {M{\"u}ller-Dott}, Sophia and Taus, Petr and Dugourd, Aurelien and Holland, Christian H and Ramirez Flores, Ricardo O and {Saez-Rodriguez}, Julio},
+  year       = 2022,
+  month      = jan,
+  journal    = {Bioinformatics Advances},
+  volume     = {2},
+  number     = {1},
+  pages      = {vbac016},
+  issn       = {2635-0041},
+  doi        = {10.1093/bioadv/vbac016},
+  abstract   = {Many methods allow us to extract biological activities from omics data using information from prior knowledge resources, reducing the dimensionality for increased statistical power and better interpretability. Here, we present decoupleR, a Bioconductor and Python package containing computational methods to extract these activities within a unified framework. decoupleR allows us to flexibly run any method with a given resource, including methods that leverage mode of regulation and weights of interactions, which are not present in other frameworks. Moreover, it leverages OmniPath, a meta-resource comprising over 100 databases of prior knowledge. Using decoupleR, we evaluated the performance of methods on transcriptomic and phospho-proteomic perturbation experiments. Our findings suggest that simple linear models and the consensus score across top methods perform better than other methods at predicting perturbed regulators.decoupleR's open-source code is available in Bioconductor (https://www.bioconductor.org/packages/release/bioc/html/decoupleR.html) for R and in GitHub (https://github.com/saezlab/decoupler-py) for Python. The code to reproduce the results is in GitHub (https://github.com/saezlab/decoupleR\_manuscript) and the data in Zenodo (https://zenodo.org/record/5645208).Supplementary data are available at Bioinformatics Advances online.}
+}
+
+@article{Bredikhin.2022,
+  title      = {{{MUON}}: Multimodal Omics Analysis Framework},
+  shorttitle = {{{MUON}}},
+  author     = {Bredikhin, Danila and Kats, Ilia and Stegle, Oliver},
+  year       = 2022,
+  month      = feb,
+  journal    = {Genome Biology},
+  volume     = {23},
+  number     = {1},
+  pages      = {42},
+  issn       = {1474-760X},
+  doi        = {10.1186/s13059-021-02577-8},
+  abstract   = {Advances in multi-omics have led to an explosion of multimodal datasets to address questions from basic biology to translation. While these data provide novel opportunities for discovery, they also pose management and analysis challenges, thus motivating the development of tailored computational solutions. Here, we present a data standard and an analysis framework for multi-omics, MUON, designed to organise, analyse, visualise, and exchange multimodal data. MUON stores multimodal data in an efficient yet flexible and interoperable data structure. MUON enables a versatile range of analyses, from data preprocessing to flexible multi-omics alignment.}
+}
+
+@article{Buttner.2019,
+  title   = {A Test Metric for Assessing Single-Cell {{RNA}}-Seq Batch Correction},
+  author  = {B{\"u}ttner, Maren and Miao, Zhichao and Wolf, F. Alexander and Teichmann, Sarah A. and Theis, Fabian J.},
+  year    = 2019,
+  month   = jan,
+  journal = {Nature Methods},
+  volume  = {16},
+  number  = {1},
+  pages   = {43--49},
+  issn    = {1548-7091, 1548-7105},
+  doi     = {10.1038/s41592-018-0254-1},
+  langid  = {english}
+}
+@article{Chawade.2014,
+  title      = {Normalyzer: {{A Tool}} for {{Rapid Evaluation}} of {{Normalization Methods}} for {{Omics Data Sets}}},
+  shorttitle = {Normalyzer},
+  author     = {Chawade, Aakash and Alexandersson, Erik and Levander, Fredrik},
+  year       = 2014,
+  month      = jun,
+  journal    = {Journal of Proteome Research},
+  volume     = {13},
+  number     = {6},
+  pages      = {3114--3120},
+  publisher  = {American Chemical Society},
+  issn       = {1535-3893},
+  doi        = {10.1021/pr401264n},
+  abstract   = {High-throughput omics data often contain systematic biases introduced during various steps of sample processing and data generation. As the source of these biases is usually unknown, it is difficult to select an optimal normalization method for a given data set. To facilitate this process, we introduce the open-source tool ``Normalyzer''. It normalizes the data with 12 different normalization methods and generates a report with several quantitative and qualitative plots for comparative evaluation of different methods. The usefulness of Normalyzer is demonstrated with three different case studies from quantitative proteomics and transcriptomics. The results from these case studies show that the choice of normalization method strongly influences the outcome of downstream quantitative comparisons. Normalyzer is an R package and can be used locally or through the online implementation at http://quantitativeproteomics.org/normalyzer.}
+}
+
+
+@article{Virshup.2023,
   doi       = {10.1038/s41587-023-01733-8},
   url       = {https://doi.org/10.1038%2Fs41587-023-01733-8},
   year      = 2023,
@@ -20,7 +170,6 @@
   pages    = {2088--2096},
   issn     = {1367-4811, 1367-4803},
   doi      = {10.1093/bioinformatics/btg287},
-  urldate  = {2025-10-24},
   abstract = {Abstract             Motivation: Gene expression profile analyses have been used in numerous studies covering a broad range of areas in biology. When unreliable measurements are excluded, missing values are introduced in gene expression profiles. Although existing multivariate analysis methods have difficulty with the treatment of missing values, this problem has received little attention. There are many options for dealing with missing values, each of which reaches drastically different results. Ignoring missing values is the simplest method and is frequently applied. This approach, however, has its flaws. In this article, we propose an estimation method for missing values, which is based on Bayesian principal component analysis (BPCA). Although the methodology that a probabilistic model and latent variables are estimated simultaneously within the framework of Bayes inference is not new in principle, actual BPCA implementation that makes it possible to estimate arbitrary missing variables is new in terms of statistical methodology.             Results: When applied to DNA microarray data from various experimental conditions, the BPCA method exhibited markedly better estimation ability than other recently proposed methods, such as singular value decomposition and K-nearest neighbors. While the estimation performance of existing methods depends on model parameters whose determination is difficult, our BPCA method is free from this difficulty. Accordingly, the BPCA method provides accurate and convenient estimation for missing values.             Availability: The software is available at http://hawaii.aist-nara.ac.jp/\textasciitilde shige-o/tools/},
   langid   = {english}
 }
@@ -36,7 +185,6 @@
   pages    = {1164--1167},
   issn     = {1367-4803},
   doi      = {10.1093/bioinformatics/btm069},
-  urldate  = {2025-12-21},
   abstract = {Summary: ~pcaMethods is a Bioconductor compliant library for computing principal component analysis (PCA) on incomplete data sets. The results can be analyzed directly or used to estimate missing values to enable the use of missing value sensitive statistical methods. The package was mainly developed with microarray and metabolite data sets in mind, but can be applied to any other incomplete data set as well.Availability: ~http://www.bioconductor.orgContact: ~selbig@mpimp-golm.mpg.deSupplementary information: Please visit our webpage at http://bioinformatics.mpimp-golm.mpg.de/}
 }
 
@@ -47,9 +195,7 @@
   author    = {Bishop, Christopher},
   year      = 1998,
   volume    = {11},
-  publisher = {MIT Press},
-  urldate   = {2025-12-21},
-  keywords  = {Bayesian PCA}
+  publisher = {MIT Press}
 }
 
 @article{Plubell.2017,
@@ -66,11 +212,10 @@
   abstract = {The lack of high-throughput methods to analyze the adipose tissue protein composition limits our understanding of the protein networks responsible for age and diet related metabolic response. We have developed an approach using multiple-dimension liquid chromatography tandem mass spectrometry and extended multiplexing (24 biological samples) with tandem mass tags (TMT) labeling to analyze proteomes of epididymal adipose tissues isolated from mice fed either low or high fat diet for a short or a long-term, and from mice that aged on low versus high fat diets. The peripheral metabolic health (as measured by body weight, adiposity, plasma fasting glucose, insulin, triglycerides, total cholesterol levels, and glucose and insulin tolerance tests) deteriorated with diet and advancing age, with long-term high fat diet exposure being the worst. In response to short-term high fat diet, 43 proteins representing lipid metabolism (e.g. AACS, ACOX1, ACLY) and red-ox pathways (e.g. CPD2, CYP2E, SOD3) were significantly altered (FDR {$<$} 10\%). Long-term high fat diet significantly altered 55 proteins associated with immune response (e.g. IGTB2, IFIT3, LGALS1) and rennin angiotensin system (e.g. ENPEP, CMA1, CPA3, ANPEP). Age-related changes on low fat diet significantly altered only 18 proteins representing mainly urea cycle (e.g. OTC, ARG1, CPS1), and amino acid biosynthesis (e.g. GMT, AKR1C6). Surprisingly, high fat diet driven age-related changes culminated with alterations in 155 proteins involving primarily the urea cycle (e.g. ARG1, CPS1), immune response/complement activation (e.g. C3, C4b, C8, C9, CFB, CFH, FGA), extracellular remodeling (e.g. EFEMP1, FBN1, FBN2, LTBP4, FERMT2, ECM1, EMILIN2, ITIH3) and apoptosis (e.g. YAP1, HIP1, NDRG1, PRKCD, MUL1) pathways. Using our adipose tissue tailored approach we have identified both age-related and high fat diet specific proteomic signatures highlighting a pronounced involvement of arginine metabolism in response to advancing age, and branched chain amino acid metabolism in early response to high fat feeding. Data are available via ProteomeXchange with identifier PXD005953.},
   langid   = {english},
   pmcid    = {PMC5417827},
-  pmid     = {28325852},
-  keywords = {Adipose Tissue,Aging,Animals,Diet High-Fat,Epididymis,Gene Regulatory Networks,Immunoblotting,Male,Mass Spectrometry,Metabolic Networks and Pathways,Mice Inbred C57BL,Proteome,Proteomics,Reproducibility of Results,Sample Size},
+  pmid     = {28325852}
 }
 
-@article{Pedregosa2011,
+@article{Pedregosa.2011,
   title   = {Scikit-learn: Machine Learning in {P}ython},
   author  = {Pedregosa, F. and Varoquaux, G. and Gramfort, A. and Michel, V. and Thirion, B. and Grisel, O. and Blondel, M. and Prettenhofer, P. and Weiss, R. and Dubourg, V. and Vanderplas, J. and Passos, A. and Cournapeau, D. and Brucher, M. and Perrot, M. and Duchesnay, E.},
   journal = {Journal of Machine Learning Research},
@@ -99,4 +244,270 @@
   pages   = {15},
   year    = {2018},
   doi     = {10.1186/s13059-017-1382-0}
+}
+
+@article{Demichev.2020,
+  title      = {{{DIA-NN}}: Neural Networks and Interference Correction Enable Deep Proteome Coverage in High Throughput},
+  shorttitle = {{{DIA-NN}}},
+  author     = {Demichev, Vadim and Messner, Christoph B. and Vernardis, Spyros I. and Lilley, Kathryn S. and Ralser, Markus},
+  year       = 2020,
+  month      = jan,
+  journal    = {Nature Methods},
+  volume     = {17},
+  number     = {1},
+  pages      = {41--44},
+  publisher  = {Nature Publishing Group},
+  issn       = {1548-7105},
+  doi        = {10.1038/s41592-019-0638-x},
+  abstract   = {We present an easy-to-use integrated software suite, DIA-NN, that exploits deep neural networks and new quantification and signal correction strategies for the processing of data-independent acquisition (DIA) proteomics experiments. DIA-NN improves the identification and quantification performance in conventional DIA proteomic applications, and is particularly beneficial for high-throughput applications, as it is fast and enables deep and confident proteome coverage when used in combination with fast chromatographic methods.},
+  langid     = {english}
+}
+
+@article{Heumos.2023,
+  title   = {Best Practices for Single-Cell Analysis across Modalities},
+  author  = {Heumos, Lukas and Schaar, Anna C. and Lance, Christopher and Litinetskaya, Anastasia and Drost, Felix and Zappia, Luke and L{\"u}cken, Malte D. and Strobl, Daniel C. and Henao, Juan and Curion, Fabiola and {Single-cell Best Practices Consortium} and Aliee, Hananeh and Ansari, Meshal and {Badia-i-Mompel}, Pau and B{\"u}ttner, Maren and Dann, Emma and Dimitrov, Daniel and Dony, Leander and Frishberg, Amit and He, Dongze and {Hediyeh-zadeh}, Soroor and Hetzel, Leon and Ibarra, Ignacio L. and Jones, Matthew G. and Lotfollahi, Mohammad and Martens, Laura D. and M{\"u}ller, Christian L. and Nitzan, Mor and Ostner, Johannes and Palla, Giovanni and Patro, Rob and Piran, Zoe and {Ram{\'i}rez-Su{\'a}stegui}, Ciro and {Saez-Rodriguez}, Julio and Sarkar, Hirak and Schubert, Benjamin and Sikkema, Lisa and Srivastava, Avi and Tanevski, Jovan and Virshup, Isaac and Weiler, Philipp and Schiller, Herbert B. and Theis, Fabian J.},
+  year    = 2023,
+  month   = aug,
+  journal = {Nature Reviews Genetics},
+  volume  = {24},
+  number  = {8},
+  pages   = {550--572},
+  issn    = {1471-0056, 1471-0064},
+  doi     = {10.1038/s41576-023-00586-w},
+  langid  = {english}
+}
+
+@article{Huang.2020,
+  title      = {{{MSstatsTMT}}: {{Statistical Detection}} of {{Differentially Abundant Proteins}} in {{Experiments}} with {{Isobaric Labeling}} and {{Multiple Mixtures}}},
+  shorttitle = {{{MSstatsTMT}}},
+  author     = {Huang, Ting and Choi, Meena and Tzouros, Manuel and Golling, Sabrina and Pandya, Nikhil Janak and Banfai, Balazs and Dunkley, Tom and Vitek, Olga},
+  year       = 2020,
+  month      = oct,
+  journal    = {Molecular \& Cellular Proteomics},
+  volume     = {19},
+  number     = {10},
+  pages      = {1706--1723},
+  publisher  = {Elsevier},
+  issn       = {1535-9476, 1535-9484},
+  doi        = {10.1074/mcp.RA120.002105},
+  abstract   = {{$<$}p{$>$}Tandem mass tag (TMT) is a multiplexing technology widely-used in proteomic research. It enables relative quantification of proteins from multiple biological samples in a single MS run with high efficiency and high throughput. However, experiments often require more biological replicates or conditions than can be accommodated by a single run, and involve multiple TMT mixtures and multiple runs. Such larger-scale experiments combine sources of biological and technical variation in patterns that are complex, unique to TMT-based workflows, and challenging for the downstream statistical analysis. These patterns cannot be adequately characterized by statistical methods designed for other technologies, such as label-free proteomics or transcriptomics. This manuscript proposes a general statistical approach for relative protein quantification in MS- based experiments with TMT labeling. It is applicable to experiments with multiple conditions, multiple biological replicate runs and multiple technical replicate runs, and unbalanced designs. It is based on a flexible family of linear mixed-effects models that handle complex patterns of technical artifacts and missing values. The approach is implemented in \emph{MSstatsTMT}, a freely available open-source R/Bioconductor package compatible with data processing tools such as Proteome Discoverer, MaxQuant, OpenMS, and SpectroMine. Evaluation on a controlled mixture, simulated datasets, and three biological investigations with diverse designs demonstrated that \emph{MSstatsTMT} balanced the sensitivity and the specificity of detecting differentially abundant proteins, in large-scale experiments with multiple biological mixtures.{$<$}/p{$>$}},
+  langid     = {english},
+  pmid       = {32680918}
+}
+
+@article{Karlsson.2014,
+  title    = {Genome-Wide {{DNA Methylation Analysis}} of {{Lung Carcinoma Reveals One Neuroendocrine}} and {{Four Adenocarcinoma Epitypes Associated}} with {{Patient Outcome}}},
+  author   = {Karlsson, Anna and J{\"o}nsson, Mats and Lauss, Martin and Brunnstr{\"o}m, Hans and J{\"o}nsson, Per and Borg, {\AA}ke and J{\"o}nsson, G{\"o}ran and Ringn{\'e}r, Markus and Planck, Maria and Staaf, Johan},
+  year     = 2014,
+  month    = nov,
+  journal  = {Clinical Cancer Research},
+  volume   = {20},
+  number   = {23},
+  pages    = {6127--6140},
+  issn     = {1078-0432},
+  doi      = {10.1158/1078-0432.CCR-14-1087},
+  abstract = {Purpose: Lung cancer is the worldwide leading cause of death from cancer. DNA methylation in gene promoter regions is a major mechanism of gene expression regulation that may promote tumorigenesis. However, whether clinically relevant subgroups based on DNA methylation patterns exist in lung cancer remains unclear.Experimental Design: Whole-genome DNA methylation analysis using 450K Illumina BeadArrays was performed on 12 normal lung tissues and 124 tumors, including 83 adenocarcinomas, 23 squamous cell carcinomas (SqCC), 1 adenosquamous cancer, 5 large cell carcinomas, 9 large cell neuroendocrine carcinomas (LCNEC), and 3 small-cell carcinomas (SCLC). Unsupervised bootstrap clustering was performed to identify DNA methylation subgroups, which were validated in 695 adenocarcinomas and 122 SqCCs. Subgroups were characterized by clinicopathologic factors, whole-exome sequencing data, and gene expression profiles.Results: Unsupervised analysis identified five DNA methylation subgroups (epitypes). One epitype was distinctly associated with neuroendocrine tumors (LCNEC and SCLC). For adenocarcinoma, remaining four epitypes were associated with unsupervised and supervised gene expression phenotypes, and differences in molecular features, including global hypomethylation, promoter hypermethylation, genomic instability, expression of proliferation-associated genes, and mutations in KRAS, TP53, KEAP1, SMARCA4, and STK11. Furthermore, these epitypes were associated with clinicopathologic features such as smoking history and patient outcome.Conclusions: Our findings highlight one neuroendocrine and four adenocarcinoma epitypes associated with molecular and clinicopathologic characteristics, including patient outcome. This study demonstrates the possibility to further subgroup lung cancer, and more specifically adenocarcinomas, based on epigenetic/molecular classification that could lead to more accurate tumor classification, prognostication, and tailored patient therapy. Clin Cancer Res; 20(23); 6127--40. \copyright 2014 AACR.}
+}
+
+@article{Karlsson.2017,
+  title    = {Gene {{Expression Profiling}} of {{Large Cell Lung Cancer Links Transcriptional Phenotypes}} to the {{New Histological WHO}} 2015 {{Classification}}},
+  author   = {Karlsson, Anna and Brunnstr{\"o}m, Hans and Micke, Patrick and Veerla, Srinivas and Mattsson, Johanna and La Fleur, Linnea and Botling, Johan and J{\"o}nsson, Mats and Reutersw{\"a}rd, Christel and Planck, Maria and Staaf, Johan},
+  year     = 2017,
+  month    = aug,
+  journal  = {Journal of Thoracic Oncology: Official Publication of the International Association for the Study of Lung Cancer},
+  volume   = {12},
+  number   = {8},
+  pages    = {1257--1267},
+  issn     = {1556-1380},
+  doi      = {10.1016/j.jtho.2017.05.008},
+  abstract = {INTRODUCTION: Large cell lung cancer (LCLC) and large cell neuroendocrine carcinoma (LCNEC) constitute a small proportion of NSCLC. The WHO 2015 classification guidelines changed the definition of the debated histological subtype LCLC to be based on immunomarkers for adenocarcinoma and squamous cancer. We sought to determine whether these new guidelines also translate into the transcriptional landscape of lung cancer, and LCLC specifically. METHODS: Gene expression profiling was performed by using Illumina V4 HT12 microarrays (Illumina, San Diego, CA) on samples from 159 cases (comprising all histological subtypes, including 10 classified as LCLC WHO 2015 and 14 classified as LCNEC according to the WHO 2015 guidelines), with complimentary mutational and immunohistochemical data. Derived transcriptional phenotypes were validated in 199 independent tumors, including six WHO 2015 LCLCs and five LCNECs. RESULTS: Unsupervised analysis of gene expression data identified a phenotype comprising 90\% of WHO 2015 LCLC tumors, with characteristics of poorly differentiated proliferative cancer, a 90\% tumor protein p53 gene (TP53) mutation rate, and lack of well-known NSCLC oncogene driver alterations. Validation in independent data confirmed aggregation of WHO 2015 LCLCs in the specific phenotype. For LCNEC tumors, the unsupervised gene expression analysis suggested two different transcriptional patterns corresponding to a proposed genetic division of LCNEC tumors into SCLC-like and NSCLC-like cancer on the basis of TP53 and retinoblastoma 1 gene (RB1) alteration patterns. CONCLUSIONS: Refined classification of LCLC has implications for diagnosis, prognostics, and therapy decisions. Our molecular analyses support the WHO 2015 classification of LCLC and LCNEC tumors, which herein follow different tumorigenic paths and can accordingly be stratified into different transcriptional subgroups, thus linking diagnostic immunohistochemical staining-driven classification with the transcriptional landscape of lung cancer.},
+  langid   = {english},
+  pmid     = {28535939}
+}
+
+@article{Lehtio.2021,
+  title     = {Proteogenomics of Non-Small Cell Lung Cancer Reveals Molecular Subtypes Associated with Specific Therapeutic Targets and Immune-Evasion Mechanisms},
+  author    = {Lehti{\"o}, Janne and Arslan, Taner and Siavelis, Ioannis and Pan, Yanbo and Socciarelli, Fabio and Berkovska, Olena and Umer, Husen M. and Mermelekas, Georgios and Pirmoradian, Mohammad and J{\"o}nsson, Mats and Brunnstr{\"o}m, Hans and Brustugun, Odd Terje and Purohit, Krishna Pinganksha and Cunningham, Richard and Foroughi Asl, Hassan and Isaksson, Sofi and Arbajian, Elsa and Aine, Mattias and Karlsson, Anna and Kotevska, Marija and Gram Hansen, Carsten and Drageset Haakensen, Vilde and Helland, {\AA}slaug and Tamborero, David and Johansson, Henrik J. and Branca, Rui M. and Planck, Maria and Staaf, Johan and Orre, Lukas M.},
+  year      = 2021,
+  month     = nov,
+  journal   = {Nature Cancer},
+  volume    = {2},
+  number    = {11},
+  pages     = {1224--1242},
+  publisher = {Nature Publishing Group},
+  issn      = {2662-1347},
+  doi       = {10.1038/s43018-021-00259-9},
+  abstract  = {Despite major advancements in lung cancer treatment, long-term survival is still rare and a deeper understanding of molecular phenotypes would allow the identification of specific cancer dependencies and immune-evasion mechanisms. Here we performed in-depth mass-spectrometry-based proteogenomic analysis of 141 tumors representing all major histologies of non-small cell lung cancer (NSCLC). We identified six distinct proteome subtypes with striking differences in immune cell composition and subtype-specific expression of immune checkpoints. Unexpectedly, high neoantigen burden was linked to global hypomethylation and complex neoantigens mapped to genomic regions, such as endogenous retroviral elements and introns, in immune-cold subtypes. Further, we linked immune evasion with LAG-3 via STK11 mutation-dependent HNF1A activation and FGL1 expression. Finally, we develop a data-independent acquisition mass-spectrometry-based NSCLC subtype classification method, validate it in an independent cohort of 208 NSCLC cases and demonstrate its clinical utility by analyzing an additional cohort of 84 late-stage NSCLC biopsy samples.},
+  langid    = {english}
+}
+
+@article{Li.2025a,
+  title     = {A Peptide-Centric Local Stability Assay Enables Proteome-Scale Identification of the Protein Targets and Binding Regions of Diverse Ligands},
+  author    = {Li, Kejia and Chen, Shijie and Wang, Keyun and Wang, Yan and Xue, Lianji and Ye, Yuying and Fang, Zheng and Lyu, Jiawen and Zhu, Haiyang and Li, Yanan and Yu, Ting and Yang, Feng and Zhang, Xiaolei and Guo, Siqi and Ruan, Chengfei and Zhou, Jiahua and Wang, Qi and Dong, Mingming and Luo, Cheng and Ye, Mingliang},
+  year      = 2025,
+  month     = feb,
+  journal   = {Nature Methods},
+  volume    = {22},
+  number    = {2},
+  pages     = {278--282},
+  publisher = {Nature Publishing Group},
+  issn      = {1548-7105},
+  doi       = {10.1038/s41592-024-02553-7},
+  abstract  = {The peptide-centric local stability assay (PELSA) can be used to determine ligand-binding targets and binding regions on a proteome-wide scale with high sensitivity.},
+  langid    = {english}
+}
+
+@misc{Li.2025b,
+  title         = {Quantification and Differential Analysis of Mass Spectrometry Proteomics Data with Probabilistic Recovery of Information from Missing Values},
+  author        = {Li, Mengbo and Cobbold, Simon A. and Smyth, Gordon K.},
+  year          = 2025,
+  month         = apr,
+  primaryclass  = {New Results},
+  pages         = {2025.04.28.651125},
+  publisher     = {bioRxiv},
+  doi           = {10.1101/2025.04.28.651125},
+  abstract      = {Mass spectrometry (MS) is the technology standard for expression proteomics, but statistical analysis of the resulting data is complicated by the occurrence of missing values. Missing values remain ubiquitous in MS-based proteomics data and are especially frequent in the emerging fields of single-cell and spatial proteomics. The limpa package implements new methods for quantification and differential expression analysis of MS proteomics data, including probabilistic information recovery from missing values. limpa summarises peptide-level data to estimate an expression value for every protein in every sample. Expression values that are supported by fewer detected peptides or involve more missing values are treated as less precise and are downweighted in the differential expression analysis, maximising statistical power while avoiding false discoveries. limpa produces a linear model object suitable for downstream analysis with the limma package, allowing complex experimental designs and other downstream tasks such as the gene ontology or pathway analysis.},
+  archiveprefix = {bioRxiv},
+  chapter       = {New Results},
+  langid        = {english}
+}
+
+@article{Li.2026,
+  title     = {High-Throughput Peptide-Centric Local Stability Assay Extends Protein--Ligand Identification to Membrane Proteins, Tissues and Bacteria},
+  author    = {Li, Kejia and Potel, Clement M. and Becher, Isabelle and H{\"u}ttmann, Nico and {Garrido-Rodriguez}, Martin and Schwarz, Jennifer and Burtscher, Mira Lea and Savitski, Mikhail M.},
+  year      = 2026,
+  month     = jan,
+  journal   = {Nature Structural \& Molecular Biology},
+  volume    = {33},
+  number    = {1},
+  pages     = {184--192},
+  publisher = {Nature Publishing Group},
+  issn      = {1545-9985},
+  doi       = {10.1038/s41594-025-01699-y},
+  abstract  = {Li et al. further develop a high-throughput peptide-centric local stability assay that speeds up sample preparation 100-fold and extends protein--ligand identification to membrane proteins, tissues and bacteria.},
+  langid    = {english}
+}
+
+@article{Luecken.2019,
+  title    = {Current Best Practices in Single-Cell {{RNA}}-Seq Analysis: A Tutorial},
+  author   = {Luecken, Malte D. and Theis, Fabian J.},
+  year     = 2019,
+  journal  = {Molecular systems biology},
+  volume   = {15},
+  number   = {6},
+  pages    = {e8746},
+  doi      = {10.15252/msb.20188746},
+  abstract = {Single-cell RNA-seq has enabled gene expression to be studied at an unprecedented resolution. The promise of this technology is attracting a growing user base for single-cell analysis methods. As more analysis tools are becoming available, it is becoming increasingly difficult to navigate this landscape and produce an up-to-date workflow to analyse one's data. Here, we detail the steps of a typical single-cell RNA-seq analysis, including pre-processing (quality control, normalization, data correction, feature selection, and dimensionality reduction) and cell- and gene-level downstream analysis. We formulate current best-practice recommendations for these steps based on independent comparison studies. We have integrated these best-practice recommendations into a workflow, which we apply to a public dataset to further illustrate how these steps work in practice. Our documented case study can be found at https://www.github.com/theislab/single-cell-tutorial This review will serve as a workflow tutorial for new entrants into the field, and help established users update their analysis pipelines.}
+}
+
+@article{Luecken.2022,
+  title    = {Benchmarking Atlas-Level Data Integration in Single-Cell Genomics},
+  author   = {Luecken, Malte D. and B{\"u}ttner, M. and Chaichoompu, K. and Danese, A. and Interlandi, M. and Mueller, M. F. and Strobl, D. C. and Zappia, L. and Dugas, M. and {Colom{\'e}-Tatch{\'e}}, M. and Theis, Fabian J.},
+  year     = 2022,
+  journal  = {Nature methods},
+  volume   = {19},
+  number   = {1},
+  pages    = {41--50},
+  doi      = {10.1038/s41592-021-01336-8},
+  abstract = {Single-cell atlases often include samples that span locations, laboratories and conditions, leading to complex, nested batch effects in data. Thus, joint analysis of atlas datasets requires reliable data integration. To guide integration method choice, we benchmarked 68 method and preprocessing combinations on 85 batches of gene expression, chromatin accessibility and simulation data from 23 publications, altogether representing \textbackslash textgreater1.2 million cells distributed in 13 atlas-level integration tasks. We evaluated methods according to scalability, usability and their ability to remove batch effects while retaining biological variation using 14 evaluation metrics. We show that highly variable gene selection improves the performance of data integration methods, whereas scaling pushes methods to prioritize batch removal over conservation of biological variation. Overall, scANVI, Scanorama, scVI and scGen perform well, particularly on complex integration tasks, while single-cell ATAC-sequencing integration performance is strongly affected by choice of feature space. Our freely available Python module and benchmarking pipeline can identify optimal data integration methods for new data, benchmark new methods and improve method development.}
+}
+
+@article{Manning.2002,
+  title    = {The Protein Kinase Complement of the Human Genome},
+  author   = {Manning, G. and Whyte, D. B. and Martinez, R. and Hunter, T. and Sudarsanam, S.},
+  year     = 2002,
+  month    = dec,
+  journal  = {Science},
+  volume   = {298},
+  number   = {5600},
+  pages    = {1912--1934},
+  address  = {New York, N.Y.},
+  issn     = {1095-9203},
+  doi      = {10.1126/science.1075762},
+  abstract = {We have catalogued the protein kinase complement of the human genome (the "kinome") using public and proprietary genomic, complementary DNA, and expressed sequence tag (EST) sequences. This provides a starting point for comprehensive analysis of protein phosphorylation in normal and disease states, as well as a detailed view of the current state of human genome analysis through a focus on one large gene family. We identify 518 putative protein kinase genes, of which 71 have not previously been reported or described as kinases, and we extend or correct the protein sequences of 56 more kinases. New genes include members of well-studied families as well as previously unidentified families, some of which are conserved in model organisms. Classification and comparison with model organism kinomes identified orthologous groups and highlighted expansions specific to human and other lineages. We also identified 106 protein kinase pseudogenes. Chromosomal mapping revealed several small clusters of kinase genes and revealed that 244 kinases map to disease loci or cancer amplicons.},
+  langid   = {english},
+  pmid     = {12471243}
+}
+
+@article{Marconato.2025,
+  title      = {{{SpatialData}}: An Open and Universal Data Framework for Spatial Omics},
+  shorttitle = {{{SpatialData}}},
+  author     = {Marconato, Luca and Palla, Giovanni and Yamauchi, Kevin A. and Virshup, Isaac and Heidari, Elyas and Treis, Tim and Vierdag, Wouter-Michiel and Toth, Marcella and Stockhaus, Sonja and Shrestha, Rahul B. and Rombaut, Benjamin and Pollaris, Lotte and Lehner, Laurens and V{\"o}hringer, Harald and Kats, Ilia and Saeys, Yvan and Saka, Sinem K. and Huber, Wolfgang and Gerstung, Moritz and Moore, Josh and Theis, Fabian J. and Stegle, Oliver},
+  year       = 2025,
+  month      = mar,
+  journal    = {Nature Methods},
+  pages      = {58--62},
+  publisher  = {Nature Publishing Group},
+  issn       = {1548-7105},
+  doi        = {10.1038/s41592-024-02212-x},
+  abstract   = {Spatially resolved omics technologies are transforming our understanding of biological tissues. However, the handling of uni- and multimodal spatial omics datasets remains a challenge owing to large data volumes, heterogeneity of data types and the lack of flexible, spatially aware data structures. Here we introduce SpatialData, a framework that establishes a unified and extensible multiplatform file-format, lazy representation of larger-than-memory data, transformations and alignment to common coordinate systems. SpatialData facilitates spatial annotations and cross-modal aggregation and analysis, the utility of which is illustrated in the context of multiple vignettes, including integrative analysis on a multimodal Xenium and Visium breast cancer study.},
+  langid     = {english},
+  volume     = {22},
+  number     = {1}
+}
+
+@article{Rossi.2009,
+  title      = {Review {{Article}}: {{A Reevaluation}} of the {{Clinical Significance}} of {{Histological Subtyping}} of {{Non}}---{{Small-Cell Lung Carcinoma}}: {{Diagnostic Algorithms}} in the {{Era}} of {{Personalized Treatments}}},
+  shorttitle = {Review {{Article}}},
+  author     = {Rossi, Giulio and Pelosi, Giuseppe and Graziano, Paolo and Barbareschi, Mattia and Papotti, Mauro},
+  year       = 2009,
+  month      = jun,
+  journal    = {International Journal of Surgical Pathology},
+  volume     = {17},
+  number     = {3},
+  pages      = {206--218},
+  issn       = {1066-8969, 1940-2465},
+  doi        = {10.1177/1066896909336178},
+  abstract   = {The classification of lung cancer has always been primarily based on the morphologic assessment of routinely stained histological sections, but this approach may be difficult or even unfeasible in cytological preparations or small biopsies. Moreover, the simplistic dichotomization between small-cell carcinoma and non-small cell carcinoma (NSCLC) should be overcome, as new drugs have been discovered that are effective in specific subtypes of lung cancer. A more accurate characterization of NSCLC, however, may be hard in carcinomas lacking clear-cut signs of differentiation. The incorporation into the diagnostic algorithm of poorly differentiated carcinomas of an immunohistochemical panel including markers of squamous (high-molecular-weight cytokeratins, p63) and glandular (TTF-1, cytokeratin 7) cell differentiation seems the most promising approach. The evaluation of lung cancer for gene mutations, gene amplification, tumor-related angiogenesis, expression levels of DNA repair genes and genomic or proteomic profiles represents an exciting challenge for the pathologist in the near future.},
+  langid     = {english}
+}
+
+@misc{Stadler.2025,
+  title         = {Multi-{{Omics Molecular Profiling Enables Rapid Diagnosis}} of {{Erythrodermic Skin Diseases}}},
+  author        = {Stadler, Pia-Charlotte and {Mueller-Reif}, Johannes B. and {Kerl-French}, Katrin and Wallmann, Georg and Diedrich, Lucas and Eicher, Laurie and Zwiebel, Maximilian and Helbig, Doris and Kempf, Werner and Stadler, Rudolf and Senner, Sonja and {Neulinger-Munoz}, Matthias and Mitwalli, Mohammed and Boehm, Anne-Sophie and Winkler, Marius and Glatzel, Valerie and Frommherz, Leonie H. and Leonhardt, Anna and {Aszodi-Pump}, Nora and Kendziora, Benjamin and Fiocco, Zeno and Oschmann, Anna and Maurer, Michaela and Sander, Annika and Leding, Julia and Kupf, Irma and Janjic, Nina and Frey, Surina and Czell, Sophia and {Clanner-Engelshofen}, Benjamin M. and Moellhoff, Nicholas and Ferrer, Ruben A. and Pfeiffer, Christiane and Summer, Burkhard and Oppel, Eva M. and Lauffer, Felix and Flaig, Michael J. and Pumnea, Teodora and Satoh, Takashi K. and Mann, Matthias and French, Lars E. and Nordmann, Thierry M.},
+  year          = 2025,
+  month         = sep,
+  pages         = {2025.09.12.25335624},
+  publisher     = {medRxiv},
+  issn          = {3067-2007},
+  doi           = {10.1101/2025.09.12.25335624},
+  abstract      = {Erythroderma is an acute and potentially life-threatening inflammatory condition characterized by redness and scaling of {$>$} 90\% of the skin. Its treatment is challenging because various underlying skin diseases can cause erythroderma and are difficult to distinguish. Here, we performed in-depth proteomics and transcriptomics analyses of skin from 96 patients with erythroderma caused by five different diseases, including pityriasis rubra pilaris, psoriasis, atopic dermatitis, cutaneous T-cell lymphoma, and drug-induced maculopapular rash. High-throughput workflows enabled in-depth molecular profiling, identifying over 9,300 proteins and 17,200 protein coding transcripts, revealing distinct molecular signatures for each disease. The proteome showed elevated expression of type 2 immunity associated Charcot-Leyden crystal in skin of atopic dermatitis, potentially contributing to NLRP3-driven chronic inflammation in this disease. Complementary transcriptomic analysis demonstrated selective upregulation of IL17C in pityriasis rubra pilaris, strongly correlating with increased IL1 family cytokine expression. Interestingly, only a subset of these patients expressed this IL17C-IL1 signature, suggesting treatment-relevant disease endotypes. Through multi-omics integration, we uncovered disease-specific molecular signatures consistently altered at both protein and transcript levels. In particular, we identified elevated expression of T-cell regulator RASAL3 in cutaneous T-cell lymphoma, which has not been explored in its pathogenesis so far. To translate these molecular profiles into clinical utility, we expanded our adaptive machine-learning algorithm (ADAPT-Mx) for tissue based-disease classification. This achieved 76.6\% diagnostic accuracy, substantially outperforming combined conventional clinical and histopathological methods (59.5\%). This study provides a template for precision diagnostics in erythroderma and demonstrates the clinical potential of multi-omic profiling in severe inflammatory skin diseases.},
+  archiveprefix = {medRxiv},
+  langid        = {english}
+}
+
+@article{Weiss.2026,
+  title     = {Single-Cell Spatial Proteomics Maps Human Liver Zonation Patterns and Their Vulnerability to Disruption in Tissue Architecture},
+  author    = {Weiss, Caroline A. M. and Brown, Lauryn A. and Miranda, Lucas and Pellizzoni, Paolo and Steigerwald, Sophia and Remmert, Kirsten and Hernandez, Jonathan M. and Borgwardt, Karsten and Kleiner, David E. and {Ben-Moshe}, Shani and Rosenberger, Florian A. and {Porat-Shliom}, Natalie and Mann, Matthias},
+  year      = 2026,
+  month     = feb,
+  journal   = {Nature Metabolism},
+  pages     = {1--16},
+  publisher = {Nature Publishing Group},
+  issn      = {2522-5812},
+  doi       = {10.1038/s42255-026-01459-2},
+  abstract  = {Understanding protein distribution patterns across tissue architecture is crucial for deciphering organ function in health and disease. Here we show the application of single-cell Deep Visual Proteomics to perform spatially resolved proteome analysis of individual cells in native liver tissue. We built a robust framework comprising strategic cell selection and continuous protein gradient mapping, allowing the investigation of larger clinical cohorts. We generated a comprehensive spatial map of the human hepatic proteome by analysing hundreds of isolated hepatocytes from 18 individuals. Among the 2,500 proteins identified per cell, about half exhibited zonated expression patterns. Cross-species comparison with male mice revealed conserved metabolic functions and human-specific features of liver zonation. Analysis of samples with disrupted liver architecture demonstrated widespread loss of protein zonation, with pericentral proteins being particularly susceptible. Our study provides a comprehensive and open-access resource of human liver organization while establishing a broadly applicable framework for spatial proteomics analyses along tissue gradients.},
+  langid    = {english}
+}
+
+@misc{Crameri.2018,
+  title     = {Scientific Colour Maps},
+  author    = {Crameri, Fabio},
+  year      = 2018,
+  publisher = {Zenodo},
+  doi       = {10.5281/zenodo.1243862}
+}
+
+@misc{Wilmarth.2018,
+  title        = {Understanding {{IRS}} Normalization},
+  author       = {Wilmarth, Phillip},
+  year         = 2018,
+  howpublished = {\url{https://pwilmart.github.io/IRS_normalization/understanding_IRS.html}}
+}
+
+@misc{Wilmarth.2019,
+  title        = {Thorough Testing of Internal Reference Scaling ({{IRS}})},
+  author       = {Wilmarth, Phillip},
+  year         = 2019,
+  howpublished = {\url{https://pwilmart.github.io/TMT_analysis_examples/IRS_validation.html}}
 }
