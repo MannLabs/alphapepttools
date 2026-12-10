@@ -4,8 +4,8 @@ import numpy as np
 import pandas as pd
 
 from alphapepttools._decorator import deprecated_copy
+from alphapepttools._layers import get_matrix
 from alphapepttools._logging import get_logger
-from alphapepttools._utils import get_matrix
 
 logger = get_logger()
 
