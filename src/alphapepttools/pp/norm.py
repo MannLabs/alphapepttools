@@ -144,9 +144,9 @@ def normalize(
         Normalization strategy
 
             - *total_mean* The intensity of each feature is adjusted by a normalizing factor so that the
-            total sample intensity is equal to the mean of the total sample intensities across all samples
+              total sample intensity is equal to the mean of the total sample intensities across all samples
             - *total_median* The intensity of each feature is adjusted by a normalizing factor so that the
-            total sample intensity is equal to the median of the total sample intensities across all samples
+              total sample intensity is equal to the median of the total sample intensities across all samples
     group_column
         Column name in `adata.obs` defining groups for group-wise normalization.
         If `None` (default), computes statistics across all samples.
@@ -292,8 +292,8 @@ def irs(
     If `inplace=True` modifies the anndata object at layer inplace and returns None.
     If `inplace=False`, returns a modified copy.
 
-    Reference
-    ---------
+    References
+    ----------
     - Plubell, D. L. et al. Extended Multiplexing of Tandem Mass Tags (TMT) Labeling Reveals Age and High Fat Diet Specific Proteome Changes in Mouse Epididymal Adipose Tissue. Mol Cell Proteomics 16, 873-890 (2017).
     - Phillip Wilmarth. Thorough Testing of Internal Reference Scaling (IRS) [Website]. https://pwilmart.github.io/TMT_analysis_examples/IRS_validation.html. (2019)
     """
