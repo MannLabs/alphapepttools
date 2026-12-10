@@ -115,6 +115,13 @@ class TestWarnFutureDefault:
 
         return warn_future_default("inplace", Deprecation("0.6.0", "It will change to `True` in version 0.7.0."))(func)
 
+    @pytest.fixture
+    def decorated_func_bool_default(self):
+        def func(data: list, *, inplace: bool = False) -> bool | None:
+            return inplace
+
+        return warn_future_default("inplace", Deprecation("0.6.0", "It will change to `True` in version 0.7.0."))(func)
+
     @pytest.mark.parametrize("kwargs", [{}, {"inplace": None}], ids=["unset", "legacy-default"])
     def test_legacy_default_warns(self, decorated_func, kwargs: dict) -> None:
         """Leaving the argument at its current default warns and forwards it unchanged"""
@@ -122,6 +129,14 @@ class TestWarnFutureDefault:
             result = decorated_func([1], **kwargs)
 
         assert result is None
+
+    @pytest.mark.parametrize("kwargs", [{}, {"inplace": False}], ids=["unset", "legacy-default"])
+    def test_legacy_default_warns__bool_default(self, decorated_func_bool_default, kwargs: dict) -> None:
+        """Leaving the argument at its current default warns and forwards it unchanged"""
+        with pytest.warns(FutureWarning, match=r"default value of the argument inplace will change.*0\.7\.0"):
+            result = decorated_func_bool_default([1], **kwargs)
+
+        assert result is False
 
     @pytest.mark.parametrize("inplace", [True, False])
     def test_explicit_value_does_not_warn(self, decorated_func, *, inplace: bool) -> None:
