@@ -200,7 +200,7 @@ def pca(
     inplace: bool = True,
     **pca_kwargs: dict | None,
 ) -> ad.AnnData | None:
-    """Principal component analysis :cite:p:`Pedregosa2011`.
+    """Principal component analysis :cite:p:`Pedregosa.2011`.
 
     Computes PCA coordinates, loadings and variance decomposition. The passed adata will be changed as a result to include the pca calculations.
     depending on the `dim_space` parameter, the PCA result is dimensionality reduction projection of samples (`obs`) or of features (`var`).
@@ -208,7 +208,7 @@ def pca(
     and `adata.uns` layer (for PCA variance decomposition) for PCA done on the feature space.
     For PCA done on the sample space, the PCA coordinates will be stored in `adata.varm`, the PCA loadings in `adata.obsm`, and the variance decomposition in `adata.uns`.
     Uses the implementation of Scanpy, which in turn uses implementation of
-    *scikit-learn* :cite:p:`Pedregosa2011`.
+    *scikit-learn* :cite:p:`Pedregosa.2011`.
 
     Parameters
     ----------
@@ -493,8 +493,8 @@ def bpca(
 
     References
     ----------
-    - :cite:p:`Oba.2003`
-    - :cite:p:`Bishop.1998`
+    - :cite:p:`Oba.2003` Oba, S. et al. A Bayesian missing value estimation method for gene expression profile data. Bioinformatics 19, 2088-2096 (2003). https://doi.org/10.1093/bioinformatics/btg287
+    - :cite:p:`Bishop.1998` Bishop, C. Bayesian PCA. Advances in Neural Information Processing Systems 11 (1998).
 
     See Also
     --------

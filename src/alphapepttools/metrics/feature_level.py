@@ -376,7 +376,7 @@ def pooled_coefficient_of_variation(
 
     References
     ----------
-    - Chawade, A., Alexandersson, E. & Levander, F. Normalyzer: A Tool for Rapid Evaluation of Normalization Methods
+    - :cite:p:`Chawade.2014` Chawade, A., Alexandersson, E. & Levander, F. Normalyzer: A Tool for Rapid Evaluation of Normalization Methods
       for Omics Data Sets. J. Proteome Res. 13, 3114-3120 (2014).
 
     """
@@ -439,7 +439,7 @@ def pooled_median_absolute_deviation(
 
     The PMAD quantifies the variability of features across samples within biologically defined groups.
     It is particularly useful for assessing the performance of normalization approaches, especially when groups
-    are expected to be biologically homogeneous (Arend et al., 2025).
+    are expected to be biologically homogeneous :cite:p:`Arend.2025`.
 
     For each group :math:`g` in a set of sample groups :math:`G`, the PMAD is calculated as the average
     median absolute deviation (MAD) across all features :math:`f \in F`:
@@ -501,7 +501,7 @@ def pooled_median_absolute_deviation(
 
     References
     ----------
-    - Arend, L. et al. Systematic evaluation of normalization approaches in tandem mass tag and label-free protein
+    - :cite:p:`Arend.2025` Arend, L. et al. Systematic evaluation of normalization approaches in tandem mass tag and label-free protein
       quantification data using PRONE. *Briefings in Bioinformatics*, 26, bbaf201 (2025).
     """
     pmad_groupwise = _compute_pooled_groupwise_metric(adata=adata, func=_pmad, group_column=group_column, layer=layer)

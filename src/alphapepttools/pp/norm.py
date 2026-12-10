@@ -258,7 +258,7 @@ def irs(
 
     Normalize features across multiple runs (e.g. TMT plexes) using a shared
     internal reference, as commonly performed in isobaric labelling experiments
-    :cite:`Plubell.2017`. For each run defined by `group_column`, a per-feature
+    :cite:p:`Plubell.2017`. For each run defined by `group_column`, a per-feature
     reference profile is computed from the samples where
     `reference_column == reference_value`. Every sample in that run is then
     rescaled so its reference profile matches the geometric mean of reference
@@ -294,8 +294,8 @@ def irs(
 
     References
     ----------
-    - Plubell, D. L. et al. Extended Multiplexing of Tandem Mass Tags (TMT) Labeling Reveals Age and High Fat Diet Specific Proteome Changes in Mouse Epididymal Adipose Tissue. Mol Cell Proteomics 16, 873-890 (2017).
-    - Phillip Wilmarth. Thorough Testing of Internal Reference Scaling (IRS) [Website]. https://pwilmart.github.io/TMT_analysis_examples/IRS_validation.html. (2019)
+    - :cite:p:`Plubell.2017` Plubell, D. L. et al. Extended Multiplexing of Tandem Mass Tags (TMT) Labeling Reveals Age and High Fat Diet Specific Proteome Changes in Mouse Epididymal Adipose Tissue. Mol Cell Proteomics 16, 873-890 (2017).
+    - :cite:p:`Wilmarth.2019` Phillip Wilmarth. Thorough Testing of Internal Reference Scaling (IRS) [Website]. https://pwilmart.github.io/TMT_analysis_examples/IRS_validation.html. (2019)
     """
     if (reference_column is not None) and (reference_value is None):
         warnings.warn(

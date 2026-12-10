@@ -693,9 +693,11 @@ class BaseColormaps:
     """Continuous colormaps for alphapepttools plots
 
     Provides access to perceptually uniform colormaps optimized for continuous
-    data visualization. Uses cmcrameri colormaps to avoid visual distortion
-    (Crameri, F. (2018a), Scientific colour maps. Zenodo.
-    http://doi.org/10.5281/zenodo.1243862).
+    data visualization. Uses cmcrameri colormaps to avoid visual distortion :cite:p:`Crameri.2018`.
+
+    References
+    ----------
+    - :cite:p:`Crameri.2018` Crameri, F. Scientific colour maps. Zenodo (2018). https://doi.org/10.5281/zenodo.1243862
 
     """
 

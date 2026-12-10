@@ -468,7 +468,7 @@ def _impute_bpca(data: np.ndarray, n_components: int, **kwargs) -> np.ndarray:
 
     References
     ----------
-    - :cite:p:`Stacklies.2007`
+    - :cite:p:`Stacklies.2007` Stacklies, W., Redestig, H., Scholz, M., Walther, D. & Selbig, J. pcaMethods—a Bioconductor package providing PCA methods for incomplete data. Bioinformatics 23, 1164-1167 (2007). https://doi.org/10.1093/bioinformatics/btm069
     """
     bpca = BPCA(n_components=n_components, **kwargs)
 
@@ -556,7 +556,9 @@ def impute_bpca(
 
     References
     ----------
-    This implementation follows the reference implementation in :cite:p:`Stacklies.2007`
+    This implementation follows the reference implementation in :cite:p:`Stacklies.2007`.
+
+    - :cite:p:`Stacklies.2007` Stacklies, W., Redestig, H., Scholz, M., Walther, D. & Selbig, J. pcaMethods—a Bioconductor package providing PCA methods for incomplete data. Bioinformatics 23, 1164-1167 (2007). https://doi.org/10.1093/bioinformatics/btm069
 
     See Also
     --------
