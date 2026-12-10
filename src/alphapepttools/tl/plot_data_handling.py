@@ -233,9 +233,12 @@ def extract_pca_anndata(
     -------
     ad.AnnData
         An AnnData object containing the PCA results.
+
         - `.X` stores the PCA embeddings:
-            - shape (observations x components) if `dim_space="obs"`
-            - shape (variables x components) if `dim_space="var"`
+
+          - shape (observations x components) if `dim_space="obs"`
+          - shape (variables x components) if `dim_space="var"`
+
         - `.var` contains the PCA variance information
         - `.obs` contains the corresponding metadata, and, if specified,
           additional expression values for coloring plots.

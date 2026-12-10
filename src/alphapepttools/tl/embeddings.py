@@ -225,8 +225,10 @@ def pca(
         If provided, this will be used as the key under which to store the PCA results in
         `adata.obsm`, `adata.varm`, and `adata.uns` (see Returns).
         If None, the default keys will be used:
+
         - For `dim_space='obs'`: `X_pca_obs` for PC coordinates, `PCs_pca_obs` for the feature loadings, `variance_pca_obs` for the variance.
         - For `dim_space='var'`: `X_pca_var` for PC corrdinates, `PCs_pca_var` for the sample loadings, `variance_pca_var` for the variance.
+
         If provided, the keys will be `embeddings_name` for all three data frames.
     n_comps
         Number of principal components to compute. Defaults to 50, or 1 - minimum
@@ -249,6 +251,7 @@ def pca(
 
     Sets the following fields:
     for `dim_space='obs'` (sample projection):
+
     `.obsm['X_pca_obs' | embeddings_name]` : :class:`~scipy.sparse.csr_matrix` | :class:`~scipy.sparse.csc_matrix` | :class:`~numpy.ndarray` (shape `(adata.n_obs, n_comps)`)
         PCA representation of data.
     `.varm['PCs_pca_obs' | embeddings_name]` : :class:`~numpy.ndarray` (shape `(adata.n_vars, n_comps)`)
@@ -260,6 +263,7 @@ def pca(
         covariance matrix.
 
     for `dim_space='var'` (sample projection):
+
     `.varm['X_pca_var' | embeddings_name]` : :class:`~scipy.sparse.csr_matrix` | :class:`~scipy.sparse.csc_matrix` | :class:`~numpy.ndarray` (shape `(adata.n_obs, n_comps)`)
         PCA representation of data.
     `.obsm['PCs_pca_var' | embeddings_name]` : :class:`~numpy.ndarray` (shape `(adata.n_vars, n_comps)`)
@@ -440,6 +444,7 @@ def bpca(
 
     Sets the following fields:
     for `dim_space='obs'` (sample projection):
+
     `.obsm['BPCA' | embeddings_name]` : :class:`~numpy.ndarray` (shape `(adata.n_obs, n_comps)`)
         BPCA representation of data.
     `.varm['BPCA' | embeddings_name]` : :class:`~numpy.ndarray` (shape `(adata.n_vars, n_comps)`)
@@ -448,6 +453,7 @@ def bpca(
         Ratio of explained variance.
 
     for `dim_space='var'` (feature projection):
+
     `.varm['BPCA' | embeddings_name]` : :class:`~numpy.ndarray` (shape `(adata.n_obs, n_comps)`)
         BPCA representation of data.
     `.obsm['BPCA' | embeddings_name]` : :class:`~numpy.ndarray` (shape `(adata.n_vars, n_comps)`)
