@@ -102,7 +102,7 @@ def mulink_from_anndatas(
 
     Combines one AnnData per feature level (genes, proteins, peptides, precursors) into a single
     MuData and attaches a sparse adjacency matrix to ``.varp["feature_mapping"]`` that links
-    features across levels. The resulting object can be queried with :mod:`link` to filter the
+    features across levels. The resulting object can be queried with the ``link`` accessor of `mulink` to filter the
     hierarchy by ancestors or descendants of a set of features (see Examples).
 
     The cross-level mapping is reconstructed entirely from each AnnData's ``.var``: each
