@@ -122,27 +122,34 @@ class TestWarnFutureDefault:
 
         return warn_future_default("inplace", Deprecation("0.6.0", "It will change to `True` in version 0.7.0."))(func)
 
-    @pytest.mark.parametrize("kwargs", [{}, {"inplace": None}], ids=["unset", "legacy-default"])
-    def test_legacy_default_warns(self, decorated_func, kwargs: dict) -> None:
-        """Leaving the argument at its current default warns and forwards it unchanged"""
+    def test_unset_warns(self, decorated_func) -> None:
+        """Omitting the argument warns and forwards its default unchanged"""
         with pytest.warns(FutureWarning, match=r"default value of the argument inplace will change.*0\.7\.0"):
-            result = decorated_func([1], **kwargs)
+            result = decorated_func([1])
 
         assert result is None
 
-    @pytest.mark.parametrize("kwargs", [{}, {"inplace": False}], ids=["unset", "legacy-default"])
-    def test_legacy_default_warns__bool_default(self, decorated_func_bool_default, kwargs: dict) -> None:
-        """Leaving the argument at its current default warns and forwards it unchanged"""
+    def test_unset_warns__bool_default(self, decorated_func_bool_default) -> None:
+        """Omitting the argument warns and forwards its default unchanged"""
         with pytest.warns(FutureWarning, match=r"default value of the argument inplace will change.*0\.7\.0"):
-            result = decorated_func_bool_default([1], **kwargs)
+            result = decorated_func_bool_default([1])
 
         assert result is False
 
-    @pytest.mark.parametrize("inplace", [True, False])
-    def test_explicit_value_does_not_warn(self, decorated_func, *, inplace: bool) -> None:
-        """Explicitly setting the argument is forwarded unchanged and does not warn"""
+    @pytest.mark.parametrize("inplace", [True, False, None])
+    def test_explicit_value_does_not_warn(self, decorated_func, *, inplace: bool | None) -> None:
+        """Explicitly setting the argument, even to its default, is forwarded unchanged and does not warn"""
         with warnings.catch_warnings():
             warnings.simplefilter("error")
             result = decorated_func([1], inplace=inplace)
+
+        assert result is inplace
+
+    @pytest.mark.parametrize("inplace", [True, False])
+    def test_explicit_value_does_not_warn__bool_default(self, decorated_func_bool_default, *, inplace: bool) -> None:
+        """Explicitly setting the argument, even to its default, is forwarded unchanged and does not warn"""
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            result = decorated_func_bool_default([1], inplace=inplace)
 
         assert result is inplace
