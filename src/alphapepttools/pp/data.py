@@ -6,14 +6,15 @@ from typing import Literal, cast
 
 import anndata as ad
 import numpy as np
+import numpy.typing as npt
 import pandas as pd
 from pandas.api.types import is_numeric_dtype
+from scverse_misc import Deprecation
 from sklearn.preprocessing import RobustScaler, StandardScaler
 
-from alphapepttools._decorator import deprecated_copy
+from alphapepttools._decorator import deprecated_copy, warn_future_default
 from alphapepttools._layers import get_matrix
 from alphapepttools._logging import get_logger
-from alphapepttools.pp._validation import _subset_adata
 
 logger = get_logger()
 
@@ -69,6 +70,48 @@ def _to_anndata(
     return adata
 
 
+def _subset_adata(
+    adata: ad.AnnData,
+    mask: npt.ArrayLike,
+    *,
+    axis: int,
+    inplace: bool,
+) -> ad.AnnData:
+    """Subset observations (`axis=0`) or features (`axis=1`) of an AnnData object
+
+    Parameters
+    ----------
+    adata
+        AnnData object to subset
+    mask
+        Boolean mask along `axis` selecting the entries to keep
+    axis
+        0 to subset observations, 1 to subset features
+    inplace
+        If `True`, `adata` itself is subset and returned. If `False`, `adata` is left unchanged
+        and a subset copy is returned
+
+    Returns
+    -------
+    The subset AnnData object, which is never a view
+    """
+    mask = np.asarray(mask, dtype=bool)
+    if not inplace:
+        # Copying only the subset avoids duplicating the full object before slicing it
+        return adata[mask, :].copy() if axis == 0 else adata[:, mask].copy()
+
+    # Private anndata API (as used by scanpy): plain slicing would return a view, which
+    # writes through to its parent on subsequent modification
+    if axis == 0:
+        adata._inplace_subset_obs(mask)  # noqa: SLF001
+    else:
+        adata._inplace_subset_var(mask)  # noqa: SLF001
+    return adata
+
+
+@warn_future_default(
+    "inplace", msg=Deprecation("v0.6.0", "The future default will change to ``inplace=True`` in version 0.7")
+)
 def add_metadata(
     adata: ad.AnnData,
     incoming_metadata: pd.DataFrame,
@@ -77,7 +120,7 @@ def add_metadata(
     keep_data_shape: bool = False,
     keep_existing_metadata: bool = False,
     verbose: bool = False,
-    inplace: bool = True,
+    inplace: bool = False,
 ) -> ad.AnnData | None:
     """Add metadata to an AnnData object while checking for matching indices or shape
 
@@ -343,6 +386,9 @@ def _verify_filter_dict(
         raise ValueError("Errors found in filter_dict:\n" + "\n".join(errors))
 
 
+@warn_future_default(
+    "inplace", msg=Deprecation("v0.6.0", "The future default will change to ``inplace=True`` in version 0.7")
+)
 def filter_by_metadata(
     adata: ad.AnnData,
     filter_dict: dict,
@@ -350,7 +396,7 @@ def filter_by_metadata(
     logic: str = "and",
     action: str = "keep",
     *,
-    inplace: bool = True,
+    inplace: bool = False,
 ) -> ad.AnnData | None:
     """Filter based on metadata
 
