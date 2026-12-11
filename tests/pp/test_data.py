@@ -76,8 +76,8 @@ def example_feature_metadata():
 def example_anndata():
     def make_dummy_data():
         adata = apt.pp.data._to_anndata(example_data())
-        apt.pp.add_metadata(adata, example_sample_metadata(), axis=0)
-        apt.pp.add_metadata(adata, example_feature_metadata(), axis=1)
+        apt.pp.add_metadata(adata, example_sample_metadata(), axis=0, inplace=True)
+        apt.pp.add_metadata(adata, example_feature_metadata(), axis=1, inplace=True)
         return adata
 
     return make_dummy_data()
@@ -308,10 +308,20 @@ def test_add_metadata(
 
     # Add metadata to data
     apt.pp.add_metadata(
-        adata, sample_metadata, axis=0, keep_data_shape=keep_data_shape, keep_existing_metadata=keep_existing_metadata
+        adata,
+        sample_metadata,
+        axis=0,
+        keep_data_shape=keep_data_shape,
+        keep_existing_metadata=keep_existing_metadata,
+        inplace=True,
     )
     apt.pp.add_metadata(
-        adata, feature_metadata, axis=1, keep_data_shape=keep_data_shape, keep_existing_metadata=keep_existing_metadata
+        adata,
+        feature_metadata,
+        axis=1,
+        keep_data_shape=keep_data_shape,
+        keep_existing_metadata=keep_existing_metadata,
+        inplace=True,
     )
 
     # main tests for data, sample-, and feature metadata
@@ -368,12 +378,12 @@ def test_add_metadata_nonmatching_sample_metadata(
         adata_before = adata.copy()
         with pytest.raises(ValueError):
             # when
-            apt.pp.add_metadata(adata, md, axis=axis)
+            apt.pp.add_metadata(adata, md, axis=axis, inplace=True)
         assert adata.obs.equals(adata_before.obs)
         assert adata.var.equals(adata_before.var)
         assert np.array_equal(adata.X, adata_before.X)
     else:
-        apt.pp.add_metadata(adata, md, axis=axis)
+        apt.pp.add_metadata(adata, md, axis=axis, inplace=True)
 
 
 # Test handling of incoming columns that overlap with existing metadata
@@ -462,8 +472,8 @@ def adata_for_filtering():
             index=df.columns,
         )
         adata = apt.pp.data._to_anndata(df)
-        apt.pp.add_metadata(adata, sample_md, axis=0)
-        apt.pp.add_metadata(adata, feature_md, axis=1)
+        apt.pp.add_metadata(adata, sample_md, axis=0, inplace=True)
+        apt.pp.add_metadata(adata, feature_md, axis=1, inplace=True)
         return adata
 
     return make_dummy_data()
@@ -1456,8 +1466,8 @@ def test_data_column_to_array(
     """Test that the data_column_to_array function correctly extracts columns from both anndata and dataframe inputs, with optional transposition since it should work on obs and var dimensions."""
     # given
     adata = _to_anndata(example_data)
-    apt.pp.add_metadata(adata, example_sample_metadata, axis=0)
-    apt.pp.add_metadata(adata, example_feature_metadata, axis=1)
+    apt.pp.add_metadata(adata, example_sample_metadata, axis=0, inplace=True)
+    apt.pp.add_metadata(adata, example_feature_metadata, axis=1, inplace=True)
 
     # when
     array = data_column_to_array(adata, column) if not transpose else data_column_to_array(adata.transpose(), column)
@@ -1639,16 +1649,17 @@ def test_add_metadata_invalid_axis(example_data):
 
 
 def test_add_metadata_empty_adata():
-    """Test that add_metadata returns the original AnnData object when the AnnData is empty."""
+    """Test that add_metadata returns an empty copy when the AnnData is empty."""
     # given
     adata = ad.AnnData(np.empty((0, 0)))
     md = pd.DataFrame({"x": []})
 
     # when
-    result = apt.pp.add_metadata(adata, md, axis=0)
+    result = apt.pp.add_metadata(adata, md, axis=0, inplace=False)
 
     # then
-    assert result is adata
+    assert result is not adata
+    assert result.shape == (0, 0)
 
 
 @pytest.mark.parametrize(
@@ -2011,6 +2022,42 @@ def test_inplace_true_matches_inplace_false(
     assert_adata_equal(adata_input, expected)
     if as_view:
         assert_adata_equal(adata_with_missing_values, parent_before)
+
+
+@pytest.mark.parametrize(
+    ("func", "kwargs"),
+    # `filter_data_completeness` has its own legacy behavior, tested below
+    [case for case in INPLACE_CASES if not case.id.startswith("filter_data_completeness")],
+)
+def test_inplace_unset_warns_and_matches_inplace_false(
+    adata_with_missing_values: ad.AnnData, func: Callable, kwargs: dict
+) -> None:
+    """Omitting `inplace` emits a FutureWarning and returns the same result as `inplace=False`."""
+    expected = func(adata_with_missing_values, **kwargs, inplace=False)
+
+    with pytest.warns(FutureWarning, match="default value of the argument inplace will change"):
+        result = func(adata_with_missing_values, **kwargs)
+
+    assert_adata_equal(result, expected)
+
+
+@pytest.mark.parametrize(("action", "input_is_modified"), [("flag", True), ("drop", False)])
+def test_filter_data_completeness_inplace_warns_and_returns_adata(
+    adata_with_missing_values: ad.AnnData, action: str, *, input_is_modified: bool
+) -> None:
+    """Omitting `inplace` warns; `flag` then modifies and returns the input, `drop` returns a filtered copy."""
+    adata_before = adata_with_missing_values.copy()
+    expected = apt.pp.filter_data_completeness(
+        adata_with_missing_values, max_missing_fraction=0.3, action=action, inplace=False
+    )
+
+    with pytest.warns(FutureWarning, match="default value of the argument inplace will change"):
+        result = apt.pp.filter_data_completeness(adata_with_missing_values, max_missing_fraction=0.3, action=action)
+
+    assert (result is adata_with_missing_values) == input_is_modified
+    assert_adata_equal(result, expected)
+    if not input_is_modified:
+        assert_adata_equal(adata_with_missing_values, adata_before)
 
 
 def test_filter_by_metadata_copy_does_not_write_through(adata_with_missing_values: ad.AnnData) -> None:
