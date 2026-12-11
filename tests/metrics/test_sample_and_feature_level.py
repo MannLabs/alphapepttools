@@ -2,6 +2,7 @@
 
 import anndata as ad
 import numpy as np
+import pandas as pd
 import pytest
 
 from alphapepttools.metrics.sample_and_feature_level import (
@@ -58,16 +59,6 @@ class TestTotalIntensity:
         assert "custom_total_intensity" in qc_adata.obs.columns
         assert "total_intensity" not in qc_adata.obs.columns
 
-    def test_total_intensity_return_value(self, qc_adata):
-        """Test total_intensity returns values when inplace=False."""
-        expected = np.array([6.0, 2.0, 1.0])
-
-        result = total_intensity(qc_adata, inplace=False)
-
-        assert result is not None
-        assert np.allclose(result, expected)
-        assert "total_intensity" not in qc_adata.obs.columns
-
     @pytest.mark.parametrize("layer", [None, "raw"])
     def test_total_intensity_layer(self, qc_adata, layer):
         """Test total_intensity works with different layers."""
@@ -121,16 +112,6 @@ class TestTotalIntensity:
         assert "custom_total" in qc_adata.var.columns
         assert "total_intensity" not in qc_adata.var.columns
 
-    def test_total_intensity_axis_var_return_value(self, qc_adata):
-        """Test total_intensity with axis='var' returns values when inplace=False."""
-        expected = np.array([2.0, 4.0, 3.0])
-
-        result = total_intensity(qc_adata, axis="var", inplace=False)
-
-        assert result is not None
-        assert np.allclose(result, expected)
-        assert "total_intensity" not in qc_adata.var.columns
-
     def test_total_intensity_axis_int_obs(self, qc_adata):
         """`axis=0` is an alias for `axis='obs'` and writes to adata.obs."""
         expected = np.array([6.0, 2.0, 1.0])
@@ -177,16 +158,6 @@ class TestNumberDetected:
         assert "custom_num" in qc_adata.obs.columns
         assert "number_detected" not in qc_adata.obs.columns
 
-    def test_number_detected_return_value(self, qc_adata):
-        """Test number_detected returns values when inplace=False."""
-        expected = np.array([3, 1, 1])
-
-        result = number_detected(qc_adata, inplace=False)
-
-        assert result is not None
-        assert np.array_equal(result, expected)
-        assert "number_detected" not in qc_adata.obs.columns
-
     @pytest.mark.parametrize("layer", [None, "raw"])
     def test_number_detected_layer(self, qc_adata, layer):
         """Test number_detected works with different layers."""
@@ -216,16 +187,6 @@ class TestNumberDetected:
         number_detected(qc_adata, axis="var", column="custom_num")
 
         assert "custom_num" in qc_adata.var.columns
-        assert "number_detected" not in qc_adata.var.columns
-
-    def test_number_detected_axis_var_return_value(self, qc_adata):
-        """Test number_detected with axis='var' returns values when inplace=False."""
-        expected = np.array([2, 2, 1])
-
-        result = number_detected(qc_adata, axis="var", inplace=False)
-
-        assert result is not None
-        assert np.array_equal(result, expected)
         assert "number_detected" not in qc_adata.var.columns
 
     def test_number_detected_axis_int_obs(self, qc_adata):
@@ -273,16 +234,6 @@ class TestFractionComplete:
         assert "custom_frac" in qc_adata.obs.columns
         assert "fraction_complete" not in qc_adata.obs.columns
 
-    def test_fraction_complete_return_value(self, qc_adata):
-        """Test fraction_complete returns values when inplace=False."""
-        expected = np.array([1.0, 1 / 3, 1 / 3])
-
-        result = fraction_complete(qc_adata, inplace=False)
-
-        assert result is not None
-        assert np.allclose(result, expected)
-        assert "fraction_complete" not in qc_adata.obs.columns
-
     @pytest.mark.parametrize("layer", [None, "raw"])
     def test_fraction_complete_layer(self, qc_adata, layer):
         """Test fraction_complete works with different layers."""
@@ -307,16 +258,6 @@ class TestFractionComplete:
         fraction_complete(qc_adata, axis="var", column="custom_frac")
 
         assert "custom_frac" in qc_adata.var.columns
-        assert "fraction_complete" not in qc_adata.var.columns
-
-    def test_fraction_complete_axis_var_return_value(self, qc_adata):
-        """Test fraction_complete with axis='var' returns values when inplace=False."""
-        expected = np.array([2 / 3, 2 / 3, 1 / 3])
-
-        result = fraction_complete(qc_adata, axis="var", inplace=False)
-
-        assert result is not None
-        assert np.allclose(result, expected)
         assert "fraction_complete" not in qc_adata.var.columns
 
     def test_fraction_complete_axis_int_obs(self, qc_adata):
@@ -398,3 +339,73 @@ class TestCalculateQCMetrics:
         assert "total_feature_intensity" in qc_adata.var.columns
         assert "num_samples_detected" in qc_adata.var.columns
         assert "fraction_detected_samples" in qc_adata.var.columns
+
+
+QC_METRICS = [
+    pytest.param(
+        total_intensity, "total_intensity", {"obs": [6.0, 2.0, 1.0], "var": [2.0, 4.0, 3.0]}, id="total_intensity"
+    ),
+    pytest.param(number_detected, "number_detected", {"obs": [3, 1, 1], "var": [2, 2, 1]}, id="number_detected"),
+    pytest.param(
+        fraction_complete,
+        "fraction_complete",
+        {"obs": [1.0, 1 / 3, 1 / 3], "var": [2 / 3, 2 / 3, 1 / 3]},
+        id="fraction_complete",
+    ),
+]
+
+
+@pytest.fixture
+def named_qc_adata(qc_adata):
+    """QC data with non-default names to verify the index of returned data frames."""
+    qc_adata.obs_names = ["sample_a", "sample_b", "sample_c"]
+    qc_adata.var_names = ["protein_x", "protein_y", "protein_z"]
+    return qc_adata
+
+
+@pytest.mark.parametrize(("metric", "default_column", "expected"), QC_METRICS)
+@pytest.mark.parametrize("axis", ["obs", "var"])
+class TestQCMetricReturnContract:
+    def test_inplace_false_returns_indexed_dataframe(self, named_qc_adata, metric, default_column, expected, axis):
+        expected_index = named_qc_adata.obs_names if axis == "obs" else named_qc_adata.var_names
+
+        result = metric(named_qc_adata, axis=axis, inplace=False)
+
+        assert isinstance(result, pd.DataFrame)
+        assert list(result.columns) == [default_column]
+        pd.testing.assert_index_equal(result.index, expected_index)
+        assert np.allclose(result[default_column].to_numpy(), expected[axis])
+
+    def test_inplace_false_leaves_adata_unchanged(self, named_qc_adata, metric, default_column, expected, axis):
+        adata_before = named_qc_adata.copy()
+
+        metric(named_qc_adata, axis=axis, inplace=False)
+
+        pd.testing.assert_frame_equal(named_qc_adata.obs, adata_before.obs)
+        pd.testing.assert_frame_equal(named_qc_adata.var, adata_before.var)
+
+    def test_inplace_true_matches_inplace_false(self, named_qc_adata, metric, default_column, expected, axis):
+        returned = metric(named_qc_adata, axis=axis, column="custom", inplace=False)
+
+        stored_return = metric(named_qc_adata, axis=axis, column="custom", inplace=True)
+
+        annotation = named_qc_adata.obs if axis == "obs" else named_qc_adata.var
+        assert stored_return is None
+        pd.testing.assert_frame_equal(annotation[["custom"]], returned)
+
+    def test_layer_matches_x(self, named_qc_adata, metric, default_column, expected, axis):
+        from_x = metric(named_qc_adata, axis=axis, layer=None, inplace=False)
+
+        from_layer = metric(named_qc_adata, axis=axis, layer="raw", inplace=False)
+
+        pd.testing.assert_frame_equal(from_x, from_layer)
+
+    def test_view_input(self, named_qc_adata, metric, default_column, expected, axis):
+        view = named_qc_adata[["sample_a", "sample_b"], ["protein_x", "protein_y"]]
+        expected_values = metric(view.copy(), axis=axis, inplace=False)
+
+        result = metric(view, axis=axis, inplace=False)
+
+        assert view.is_view
+        assert list(result.index) == list(view.obs_names if axis == "obs" else view.var_names)
+        pd.testing.assert_frame_equal(result, expected_values)
