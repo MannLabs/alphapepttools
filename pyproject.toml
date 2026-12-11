@@ -204,7 +204,14 @@ ini_options.testpaths = [ "tests" ]
 ini_options.addopts = [
   "--import-mode=importlib", # allow using test files with same name
 ]
-ini_options.xfail_strict = true
+ini_options.markers = [
+  # `anndata.tests.helpers` applies these markers at import time but only registers them in anndata's
+  # own (uninstalled) conftest, so strict_markers fails collection of tests importing these helpers.
+  # `gpu` happens to be registered by zarr's pytest plugin when zarr is installed, but not in every CI env.
+  "array_api: anndata-internal marker for array-API test parameters",
+  "gpu: anndata-internal marker for GPU (cupy) test parameters",
+]
+ini_options.strict = true
 
 [tool.coverage]
 run.source = [ "alphapepttools" ]
