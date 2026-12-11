@@ -147,9 +147,12 @@ def add_metadata(
     verbose
         If True, print additional information about the operation
     inplace
-        If `True` (default), modifies `adata` inplace and returns `None`. Note that with
-        `keep_data_shape=False` this may also subset `adata` inplace. If `False`, returns a modified copy
-        of `adata` and leaves `adata` unchanged.
+        If `True`, modifies `adata` inplace and returns `None`.
+        Note that with `keep_data_shape=False` this may also subset `adata` inplace.
+        If `False` (default), returns a modified copy of `adata` and leaves `adata` unchanged.
+
+        .. versionchanged:: 0.7.0
+            The default will change to `True`.
 
     Returns
     -------
@@ -183,7 +186,7 @@ def add_metadata(
         print(adata.obs.columns.tolist())  # ['batch'] - original is untouched
 
         # Method 2: Add to existing metadata (keep_existing_metadata=True), inplace
-        add_metadata(adata, new_metadata, axis=0, keep_existing_metadata=True)
+        add_metadata(adata, new_metadata, axis=0, keep_existing_metadata=True, inplace=True)
         print(adata.obs.columns.tolist())  # ['batch', 'condition'] - both preserved
 
     """
@@ -428,8 +431,11 @@ def filter_by_metadata(
         If "drop", extract rows/columns outside the filter conditions.
         Default to "keep"
     inplace
-        If `True` (default), subsets `adata` inplace and returns `None`. If `False`, returns a filtered copy
+        If `True`, subsets `adata` inplace and returns `None`. If `False` (default), returns a filtered copy
         of `adata` and leaves `adata` unchanged.
+
+        .. versionchanged:: 0.7.0
+            The default will change to `True`.
 
     Returns
     -------
@@ -466,7 +472,7 @@ def filter_by_metadata(
         print(adata_filtered.shape)  # (4, 5) - cells 0,1,2,4 match the criteria
 
         # Filter inplace: drop cells with column2 >= 100
-        at.pp.filter_by_metadata(test_adata, {"column2": (100, None)}, axis=0, action="drop")
+        at.pp.filter_by_metadata(test_adata, {"column2": (100, None)}, axis=0, action="drop", inplace=True)
         print(test_adata.shape)  # (3, 5)
 
     """
@@ -1081,6 +1087,9 @@ def _count_or_fraction_missing(
     return nan.sum(axis=0) if is_count_mode else nan.mean(axis=0)
 
 
+@warn_future_default(
+    "inplace", msg=Deprecation("v0.6.0", "The future default will change to ``inplace=True`` in version 0.7")
+)
 def filter_data_completeness(
     adata: ad.AnnData,
     max_missing_fraction: float | None = None,
@@ -1091,7 +1100,7 @@ def filter_data_completeness(
     action: Literal["flag", "drop"] = "flag",
     var_colname: str = "passed_threshold_missing_values",
     *,
-    inplace: bool = True,
+    inplace: bool | None = None,
     **kwargs,
 ) -> ad.AnnData | None:
     """Filter features based on missing values.
@@ -1143,13 +1152,17 @@ def filter_data_completeness(
     var_colname
         Name of the `adata.var` boolean column to add if action is `flag`.
     inplace
-        If `True` (default), modifies `adata` inplace and returns `None`. If `False`, returns a modified copy
-        of `adata` and leaves `adata` unchanged.
+        If `True`, modifies `adata` inplace and returns `None`. If `False`, returns a modified copy
+        of `adata` and leaves `adata` unchanged. If `None` (default), keeps the legacy behavior:
+        `flag` adds the column to `adata` and returns `adata`, `drop` returns a filtered copy.
+
+        .. versionchanged:: 0.7.0
+            The default will change to `True`.
 
     Returns
     -------
-    If `inplace=True`, `None`. If `inplace=False`, a copy of `adata` with either a new `adata.var` column
-    added (if `flag`) or filtered features (if `drop`)
+    If `inplace=True`, `None`. Otherwise, `adata` (`flag` with `inplace=None`) or a copy of `adata` with
+    either a new `adata.var` column added (if `flag`) or filtered features (if `drop`)
 
     Raises
     ------
@@ -1187,7 +1200,7 @@ def filter_data_completeness(
 
         # Mark which features have <=30% missing values in `adata.var`, without dropping any:
         # prot2 (50% missing) is marked False, the rest True
-        apt.pp.filter_data_completeness(adata, max_missing_fraction=0.3, action="flag")
+        apt.pp.filter_data_completeness(adata, max_missing_fraction=0.3, action="flag", inplace=True)
 
         # Return a copy without features with more than 1 missing value: removes prot2
         adata_complete = apt.pp.filter_data_completeness(adata, max_missing_count=1, action="drop", inplace=False)
@@ -1195,7 +1208,7 @@ def filter_data_completeness(
         # Consider missingness in group B only: removes prot3 inplace, which is missing in 1 of the 2
         # group-B samples (50%) even though it is only 25% missing overall
         apt.pp.filter_data_completeness(
-            adata, max_missing_fraction=0.3, group_column="group", groups=["B"], action="drop"
+            adata, max_missing_fraction=0.3, group_column="group", groups=["B"], action="drop", inplace=True
         )
 
     Groupwise filtering — `keep_strategy` controls how per-group results are combined:
@@ -1203,17 +1216,21 @@ def filter_data_completeness(
     .. code-block:: python
 
         # No grouping: keep features with ≤50% missingness across the whole study
-        apt.pp.filter_data_completeness(adata, max_missing_fraction=0.5)
+        apt.pp.filter_data_completeness(adata, max_missing_fraction=0.5, inplace=True)
 
         # Logical AND (default): keep features with ≤50% missingness in *every* condition.
         # A feature with 5/5 missing in condition A and 0/995 missing in condition B is removed
         # despite being 99.5% complete overall.
-        apt.pp.filter_data_completeness(adata, max_missing_fraction=0.5, group_column="condition", keep_strategy="all")
+        apt.pp.filter_data_completeness(
+            adata, max_missing_fraction=0.5, group_column="condition", keep_strategy="all", inplace=True
+        )
 
         # Logical OR: keep features with ≤50% missingness in *at least one* condition.
         # Retains condition-specific features, which are often the most interesting
         # candidates in clinical studies.
-        apt.pp.filter_data_completeness(adata, max_missing_fraction=0.5, group_column="condition", keep_strategy="any")
+        apt.pp.filter_data_completeness(
+            adata, max_missing_fraction=0.5, group_column="condition", keep_strategy="any", inplace=True
+        )
     """
     # Checked first so that a stale `max_missing=...` call gets the migration hint rather than
     # the unrelated "exactly one threshold" error below.
@@ -1253,9 +1270,10 @@ def filter_data_completeness(
         keep_mask = keep_mask.any(axis=0) if keep_strategy == "any" else keep_mask.all(axis=0)
 
     if action == "drop":
-        adata = _subset_adata(adata, keep_mask, axis=1, inplace=inplace)
+        adata = _subset_adata(adata, keep_mask, axis=1, inplace=inplace is True)
     else:
-        adata = adata if inplace else adata.copy()
+        # The legacy behavior (`inplace=None`) flags the passed object, like `inplace=True`
+        adata = adata if inplace is not False else adata.copy()
         adata.var[var_colname] = keep_mask
 
     n_dropped = (~keep_mask).sum()
