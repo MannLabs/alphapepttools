@@ -36,32 +36,55 @@ def adata_dummy():
     )
 
 
-def test_principal_component_regression_continuous(adata_dummy):
-    score = principal_component_regression(adata_dummy, covariate="continuous")
-    assert isinstance(score, float)
-    assert np.isclose(score, 0.0067, atol=1e-4)
+def _pcr_score(adata: ad.AnnData, covariate: str, **kwargs) -> float:
+    return principal_component_regression(adata, covariate=covariate, inplace=False, **kwargs).loc[
+        covariate, "explained_variance"
+    ]
 
 
-def test_principal_component_regression_categorical(adata_dummy):
-    score = principal_component_regression(adata_dummy, covariate="categorical")
-    assert isinstance(score, float)
-    assert np.isclose(score, 0, atol=1e-4)
+@pytest.mark.parametrize(("covariate", "expected_score"), [("continuous", 0.0067), ("categorical", 0.0)])
+def test_principal_component_regression_score(adata_dummy, covariate, expected_score):
+    score = _pcr_score(adata_dummy, covariate)
+
+    assert np.isclose(score, expected_score, atol=1e-4)
 
 
-def test_principal_component_regression_subset_components(adata_dummy):
-    score_all = principal_component_regression(adata_dummy, covariate="continuous")
-    score_subset = principal_component_regression(adata_dummy, covariate="continuous", n_components=5)
+@pytest.mark.parametrize("pca_keys", [{}, {"pca_key": "custom_pca", "pca_key_uns": "custom_pca"}])
+def test_principal_component_regression_subset_components(adata_dummy, pca_keys):
+    score_all = _pcr_score(adata_dummy, "continuous", **pca_keys)
+
+    score_subset = _pcr_score(adata_dummy, "continuous", n_components=5, **pca_keys)
+
     assert score_subset <= score_all
 
 
-def test_principal_component_regression_custom_key(adata_dummy):
-    score_all = principal_component_regression(
-        adata_dummy, covariate="continuous", pca_key="custom_pca", pca_key_uns="custom_pca"
-    )
-    score_subset = principal_component_regression(
-        adata_dummy, covariate="continuous", n_components=5, pca_key="custom_pca", pca_key_uns="custom_pca"
-    )
-    assert score_subset <= score_all
+def test_principal_component_regression_inplace_false_returns_one_row_dataframe(adata_dummy):
+    result = principal_component_regression(adata_dummy, covariate="continuous", inplace=False)
+
+    assert isinstance(result, pd.DataFrame)
+    assert list(result.index) == ["continuous"]
+    assert list(result.columns) == ["explained_variance"]
+
+
+def test_principal_component_regression_inplace_false_leaves_adata_unchanged(adata_dummy):
+    uns_keys_before = set(adata_dummy.uns.keys())
+
+    principal_component_regression(adata_dummy, covariate="continuous", inplace=False)
+
+    assert set(adata_dummy.uns.keys()) == uns_keys_before
+
+
+@pytest.mark.parametrize(
+    ("kwargs", "expected_key"),
+    [({}, "principal_component_regression"), ({"key_added": "pcr_continuous"}, "pcr_continuous")],
+)
+def test_principal_component_regression_inplace_true_matches_inplace_false(adata_dummy, kwargs, expected_key):
+    returned = principal_component_regression(adata_dummy, covariate="continuous", inplace=False)
+
+    stored_return = principal_component_regression(adata_dummy, covariate="continuous", **kwargs)
+
+    assert stored_return is None
+    pd.testing.assert_frame_equal(adata_dummy.uns[expected_key], returned)
 
 
 def test_principal_component_regression_missing_covariate(adata_dummy):
