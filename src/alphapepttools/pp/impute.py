@@ -129,7 +129,7 @@ def impute_gaussian(
     Notes
     -----
     Features that are fully missing will not be imputed. Appropriate filtering of features with
-    :func:`at.pp.filter_data_completeness` is critical.
+    :func:`alphapepttools.pp.filter_data_completeness` is critical.
 
     Example
     -------
@@ -246,7 +246,7 @@ def impute_median(
     Notes
     -----
     Features that are fully missing will not be imputed. Appropriate filtering of features with
-    :func:`at.pp.filter_data_completeness` is critical.
+    :func:`alphapepttools.pp.filter_data_completeness` is critical.
 
     Example
     -------
@@ -371,15 +371,18 @@ def impute_knn(
         Layer to use for imputation
     group_column
         Column name in `adata.obs` defining groups for group-wise imputation.
-            - `None` (default), imputes all samples.
-            - `str` Computes median separately for each group
+
+        - `None` (default), imputes all samples.
+        - `str` Computes median separately for each group
+
         If `group_column` contains NaNs, the respective observations are ignored.
     n_neighbors
         Number of neighbors to consider during imputation
     weights
         Weighting strategy for kNN imputation.
-            - uniform: All k-nearest neighbors are weighted equally for feature imputation
-            - distance: The k-nearest neighbors are weighted based on their inverse distance to the imputed observation
+
+        - uniform: All k-nearest neighbors are weighted equally for feature imputation
+        - distance: The k-nearest neighbors are weighted based on their inverse distance to the imputed observation
     inplace
         If `True` (default), modifies `adata` inplace and returns `None`. If `False`, returns a modified copy
         of `adata`.
@@ -404,7 +407,7 @@ def impute_knn(
     Notes
     -----
     Features that are fully missing will not be imputed. Appropriate filtering of features with
-    :func:`at.pp.filter_data_completeness` is critical.
+    :func:`alphapepttools.pp.filter_data_completeness` is critical.
     Nearest neighbors imputation assumes that the data is missing at random. This means that it is
     not appropriate for values that are missing not at random, e.g. due to insufficient instrument sensitivity.
     In this case, kNN imputation will systematically overestimate the intensities of the features.
@@ -465,7 +468,7 @@ def _impute_bpca(data: np.ndarray, n_components: int, **kwargs) -> np.ndarray:
 
     References
     ----------
-    - :cite:p:`Stacklies.2007`
+    - :cite:p:`Stacklies.2007` Stacklies, W., Redestig, H., Scholz, M., Walther, D. & Selbig, J. pcaMethods—a Bioconductor package providing PCA methods for incomplete data. Bioinformatics 23, 1164-1167 (2007). https://doi.org/10.1093/bioinformatics/btm069
     """
     bpca = BPCA(n_components=n_components, **kwargs)
 
@@ -513,8 +516,10 @@ def impute_bpca(
         If `None`, uses the `adata.X` attribute.
     group_column
         Column name in `adata.obs` defining groups for group-wise imputation.
-            - `None` (default, recommended), imputes all samples.
-            - `str` Computes median separately for each group
+
+        - `None` (default, recommended), imputes all samples.
+        - `str` Computes median separately for each group
+
         If `group_column` contains NaNs, the respective observations are ignored.
     inplace
         If `True` (default), modifies `adata` inplace and returns `None`. If `False`, returns a modified copy
@@ -551,7 +556,9 @@ def impute_bpca(
 
     References
     ----------
-    This implementation follows the reference implementation in :cite:p:`Stacklies.2007`
+    This implementation follows the reference implementation in :cite:p:`Stacklies.2007`.
+
+    - :cite:p:`Stacklies.2007` Stacklies, W., Redestig, H., Scholz, M., Walther, D. & Selbig, J. pcaMethods—a Bioconductor package providing PCA methods for incomplete data. Bioinformatics 23, 1164-1167 (2007). https://doi.org/10.1093/bioinformatics/btm069
 
     See Also
     --------

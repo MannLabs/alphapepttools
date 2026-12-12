@@ -52,6 +52,7 @@ def total_intensity(
         Name of the layer to compute the sum on. If None (default), the data matrix X is used.
     axis
         Axis along which to calculate the sum.
+
         - "obs" or 0 (default): Calculate total intensity per observation.
           Result is added to adata.obs if `inplace=True`.
         - "var" or 1: Calculate total intensity per feature.
@@ -118,6 +119,7 @@ def number_detected(
         Name of the layer to use. If None (default), the data matrix X is used.
     axis
         Axis along which to calculate the count.
+
         - "obs" or 0 (default): Count detected features per observation.
           Result is added to adata.obs.
         - "var" or 1: Count detected observations per feature.
@@ -173,6 +175,7 @@ def fraction_complete(
         Name of the layer to use. If None (default), the data matrix X is used.
     axis
         Axis along which to calculate the fraction.
+
         - "obs" or 0 (default): Calculate fraction of detected features per observation.
           Result is added to adata.obs.
         - "var" or 1: Calculate fraction of detected observations per feature.

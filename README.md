@@ -72,7 +72,7 @@ As the package is still under development, consider installing the latest develo
 pip install git+https://github.com/MannLabs/alphapepttools.git@main
 ```
 
-For a full list of dependencies, see the dependencies section in the [pyproject.toml](pyproject.toml).
+For a full list of dependencies, see the dependencies section in the [pyproject.toml](https://github.com/MannLabs/alphapepttools/blob/main/pyproject.toml).
 Installation should take less than 5 minutes.
 
 ### Installation extras
@@ -121,7 +121,7 @@ The following labels are used (should be safe-explanatory):
 #### Release a new version
 
 The version number is derived from git tags. Publishing a GitHub release with a `vX.Y.Z` tag builds the package and uploads it to PyPI.
-See [Publishing a release](docs/contributing.md#publishing-a-release) in the contributing guide for step-by-step instructions.
+See [Publishing a release](https://alphapepttools.readthedocs.io/en/latest/contributing.html#publishing-a-release) in the contributing guide for step-by-step instructions.
 
 ## Contact
 

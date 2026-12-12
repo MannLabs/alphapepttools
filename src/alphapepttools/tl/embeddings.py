@@ -200,7 +200,7 @@ def pca(
     inplace: bool = True,
     **pca_kwargs: dict | None,
 ) -> ad.AnnData | None:
-    """Principal component analysis :cite:p:`Pedregosa2011`.
+    """Principal component analysis :cite:p:`Pedregosa.2011`.
 
     Computes PCA coordinates, loadings and variance decomposition. The passed adata will be changed as a result to include the pca calculations.
     depending on the `dim_space` parameter, the PCA result is dimensionality reduction projection of samples (`obs`) or of features (`var`).
@@ -208,7 +208,7 @@ def pca(
     and `adata.uns` layer (for PCA variance decomposition) for PCA done on the feature space.
     For PCA done on the sample space, the PCA coordinates will be stored in `adata.varm`, the PCA loadings in `adata.obsm`, and the variance decomposition in `adata.uns`.
     Uses the implementation of Scanpy, which in turn uses implementation of
-    *scikit-learn* :cite:p:`Pedregosa2011`.
+    *scikit-learn* :cite:p:`Pedregosa.2011`.
 
     Parameters
     ----------
@@ -225,8 +225,10 @@ def pca(
         If provided, this will be used as the key under which to store the PCA results in
         `adata.obsm`, `adata.varm`, and `adata.uns` (see Returns).
         If None, the default keys will be used:
+
         - For `dim_space='obs'`: `X_pca_obs` for PC coordinates, `PCs_pca_obs` for the feature loadings, `variance_pca_obs` for the variance.
         - For `dim_space='var'`: `X_pca_var` for PC corrdinates, `PCs_pca_var` for the sample loadings, `variance_pca_var` for the variance.
+
         If provided, the keys will be `embeddings_name` for all three data frames.
     n_comps
         Number of principal components to compute. Defaults to 50, or 1 - minimum
@@ -249,6 +251,7 @@ def pca(
 
     Sets the following fields:
     for `dim_space='obs'` (sample projection):
+
     `.obsm['X_pca_obs' | embeddings_name]` : :class:`~scipy.sparse.csr_matrix` | :class:`~scipy.sparse.csc_matrix` | :class:`~numpy.ndarray` (shape `(adata.n_obs, n_comps)`)
         PCA representation of data.
     `.varm['PCs_pca_obs' | embeddings_name]` : :class:`~numpy.ndarray` (shape `(adata.n_vars, n_comps)`)
@@ -260,6 +263,7 @@ def pca(
         covariance matrix.
 
     for `dim_space='var'` (sample projection):
+
     `.varm['X_pca_var' | embeddings_name]` : :class:`~scipy.sparse.csr_matrix` | :class:`~scipy.sparse.csc_matrix` | :class:`~numpy.ndarray` (shape `(adata.n_obs, n_comps)`)
         PCA representation of data.
     `.obsm['PCs_pca_var' | embeddings_name]` : :class:`~numpy.ndarray` (shape `(adata.n_vars, n_comps)`)
@@ -440,6 +444,7 @@ def bpca(
 
     Sets the following fields:
     for `dim_space='obs'` (sample projection):
+
     `.obsm['BPCA' | embeddings_name]` : :class:`~numpy.ndarray` (shape `(adata.n_obs, n_comps)`)
         BPCA representation of data.
     `.varm['BPCA' | embeddings_name]` : :class:`~numpy.ndarray` (shape `(adata.n_vars, n_comps)`)
@@ -448,6 +453,7 @@ def bpca(
         Ratio of explained variance.
 
     for `dim_space='var'` (feature projection):
+
     `.varm['BPCA' | embeddings_name]` : :class:`~numpy.ndarray` (shape `(adata.n_obs, n_comps)`)
         BPCA representation of data.
     `.obsm['BPCA' | embeddings_name]` : :class:`~numpy.ndarray` (shape `(adata.n_vars, n_comps)`)
@@ -487,8 +493,8 @@ def bpca(
 
     References
     ----------
-    - :cite:p:`Oba.2003`
-    - :cite:p:`Bishop.1998`
+    - :cite:p:`Oba.2003` Oba, S. et al. A Bayesian missing value estimation method for gene expression profile data. Bioinformatics 19, 2088-2096 (2003). https://doi.org/10.1093/bioinformatics/btg287
+    - :cite:p:`Bishop.1998` Bishop, C. Bayesian PCA. Advances in Neural Information Processing Systems 11 (1998).
 
     See Also
     --------
