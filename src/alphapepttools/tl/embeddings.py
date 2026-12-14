@@ -175,7 +175,8 @@ def pca(
     Computes PCA coordinates, loadings and variance decomposition of the observations (samples) in `adata`.
     The passed adata will be changed as a result to include the pca calculations: the PCA coordinates are stored in
     `adata.obsm`, the feature loadings in `adata.varm`, and the variance decomposition in `adata.uns`.
-    For a PCA of the features instead of the samples, pass the transposed object: ``pca(adata=adata.T)``.
+    For a PCA of the features instead of the samples, transpose the object first: ``adata_t = adata.T``, then
+    ``pca(adata=adata_t)``.
     Uses the implementation of Scanpy, which in turn uses implementation of
     *scikit-learn* :cite:p:`Pedregosa2011`.
 
@@ -348,7 +349,8 @@ def bpca(
     Bayesian implementation of PCA that explicitly supports missing values. Computes latent space coordinates, loadings and
     variance decomposition of the observations (samples) in `adata`. The coordinates are stored in `adata.obsm`, the feature
     loadings in `adata.varm`, and the variance decomposition in `adata.uns`.
-    For a BPCA of the features instead of the samples, pass the transposed object: ``bpca(adata=adata.T)``.
+    For a BPCA of the features instead of the samples, transpose the object first: ``adata_t = adata.T``, then
+    ``bpca(adata=adata_t)``.
 
     Parameters
     ----------
