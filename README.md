@@ -54,6 +54,16 @@ There are several alternative options to install alphapepttools:
 pip install alphapepttools
 ```
 
+<!-- TODO: Remove once h5py publishes Python 3.15 wheels on PyPI (https://github.com/h5py/h5py/issues/2993) -->
+> [!WARNING]
+> **Python 3.15:** install with
+>
+> ```bash
+> pip install --extra-index-url https://scverse.org/h5py-abi3-index/simple/ alphapepttools
+> ```
+>
+> This works on Linux x86_64, macOS arm64 and Windows. On other platforms, install `h5py` from conda-forge first.
+
 As the package is still under development, consider installing the latest development version with the latest changes, features, and bug fixes:
 
 2. Development version

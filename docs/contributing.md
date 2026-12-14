@@ -7,15 +7,17 @@ Instead, it aims at summarizing the most important information to get you starte
 We assume that you are already familiar with git and with making pull requests on GitHub.
 If not, please refer to the [scanpy developer guide][].
 
-[scanpy developer guide]: https://scanpy.readthedocs.io/en/latest/dev/index.html
+[scanpy developer guide]: https://scanpy.scverse.org/page/dev/
 
 ## Installing dev dependencies
 
 In addition to the packages needed to _use_ this package,
 you need additional python packages to [run tests](#writing-tests) and [build the documentation](#docs-building).
 
-:::::{tabs}
-::::{group-tab} Hatch
+:::::{tab-set}
+::::{tab-item} Hatch
+:sync: hatch
+
 The easiest way is to get familiar with [hatch environments][], with which these tasks are simply:
 
 ```bash
@@ -25,7 +27,27 @@ hatch run docs:build  # defined in the table [tool.hatch.envs.docs]
 
 ::::
 
-::::{group-tab} Pip
+::::{tab-item} uv
+:sync: uv
+
+A popular choice for managing virtual environments is [uv][].
+The main disadvantage compared to hatch is that it supports only a single environment per project at a time,
+which requires you to mix the dependencies for running tests and building docs.
+This can have undesired side-effects,
+such as requiring to install a lower version of a library your project depends on,
+only because an outdated sphinx plugin pins an older version.
+
+To initialize a virtual environment in the `.venv` directory of your project, simply run
+
+```bash
+uv sync --extra dev --extra test --extra doc
+```
+
+::::
+
+::::{tab-item} Pip
+:sync: pip
+
 If you prefer managing environments manually, you can use `pip`:
 
 ```bash
@@ -39,6 +61,7 @@ pip install -e ".[dev,test,doc]"
 :::::
 
 [hatch environments]: https://hatch.pypa.io/latest/tutorials/environment/basic-usage/
+[uv]: https://docs.astral.sh/uv/
 
 ## Handling anndata objects
 
@@ -159,8 +182,9 @@ hatch env find hatch-test  # list all possible test environment paths
 
 Alternatively, you can run all tests from the command line by executing
 
-:::::{tabs}
-::::{group-tab} Hatch
+:::::{tab-set}
+::::{tab-item} Hatch
+:sync: hatch
 
 ```bash
 hatch test  # test with the highest supported Python version
@@ -170,7 +194,17 @@ hatch test --all  # test with all supported Python versions
 
 ::::
 
-::::{group-tab} Pip
+::::{tab-item} uv
+:sync: uv
+
+```bash
+uv run pytest
+```
+
+::::
+
+::::{tab-item} Pip
+:sync: pip
 
 ```bash
 source .venv/bin/activate
@@ -259,11 +293,11 @@ This project uses [sphinx][] with the following features:
 
 See scanpy’s {doc}`scanpy:dev/documentation` for more information on how to write your own.
 
-[sphinx]: https://www.sphinx-doc.org/en/master/
-[myst]: https://myst-parser.readthedocs.io/en/latest/intro.html
-[myst-nb]: https://myst-nb.readthedocs.io/en/latest/
-[numpydoc-napoleon]: https://www.sphinx-doc.org/en/master/usage/extensions/napoleon.html
-[numpydoc]: https://numpydoc.readthedocs.io/en/latest/format.html
+[sphinx]: https://www.sphinx-doc.org/
+[myst]: https://myst-parser.readthedocs.io/page/intro.html
+[myst-nb]: https://myst-nb.readthedocs.io/
+[numpydoc-napoleon]: https://www.sphinx-doc.org/page/usage/extensions/napoleon.html
+[numpydoc]: https://numpydoc.readthedocs.io/page/format.html
 [sphinx-autodoc-typehints]: https://github.com/tox-dev/sphinx-autodoc-typehints
 
 ### Tutorials with myst-nb and jupyter notebooks
@@ -288,8 +322,9 @@ please check out [this feature request][issue-render-notebooks] in the `cookiecu
 
 #### Building the docs locally
 
-:::::{tabs}
-::::{group-tab} Hatch
+:::::{tab-set}
+::::{tab-item} Hatch
+:sync: hatch
 
 ```bash
 hatch run docs:build
@@ -298,7 +333,19 @@ hatch run docs:open
 
 ::::
 
-::::{group-tab} Pip
+::::{tab-item} uv
+:sync: uv
+
+```bash
+cd docs
+uv run sphinx-build -M html . _build
+(xdg-)open _build/html/index.html
+```
+
+::::
+
+::::{tab-item} Pip
+:sync: pip
 
 ```bash
 source .venv/bin/activate
