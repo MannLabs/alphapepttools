@@ -146,3 +146,42 @@ def warn_future_default(
         return wrapper
 
     return decorator
+
+
+def removed_arg(arg: str, *, removed_in: str, msg: str) -> Callable[[Callable[P, R]], Callable[P, R]]:
+    """Raise an informative error when a removed function argument is passed
+
+    The decorated function must not define `arg`. Calls that pass `arg` as a keyword argument fail
+    with an error that names the function, the version in which `arg` was removed, and `msg`.
+
+    Parameters
+    ----------
+    arg
+        The removed argument
+    removed_in
+        Version in which `arg` was removed
+    msg
+        Message describing what to do instead
+
+    Returns
+    -------
+    Decorator that wraps the function
+
+    Raises
+    ------
+    TypeError
+        At call time, if `arg` is passed as a keyword argument
+    """
+
+    def decorator(func: Callable[P, R]) -> Callable[P, R]:
+        @functools.wraps(func)
+        def wrapper(*args: P.args, **kwargs: P.kwargs) -> R:
+            if arg in kwargs:
+                raise TypeError(
+                    f"The `{arg}` argument of `{func.__qualname__}` was removed in version {removed_in}. {msg}"
+                )
+            return func(*args, **kwargs)
+
+        return wrapper
+
+    return decorator

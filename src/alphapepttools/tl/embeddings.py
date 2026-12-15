@@ -6,10 +6,16 @@ import numpy as np
 import scanpy as sc
 from bpca import BPCA
 
-from alphapepttools._decorator import deprecated_copy
+from alphapepttools._decorator import deprecated_copy, removed_arg
 from alphapepttools._logging import get_logger
 
 logger = get_logger()
+
+_removed_dim_space = removed_arg(
+    "dim_space",
+    removed_in="0.6.0",
+    msg="For an embedding of the features instead of the samples, pass the transposed object `adata.T`.",
+)
 
 
 def _check_inputs_for_dim_reduction(
@@ -159,6 +165,7 @@ def _store_pca_results(
     return adata
 
 
+@_removed_dim_space
 @deprecated_copy(since="0.5.0", removed_in="0.6.0")
 def pca(
     adata: ad.AnnData,
@@ -333,6 +340,7 @@ def _run_bpca(
     return (usage, loadings, explained_variance_ratio, None)
 
 
+@_removed_dim_space
 @deprecated_copy(since="0.5.0", removed_in="0.6.0")
 def bpca(
     adata: ad.AnnData,

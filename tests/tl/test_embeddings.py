@@ -306,6 +306,28 @@ def test_pca__non_boolean_mask_column_raises(toy_adata):
         apt.tl.pca(toy_adata, meta_data_mask_column_name="int_mask")
 
 
+@pytest.mark.parametrize(
+    "func",
+    [
+        apt.tl.pca,
+        apt.tl.bpca,
+        apt.tl.extract_pca_anndata,
+        apt.tl.prepare_scree_data_to_plot,
+        apt.tl.prepare_pca_1d_loadings_data_to_plot,
+        apt.tl.prepare_pca_2d_loadings_data_to_plot,
+        apt.pl.plot_pca,
+        apt.pl.scree_plot,
+        apt.pl.plot_pca_loadings,
+        apt.pl.plot_pca_loadings_2d,
+    ],
+    ids=lambda func: func.__name__,
+)
+def test_removed_dim_space_raises(func):
+    """The removed `dim_space` argument should raise TypeError pointing to the transposed object."""
+    with pytest.raises(TypeError, match=r"`dim_space` argument of `\w+` was removed.*`adata\.T`"):
+        func(dim_space="var")
+
+
 ### Test _store_pca_results overwrite warnings ###
 
 

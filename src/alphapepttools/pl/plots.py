@@ -34,6 +34,7 @@ from alphapepttools.pp.data import (
     data_index_to_array,
     subset_data,
 )
+from alphapepttools.tl.embeddings import _removed_dim_space
 from alphapepttools.tl.plot_data_handling import (
     extract_pca_anndata,
     prepare_pca_1d_loadings_data_to_plot,
@@ -2345,6 +2346,7 @@ def rank_median_plot(
     )
 
 
+@_removed_dim_space
 def plot_pca(
     data: ad.AnnData,
     x_column: int = 1,
@@ -2503,6 +2505,7 @@ def plot_pca(
     label_axes(ax, xlabel=f"PC{x_column} ({var_dim1}%)", ylabel=f"PC{y_column} ({var_dim2}%)")
 
 
+@_removed_dim_space
 def scree_plot(
     adata: ad.AnnData,
     ax: plt.Axes,
@@ -2578,6 +2581,7 @@ def scree_plot(
     label_axes(ax, xlabel="PC number", ylabel="Explained variance (%)")
 
 
+@_removed_dim_space
 def plot_pca_loadings(
     data: ad.AnnData,
     ax: plt.Axes,
@@ -2666,6 +2670,7 @@ def plot_pca_loadings(
     ax.set_yticklabels(top_loadings["feature"], rotation=0, ha="right")
 
 
+@_removed_dim_space
 def plot_pca_loadings_2d(
     data: ad.AnnData,
     ax: plt.Axes,
