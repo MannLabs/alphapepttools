@@ -177,7 +177,7 @@ def pca(
     inplace: bool = True,
     **pca_kwargs: dict | None,
 ) -> ad.AnnData | None:
-    """Principal component analysis :cite:p:`Pedregosa2011`.
+    """Principal component analysis :cite:p:`Pedregosa.2011`.
 
     Computes PCA coordinates, loadings and variance decomposition of the observations (samples) in `adata`.
     The passed adata will be changed as a result to include the pca calculations: the PCA coordinates are stored in
@@ -185,7 +185,7 @@ def pca(
     For a PCA of the features instead of the samples, transpose the object first: ``adata_t = adata.T``, then
     ``pca(adata=adata_t)``.
     Uses the implementation of Scanpy, which in turn uses implementation of
-    *scikit-learn* :cite:p:`Pedregosa2011`.
+    *scikit-learn* :cite:p:`Pedregosa.2011`.
 
     Parameters
     ----------
@@ -221,6 +221,7 @@ def pca(
     If `inplace=False`, returns a modified copy.
 
     Sets the following fields:
+
     `.obsm['X_pca' | embeddings_name]` : :class:`~scipy.sparse.csr_matrix` | :class:`~scipy.sparse.csc_matrix` | :class:`~numpy.ndarray` (shape `(adata.n_obs, n_comps)`)
         PCA representation of data.
     `.varm['PCs_pca' | embeddings_name]` : :class:`~numpy.ndarray` (shape `(adata.n_vars, n_comps)`)
@@ -391,6 +392,7 @@ def bpca(
     If `inplace=False`, returns a modified copy.
 
     Sets the following fields:
+
     `.obsm['X_bpca' | embeddings_name]` : :class:`~numpy.ndarray` (shape `(adata.n_obs, n_comps)`)
         BPCA representation of data.
     `.varm['PCs_bpca' | embeddings_name]` : :class:`~numpy.ndarray` (shape `(adata.n_vars, n_comps)`)
@@ -430,8 +432,8 @@ def bpca(
 
     References
     ----------
-    - :cite:p:`Oba.2003`
-    - :cite:p:`Bishop.1998`
+    - :cite:p:`Oba.2003` Oba, S. et al. A Bayesian missing value estimation method for gene expression profile data. Bioinformatics 19, 2088-2096 (2003). https://doi.org/10.1093/bioinformatics/btg287
+    - :cite:p:`Bishop.1998` Bishop, C. Bayesian PCA. Advances in Neural Information Processing Systems 11 (1998).
 
     See Also
     --------
