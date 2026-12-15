@@ -52,13 +52,13 @@ def _pcr(principal_component_embeddings: np.ndarray, covariate: np.ndarray, expl
 
     Notes
     -----
-    The R2 per component is clamped at a minimum of 0 as done in the reference implementation (Luecken, 2022),
+    The R2 per component is clamped at a minimum of 0 as done in the reference implementation :cite:p:`Luecken.2022`,
     since a negative explained variance is non-sensical. It follows that the implementation
     tends to overestimate the explained variance by a covariate.
 
     References
     ----------
-    - Luecken, M.D., Büttner, M., Chaichoompu, K. et al. Benchmarking atlas-level data integration in single-cell genomics. Nat Methods 19, 41-50 (2022). https://doi.org/10.1038/s41592-021-01336-8
+    - :cite:p:`Luecken.2022` Luecken, M.D., Büttner, M., Chaichoompu, K. et al. Benchmarking atlas-level data integration in single-cell genomics. Nat Methods 19, 41-50 (2022). https://doi.org/10.1038/s41592-021-01336-8
 
     """
     # Transpose from (samples, PCs) to (PCs, samples) to easily iterate through PCs
@@ -137,15 +137,15 @@ def principal_component_regression(
 
     Notes
     -----
-    As originally discussed in Büttner et al. (2019), principal component regression assumes
+    As originally discussed in Büttner et al. :cite:p:`Buttner.2019`, principal component regression assumes
     a linear relationship between the covariate and the principal components. This assumption may not hold in all cases.
     Furthermore, because this method captures both true and spurious correlations, it can potentially overestimate
     the contribution of the covariate to variation in PCA space.
 
     References
     ----------
-    - Luecken, M.D., Büttner, M., Chaichoompu, K. et al. Benchmarking atlas-level data integration in single-cell genomics. Nat Methods 19, 41-50 (2022). https://doi.org/10.1038/s41592-021-01336-8
-    - Büttner, M., Miao, Z., Wolf, F.A. et al. A test metric for assessing single-cell RNA-seq batch correction. Nat Methods 16, 43-49 (2019). https://doi.org/10.1038/s41592-018-0254-1
+    - :cite:p:`Luecken.2022` Luecken, M.D., Büttner, M., Chaichoompu, K. et al. Benchmarking atlas-level data integration in single-cell genomics. Nat Methods 19, 41-50 (2022). https://doi.org/10.1038/s41592-021-01336-8
+    - :cite:p:`Buttner.2019` Büttner, M., Miao, Z., Wolf, F.A. et al. A test metric for assessing single-cell RNA-seq batch correction. Nat Methods 16, 43-49 (2019). https://doi.org/10.1038/s41592-018-0254-1
     """
     _verify_keys__principal_component_regression(adata, covariate=covariate, pca_key=pca_key, pca_uns_key=pca_key_uns)
 

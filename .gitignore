@@ -15,6 +15,7 @@ __pycache__/
 /data/
 /node_modules/
 /test_data/
+.coverage
 
 # docs
 /docs/generated/
