@@ -826,21 +826,27 @@ def scale_and_center(
         AnnData object with data to scale.
     scaler
         Sklearn scaler to use. Available scalers are
-            - `standard`: Mean centering and scaling by standard deviation
-            - `robust`: Median centering and scaling by interquartile range.
+
+        - `standard`: Mean centering and scaling by standard deviation
+        - `robust`: Median centering and scaling by interquartile range.
+
     layer
         Name of the layer to scale. If None (default), the data matrix X is used.
     center
         Whether to center the feature distribution at zero.
         If `True`:
-            - `standard`: Mean-centering of the feature distribution.
-            - `robust`: Median-centering of the feature distribution.
+
+        - `standard`: Mean-centering of the feature distribution.
+        - `robust`: Median-centering of the feature distribution.
+
         Not applied if set to `False`.
     scale
         Whether to scale the feature distribution.
         If `True`:
-            - `standard`: Divides the feature distribution by its standard deviation to unit variance.
-            - `robust`: Divides the feature distribution by its interquartile range, i.e. range between quantile (0.25, 0.75).
+
+        - `standard`: Divides the feature distribution by its standard deviation to unit variance.
+        - `robust`: Divides the feature distribution by its interquartile range, i.e. range between quantile (0.25, 0.75).
+
         Not applied if set to `False`.
     inplace
         If `True` (default), modifies `adata` inplace and returns `None`. If `False`, returns a modified copy
