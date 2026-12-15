@@ -154,7 +154,7 @@ def _extract_groupwise_plotting_data(
             raise ValueError("Either 'direct_columns' or 'value_column' must be provided.")
         columns = [column for column in (grouping_column, value_column, subgroup_column) if column is not None]
         df = data_columns_to_df(data, columns=columns).assign(__index=data_index_to_array(data=data, dim_space="obs"))
-        grouping_column = grouping_column or "__index"
+        grouping_column = "__index" if grouping_column is None else grouping_column
 
     # Handle single vs subgrouped plotting
     data_lists: list[list] = []
@@ -1755,7 +1755,8 @@ def barplot(
         Data containing grouping and value columns or direct columns to plot.
     grouping_column
         Column containing the groups to compare (categorical).
-        Used with value_column for grouped comparisons. By default None.
+        Used with value_column for grouped comparisons. If None, each row is its own group
+        labelled by the index. By default None.
     value_column
         Column whose values should be plotted (numeric).
         Used with grouping_column for grouped comparisons. By default None.
@@ -1919,7 +1920,8 @@ def boxplot(
         Data containing grouping and value columns or direct columns to plot.
     grouping_column
         Column containing the groups to compare (categorical).
-        Used with value_column for grouped comparisons. By default None.
+        Used with value_column for grouped comparisons. If None, each row is its own group
+        labelled by the index. By default None.
     value_column
         Column whose values should be plotted (numeric).
         Used with grouping_column for grouped comparisons. By default None.
@@ -2095,7 +2097,8 @@ def violinplot(
         Data containing grouping and value columns or direct columns to plot.
     grouping_column
         Column containing the groups to compare (categorical).
-        Used with value_column for grouped comparisons. By default None.
+        Used with value_column for grouped comparisons. If None, each row is its own group
+        labelled by the index. By default None.
     value_column
         Column whose values should be plotted (numeric).
         Used with grouping_column for grouped comparisons. By default None.

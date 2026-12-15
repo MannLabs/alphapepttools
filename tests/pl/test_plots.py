@@ -437,6 +437,19 @@ def test_extract_groupwise_plotting_data_requires_value_column(example_data):
         _extract_groupwise_plotting_data(data=example_data, grouping_column="A")
 
 
+@pytest.mark.parametrize("grouping_column", [0, ""])
+def test_extract_groupwise_plotting_data_groups_by_falsy_column_label(grouping_column):
+    """A grouping column with a falsy label is used for grouping and not replaced by the index."""
+    df = pd.DataFrame({grouping_column: ["a", "a", "b"], "value": [1.0, 2.0, 3.0]}, index=["r1", "r2", "r3"])
+
+    data_lists, labels, _, _ = _extract_groupwise_plotting_data(
+        data=df, grouping_column=grouping_column, value_column="value"
+    )
+
+    assert labels == ["a", "b"]
+    assert data_lists == [[1.0, 2.0], [3.0]]
+
+
 ### Test scatter with index as axis ###
 
 
