@@ -482,7 +482,7 @@ def test_diff_exp_ebayes(
     """diff_exp_ebayes reproduces its frozen reference values on a small complete-case dataset."""
 
     # diff_exp_ebayes fits incomplete features too, so filter upfront to pin the feature set.
-    adata = filter_data_completeness(example_adata_ebayes.copy(), max_missing_count=0, action="drop")
+    adata = filter_data_completeness(example_adata_ebayes, max_missing_count=0, action="drop", inplace=False)
 
     results = tl.diff_exp_ebayes(
         adata=_move_data_to_layer(adata, layer),
@@ -718,7 +718,7 @@ def test_diff_exp_ebayes_matches_inmoose_limma_reference(
     set and therefore the same eBayes variance prior. The moderated statistics must then agree to
     numerical precision.
     """
-    adata = filter_data_completeness(example_adata_ebayes.copy(), max_missing_count=0, action="drop")
+    adata = filter_data_completeness(example_adata_ebayes, max_missing_count=0, action="drop", inplace=False)
 
     results = tl.diff_exp_ebayes(
         adata=_move_data_to_layer(adata.copy(), layer),
@@ -749,7 +749,7 @@ def test_diff_exp_ebayes_matches_inmoose_limma_reference(
 @pytest.mark.skipif(not _HAS_INMOOSE, reason="inmoose not installed")
 def test_diff_exp_ebayes_multi_contrast_log2fc_matches_pairwise_reference(three_condition_adata):
     """A joint ("_ALL_", "A") fit yields the same fold changes as independent pairwise limma fits."""
-    adata = filter_data_completeness(three_condition_adata.copy(), max_missing_count=0, action="drop")
+    adata = filter_data_completeness(three_condition_adata, max_missing_count=0, action="drop", inplace=False)
 
     joint = tl.diff_exp_ebayes(adata=adata.copy(), between_column="group", comparison=("_ALL_", "A"))
 
