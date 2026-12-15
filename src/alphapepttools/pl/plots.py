@@ -2932,8 +2932,7 @@ def volcano(  # noqa: C901
         List of layer specifications for hierarchical plotting. Each tuple contains
         (column_name, value(s), color_key[, scatter_kwargs]). Points are plotted
         in reverse order (first layer on top). Example:
-        [("gene_type", "housekeeping", "hk_color"),
-         ("significance", "significant", "sig_color", {"s": 100})]
+        ``[("gene_type", "housekeeping", "hk_color"), ("significance", "significant", "sig_color", {"s": 100})]``
     color_dict
         Maps color keys from layers to actual colors. Example:
         {"hk_color": "blue", "sig_color": "red"}

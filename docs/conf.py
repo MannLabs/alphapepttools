@@ -96,9 +96,14 @@ source_suffix = {
 
 intersphinx_mapping = {
     "python": ("https://docs.python.org/3", None),
-    "anndata": ("https://anndata.readthedocs.io/en/stable/", None),
-    "scanpy": ("https://scanpy.readthedocs.io/en/stable/", None),
+    "anndata": ("https://anndata.scverse.org/en/stable/", None),
+    "scanpy": ("https://scanpy.scverse.org/en/stable/", None),
     "numpy": ("https://numpy.org/doc/stable/", None),
+    "pandas": ("https://pandas.pydata.org/docs/", None),
+    "scipy": ("https://docs.scipy.org/doc/scipy/", None),
+    "matplotlib": ("https://matplotlib.org/stable/", None),
+    "alphabase": ("https://alphabase.readthedocs.io/en/latest/", None),
+    "mulink": ("https://mulink.readthedocs.io/en/latest/", None),
     "sklearn": ("https://scikit-learn.org/stable/", None),
     "bpca": ("https://bpca.readthedocs.io/en/latest/", None),
 }
@@ -137,6 +142,8 @@ html_css_files = ["css/custom.css"]
 
 html_title = project_name
 html_logo = "_static/logo/alphapepttools.svg"
+# sphinxext-opengraph falls back to html_logo for social cards but cannot render SVGs
+ogp_social_cards = {"image": "_static/logo/alphapepttools.png"}
 
 html_theme_options = {
     "repository_url": repository_url,
@@ -151,4 +158,12 @@ nitpick_ignore = [
     # If building the documentation fails because of a missing link that is outside your control,
     # you can add an exception to this list.
     #     ("py:class", "igraph.Graph"),
+    # mudata does not publish an intersphinx inventory
+    ("py:class", "mudata.MuData"),
+    ("py:class", "mudata._core.mudata.MuData"),
+    # Return types that are not part of the public API
+    ("py:class", "alphapepttools.data.datasets.StudyCollection"),
+    ("py:obj", "StudyCollection"),
+    ("py:obj", "StudyData.download"),
+    ("py:class", "alphapepttools.pl.figure.AxisManager"),
 ]

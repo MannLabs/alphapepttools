@@ -26,7 +26,7 @@ def nan_safe_ttest_ind(
     Performs independent t-test between two samples, but returns (nan, nan) if either
     input has fewer than two non-NaN values. Automatically converts inputs to pandas
     Series if needed. Defaults are set to omit NaNs and not assume equal variance (Welch's t-test),
-    which can be changed by passing different arguments for "nan_policy" and "equal_var" to **kwargs.
+    which can be changed by passing different arguments for "nan_policy" and "equal_var" to `**kwargs`.
 
     Parameters
     ----------
