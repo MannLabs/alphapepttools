@@ -8,6 +8,7 @@ import pandas as pd
 from sklearn.linear_model import LinearRegression
 
 _PCA_VARIANCE_RATIO = "variance_ratio"
+_PCR_SCORE = "explained_variance"
 
 
 def _verify_keys__principal_component_regression(
@@ -76,7 +77,10 @@ def principal_component_regression(
     n_components: int | None = None,
     pca_key: str = "X_pca_obs",
     pca_key_uns: str = "variance_pca_obs",
-) -> float:
+    *,
+    key_added: str = "principal_component_regression",
+    inplace: bool = True,
+) -> pd.DataFrame | None:
     r"""Compute principal component regression (PCR) score.
 
     Estimates how much of the variation in a given covariate is captured in PCA space,
@@ -105,11 +109,17 @@ def principal_component_regression(
         Key in `adata.obsm` that stores PCA embeddings
     pca_key_uns
         Key in `adata.uns` that stores information on the PCA
+    key_added
+        Key in `adata.uns` under which the result is stored if `inplace=True`
+    inplace
+        If True (default), stores the result in `adata.uns[key_added]` and returns None.
+        If False, returns the result without modifying `adata`
 
     Returns
     -------
-    Principal component regression score: an estimate of how much variance in the covariate
-    is explained by the principal components
+    None if `inplace=True`. Otherwise, a one-row :class:`pandas.DataFrame` indexed by the name of the covariate
+    with the column `explained_variance`: the principal component regression score, i.e. an estimate of how much
+    variance in PCA space is explained by the covariate
 
     Raises
     ------
@@ -128,6 +138,11 @@ def principal_component_regression(
 
         at.tl.pca(adata)
         at.metrics.principal_component_regression(adata, covariate="batch")
+        adata.uns["principal_component_regression"]
+
+        # Return the result instead of storing it
+        pcr = at.metrics.principal_component_regression(adata, covariate="batch", inplace=False)
+        pcr.loc["batch", "explained_variance"]
 
         # With custom PCA keys
         at.tl.pca(adata, layer="layer_batch_corrected", key_added="pca_batch_corrected")
@@ -164,4 +179,10 @@ def principal_component_regression(
     else:
         raise TypeError(f"Dtype of column {y.dtype} not supported. Must be numeric or categorical")
 
-    return _pcr(pca_embeddings, y, explained_variance)
+    score = _pcr(pca_embeddings, y, explained_variance)
+    result = pd.DataFrame({_PCR_SCORE: [score]}, index=pd.Index([covariate], name="covariate"))
+
+    if inplace:
+        adata.uns[key_added] = result
+        return None
+    return result
