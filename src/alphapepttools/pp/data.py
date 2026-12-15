@@ -1,6 +1,5 @@
 # Create and manipulate AnnData objects
 
-import logging
 import numbers
 import warnings
 from typing import Literal, cast
@@ -12,10 +11,10 @@ from pandas.api.types import is_numeric_dtype
 from sklearn.preprocessing import RobustScaler, StandardScaler
 
 from alphapepttools._decorator import deprecated_copy
-from alphapepttools._utils import get_matrix
+from alphapepttools._layers import get_matrix
+from alphapepttools._logging import get_logger
 
-# logging configuration
-logging.basicConfig(level=logging.INFO)
+logger = get_logger()
 
 
 def _to_anndata(
@@ -145,7 +144,7 @@ def add_metadata(  # noqa: C901, PLR0912
         raise ValueError("Axis must be 0 or 1.")
 
     if adata.shape == (0, 0):
-        logging.info("adata is empty")
+        logger.info("adata is empty")
         return adata
 
     if not isinstance(incoming_metadata, pd.DataFrame) or incoming_metadata.index.nlevels > 1:
@@ -168,7 +167,7 @@ def add_metadata(  # noqa: C901, PLR0912
 
         # join new to existing metadata; same join logic as for data
         if verbose:
-            logging.info(f"pp.add_metadata(): Join incoming to existing metadata via {join} join on axis  {axis}.")
+            logger.info(f"pp.add_metadata(): Join incoming to existing metadata via {join} join on axis  {axis}.")
 
         incoming_metadata = existing_metadata.join(incoming_metadata, how=join)
 
@@ -200,13 +199,15 @@ def add_metadata(  # noqa: C901, PLR0912
         incoming_metadata = incoming_metadata.reindex(adata.var.index)
 
     # 5. assign the new metadata to the adata object's obs or var attribute
+    # Defensive: after the reindex in step 4, indices are guaranteed to match. These raises
+    # exist to make that invariant explicit to readers — unreachable, hence pragma.
     if axis == 0:
         if not adata.obs.index.equals(incoming_metadata.index):
-            raise ValueError("Index mismatch between data and metadata.")
+            raise ValueError("Index mismatch between data and metadata.")  # pragma: no cover
         adata.obs = incoming_metadata
     elif axis == 1:
         if not adata.var.index.equals(incoming_metadata.index):
-            raise ValueError("Index mismatch between data and metadata.")
+            raise ValueError("Index mismatch between data and metadata.")  # pragma: no cover
         adata.var = incoming_metadata
 
     return adata
@@ -259,10 +260,8 @@ def _filter_by_dict(
     filter_masks = []
     for k, v in filter_dict.items():
         feature = data[k] if k != "index" else data.index
-        if v is None:
-            current_mask = pd.Series(True, index=data.index)  # noqa: FBT003
         # TODO: add function evaluation here if v is a callable, so that users can pass things like np.isnan or lambdas
-        elif isinstance(v, str | numbers.Number):
+        if isinstance(v, str | numbers.Number):
             current_mask = feature == v
         elif isinstance(v, list):
             current_mask = feature.isin(v)
@@ -472,7 +471,7 @@ def _raise_nonoverlapping_indices(
         raise ValueError(f"No matching fields found between data and metadata (axis = {axis}).")
 
 
-# TODO: Add test for this function or refactor to handle indices with suffixes
+# TODO: Refactor to handle indices with suffixes
 def _handle_overlapping_columns(
     metadata: pd.DataFrame,
     _inplace_metadata: pd.DataFrame,
@@ -511,7 +510,7 @@ def _handle_overlapping_columns(
 
 def data_column_to_array(
     data: pd.DataFrame | ad.AnnData,
-    column: str,
+    column: str | None,
 ) -> np.ndarray:
     """Get a column from a DataFrame or an AnnData object.
 
@@ -519,8 +518,8 @@ def data_column_to_array(
     ----------
     data
         Data to extract the column from.
-    column : str
-        Column to extract. If data is of type ad.AnnData, the hierarchy to match fields is
+    column : str | None
+        Column to extract. If None, the index is returned. If data is of type ad.AnnData, the hierarchy to match fields is
         - var_names first
         - obs columns
         - var columns
@@ -568,6 +567,9 @@ def data_column_to_array(
         print(arr)  # ['A' 'A' 'B']
 
     """
+    if column is None:
+        return data_index_to_array(data=data, dim_space="obs")
+
     if isinstance(data, pd.DataFrame):
         if column not in data.columns:
             raise ValueError(f"Column {column} not found in DataFrame.")
@@ -827,21 +829,27 @@ def scale_and_center(
         AnnData object with data to scale.
     scaler
         Sklearn scaler to use. Available scalers are
-            - `standard`: Mean centering and scaling by standard deviation
-            - `robust`: Median centering and scaling by interquartile range.
+
+        - `standard`: Mean centering and scaling by standard deviation
+        - `robust`: Median centering and scaling by interquartile range.
+
     layer
         Name of the layer to scale. If None (default), the data matrix X is used.
     center
         Whether to center the feature distribution at zero.
         If `True`:
-            - `standard`: Mean-centering of the feature distribution.
-            - `robust`: Median-centering of the feature distribution.
+
+        - `standard`: Mean-centering of the feature distribution.
+        - `robust`: Median-centering of the feature distribution.
+
         Not applied if set to `False`.
     scale
         Whether to scale the feature distribution.
         If `True`:
-            - `standard`: Divides the feature distribution by its standard deviation to unit variance.
-            - `robust`: Divides the feature distribution by its interquartile range, i.e. range between quantile (0.25, 0.75).
+
+        - `standard`: Divides the feature distribution by its standard deviation to unit variance.
+        - `robust`: Divides the feature distribution by its interquartile range, i.e. range between quantile (0.25, 0.75).
+
         Not applied if set to `False`.
     inplace
         If `True` (default), modifies `adata` inplace and returns `None`. If `False`, returns a modified copy
@@ -897,7 +905,7 @@ def scale_and_center(
             "Setting `center=False` and `scale=False` leaves data unchanged. Set at least one argument to `True`"
         )
     adata = adata if inplace else adata.copy()
-    logging.info(f"pp.scale_and_center(): Scaling data with {scaler} scaler.")
+    logger.info(f"pp.scale_and_center(): Scaling data with {scaler} scaler.")
 
     if scaler == "standard":
         scaler = StandardScaler(with_mean=center, with_std=scale)
@@ -965,7 +973,7 @@ def _validate_adata_for_completeness_filter(
         raise ValueError("pp.filter_data_completeness(): action must be 'flag' or 'drop'.")
 
     if var_colname in adata.var.columns and action == "flag":
-        logging.info(
+        logger.info(
             f"pp.filter_data_completeness(): `adata.var` column '{var_colname}' already exists, will overwrite."
         )
 
@@ -1222,7 +1230,7 @@ def filter_data_completeness(
 
     n_dropped = (~keep_mask).sum()
     threshold_desc = f"{max_missing} missing values" if is_count_mode else f"{max_missing:.2f} missing fraction"
-    logging.info(
+    logger.info(
         f"pp.filter_data_completeness(): {action} {n_dropped} / {keep_mask.size} features with >{threshold_desc}."
     )
     return adata
