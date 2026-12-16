@@ -6,10 +6,16 @@ import numpy as np
 import scanpy as sc
 from bpca import BPCA
 
-from alphapepttools._decorator import deprecated_copy
+from alphapepttools._decorator import deprecated_copy, removed_arg
 from alphapepttools._logging import get_logger
 
 logger = get_logger()
+
+_removed_dim_space = removed_arg(
+    "dim_space",
+    removed_in="0.6.0",
+    msg="For an embedding of the features instead of the samples, pass the transposed object `adata.T`.",
+)
 
 
 def _check_inputs_for_dim_reduction(adata: ad.AnnData, layer: str | None, feature_mask_column: str | None) -> None:
@@ -178,6 +184,7 @@ def _store_pca_results(
     return adata
 
 
+@_removed_dim_space
 @deprecated_copy(since="0.5.0", removed_in="0.6.0")
 def pca(
     adata: ad.AnnData,
@@ -189,14 +196,15 @@ def pca(
     inplace: bool = True,
     **pca_kwargs: dict | None,
 ) -> ad.AnnData | None:
-    """Principal component analysis :cite:p:`Pedregosa2011`.
+    """Principal component analysis :cite:p:`Pedregosa.2011`.
 
     Computes PCA coordinates, loadings and variance decomposition of the observations (samples) in `adata`.
     The passed adata will be changed as a result to include the pca calculations: the PCA coordinates are stored in
     `adata.obsm`, the feature loadings in `adata.varm`, and the variance decomposition in `adata.uns`.
-    For a PCA of the features instead of the samples, pass the transposed object: ``pca(adata=adata.T)``.
+    For a PCA of the features instead of the samples, transpose the object first: ``adata_t = adata.T``, then
+    ``pca(adata=adata_t)``.
     Uses the implementation of Scanpy, which in turn uses implementation of
-    *scikit-learn* :cite:p:`Pedregosa2011`.
+    *scikit-learn* :cite:p:`Pedregosa.2011`.
 
     Parameters
     ----------
@@ -232,6 +240,7 @@ def pca(
     If `inplace=False`, returns a modified copy.
 
     Sets the following fields:
+
     `.obsm['X_pca' | embeddings_name]` : :class:`~scipy.sparse.csr_matrix` | :class:`~scipy.sparse.csc_matrix` | :class:`~numpy.ndarray` (shape `(adata.n_obs, n_comps)`)
         PCA representation of data.
     `.varm['PCs_pca' | embeddings_name]` : :class:`~numpy.ndarray` (shape `(adata.n_vars, n_comps)`)
@@ -349,6 +358,7 @@ def _run_bpca(
     return (usage, loadings, explained_variance_ratio, None)
 
 
+@_removed_dim_space
 @deprecated_copy(since="0.5.0", removed_in="0.6.0")
 def bpca(
     adata: ad.AnnData,
@@ -365,7 +375,8 @@ def bpca(
     Bayesian implementation of PCA that explicitly supports missing values. Computes latent space coordinates, loadings and
     variance decomposition of the observations (samples) in `adata`. The coordinates are stored in `adata.obsm`, the feature
     loadings in `adata.varm`, and the variance decomposition in `adata.uns`.
-    For a BPCA of the features instead of the samples, pass the transposed object: ``bpca(adata=adata.T)``.
+    For a BPCA of the features instead of the samples, transpose the object first: ``adata_t = adata.T``, then
+    ``bpca(adata=adata_t)``.
 
     Parameters
     ----------
@@ -398,6 +409,7 @@ def bpca(
     If `inplace=False`, returns a modified copy.
 
     Sets the following fields:
+
     `.obsm['X_bpca' | embeddings_name]` : :class:`~numpy.ndarray` (shape `(adata.n_obs, n_comps)`)
         BPCA representation of data.
     `.varm['PCs_bpca' | embeddings_name]` : :class:`~numpy.ndarray` (shape `(adata.n_vars, n_comps)`)
@@ -437,8 +449,8 @@ def bpca(
 
     References
     ----------
-    - :cite:p:`Oba.2003`
-    - :cite:p:`Bishop.1998`
+    - :cite:p:`Oba.2003` Oba, S. et al. A Bayesian missing value estimation method for gene expression profile data. Bioinformatics 19, 2088-2096 (2003). https://doi.org/10.1093/bioinformatics/btg287
+    - :cite:p:`Bishop.1998` Bishop, C. Bayesian PCA. Advances in Neural Information Processing Systems 11 (1998).
 
     See Also
     --------

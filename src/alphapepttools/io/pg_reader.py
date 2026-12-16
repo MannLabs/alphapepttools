@@ -43,7 +43,8 @@ def read_pg_table(
         Passed as a dictionary of mapping the new column key to the corresponding columns in the
         search engine protein group table (values)
     reader_provider_kwargs
-        Passed to :meth:`alphabase.pg_reader.pg_reader_provider.get_reader`, especially:
+        Passed to :meth:`alphabase.pg_reader.pg_reader.PGReaderProvider.get_reader`, especially:
+
         - column_mapping
             A dictionary of mapping alphabase columns (keys) to the corresponding columns in the other
             search engine (values). If `None` will be loaded from the `column_mapping` key of the respective
@@ -102,7 +103,7 @@ def read_pg_table(
 
     See Also
     --------
-    :mod:`alphabase.pg_reader`
+    :mod:`alphabase.pg_reader.pg_reader`
     """
     reader = pg_reader_provider.get_reader(search_engine, **reader_provider_kwargs)
 

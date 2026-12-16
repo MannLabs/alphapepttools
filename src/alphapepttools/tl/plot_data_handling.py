@@ -13,6 +13,7 @@ import numpy as np
 import pandas as pd
 
 from alphapepttools._logging import get_logger
+from alphapepttools.tl.embeddings import _removed_dim_space
 
 logger = get_logger()
 
@@ -181,6 +182,7 @@ def _extract_expression_df(
     return expr.apply(pd.to_numeric, errors="coerce")
 
 
+@_removed_dim_space
 def extract_pca_anndata(
     adata: ad.AnnData,
     embeddings_name: str | None = None,
@@ -206,6 +208,7 @@ def extract_pca_anndata(
     -------
     ad.AnnData
         An AnnData object containing the PCA results.
+
         - `.X` stores the PCA embeddings, shape (observations x components)
         - `.var` contains the PCA variance information
         - `.obs` contains the corresponding metadata, and, if specified,
@@ -310,6 +313,7 @@ def extract_pca_anndata(
     return adata_pca
 
 
+@_removed_dim_space
 def prepare_scree_data_to_plot(
     adata: ad.AnnData,
     n_pcs: int,
@@ -396,6 +400,7 @@ def prepare_scree_data_to_plot(
     )
 
 
+@_removed_dim_space
 def prepare_pca_1d_loadings_data_to_plot(
     data: ad.AnnData,
     dim: int,
@@ -490,6 +495,7 @@ def prepare_pca_1d_loadings_data_to_plot(
     return top_loadings_df
 
 
+@_removed_dim_space
 def prepare_pca_2d_loadings_data_to_plot(
     data: ad.AnnData,
     pc_x: int,
