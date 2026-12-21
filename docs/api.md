@@ -15,7 +15,6 @@
     pp.scale_and_center
     pp.nanlog
     pp.detect_special_values
-    pp.drop_special_values
     pp.normalize
     pp.irs
     pp.impute_gaussian
