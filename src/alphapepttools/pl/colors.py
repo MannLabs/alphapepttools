@@ -611,14 +611,6 @@ class BasePalettes:
     data visualization. Palettes can be retrieved by name and will cycle to
     provide the requested number of colors.
 
-    Attributes
-    ----------
-    default_palettes : dict
-        Dictionary of available palettes:
-        'qualitative_spectral' - Spectral-based palette with maximum separability
-        'qualitative' - Perceptually uniform palette from cmcrameri
-        'binary' - Two-color palette for binary data
-
     """
 
     default_palettes: ClassVar[dict] = {
@@ -626,6 +618,12 @@ class BasePalettes:
         "qualitative": _perceptually_uniform_qualitative_colorscale(),
         "binary": _base_binary_colorscale(),
     }
+    """Dictionary of available palettes:
+
+    - 'qualitative_spectral' - Spectral-based palette with maximum separability
+    - 'qualitative' - Perceptually uniform palette from cmcrameri
+    - 'binary' - Two-color palette for binary data
+    """
 
     @classmethod
     def get(
@@ -695,9 +693,11 @@ class BaseColormaps:
     """Continuous colormaps for alphapepttools plots
 
     Provides access to perceptually uniform colormaps optimized for continuous
-    data visualization. Uses cmcrameri colormaps to avoid visual distortion
-    (Crameri, F. (2018a), Scientific colour maps. Zenodo.
-    http://doi.org/10.5281/zenodo.1243862).
+    data visualization. Uses cmcrameri colormaps to avoid visual distortion :cite:p:`Crameri.2018`.
+
+    References
+    ----------
+    - :cite:p:`Crameri.2018` Crameri, F. Scientific colour maps. Zenodo (2018). https://doi.org/10.5281/zenodo.1243862
 
     """
 

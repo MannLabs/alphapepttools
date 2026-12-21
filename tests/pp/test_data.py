@@ -4,6 +4,7 @@ import anndata as ad
 import numpy as np
 import pandas as pd
 import pytest
+from anndata.tests.helpers import assert_adata_equal
 
 import alphapepttools as apt
 from alphapepttools.pp.data import (
@@ -65,18 +66,6 @@ def example_feature_metadata():
         )
         feature_metadata.index = ["G1", "G3", "G2", "G4"]
         return feature_metadata
-
-    return make_dummy_data()
-
-
-# example AnnData object for downstream tests
-@pytest.fixture
-def example_anndata():
-    def make_dummy_data():
-        adata = apt.pp.data._to_anndata(example_data())
-        apt.pp.add_metadata(adata, example_sample_metadata(), axis=0)
-        apt.pp.add_metadata(adata, example_feature_metadata(), axis=1)
-        return adata
 
     return make_dummy_data()
 
@@ -269,6 +258,7 @@ def example_anndata():
         ),
     ],
 )
+@pytest.mark.parametrize("inplace", [True, False])
 def test_add_metadata(
     example_data,
     example_sample_metadata,
@@ -279,6 +269,7 @@ def test_add_metadata(
     metadata_size,
     keep_data_shape,
     keep_existing_metadata,
+    inplace,
 ):
     """Step through parametrized cases of adding metadata to an anndata object via 'add_metadata'"""
 
@@ -304,13 +295,44 @@ def test_add_metadata(
     adata.obs = pd.DataFrame({"batch_new": ["11", "22", "33"]}, index=["cell1", "cell2", "cell3"])
     adata.var = pd.DataFrame({"UniProtID_new": ["P23456", "P34567", "P45678"]}, index=["G1", "G2", "G3"])
 
+    # keep a reference and a copy of the incoming adata to assert the inplace/copy contract below
+    adata_incoming = adata
+    adata_incoming_original = adata.copy()
+
     # Add metadata to data
-    adata = apt.pp.add_metadata(
-        adata, sample_metadata, axis=0, keep_data_shape=keep_data_shape, keep_existing_metadata=keep_existing_metadata
+    result_obs = apt.pp.add_metadata(
+        adata,
+        sample_metadata,
+        axis=0,
+        keep_data_shape=keep_data_shape,
+        keep_existing_metadata=keep_existing_metadata,
+        inplace=inplace,
     )
-    adata = apt.pp.add_metadata(
-        adata, feature_metadata, axis=1, keep_data_shape=keep_data_shape, keep_existing_metadata=keep_existing_metadata
+    if not inplace:
+        adata = result_obs
+    result_var = apt.pp.add_metadata(
+        adata,
+        feature_metadata,
+        axis=1,
+        keep_data_shape=keep_data_shape,
+        keep_existing_metadata=keep_existing_metadata,
+        inplace=inplace,
     )
+    if not inplace:
+        adata = result_var
+
+    # assert the return contract: inplace modifies the incoming object and returns None,
+    # while inplace=False returns a new object and leaves the incoming one untouched
+    if inplace:
+        assert result_obs is None, "add_metadata() should return None when inplace=True"
+        assert result_var is None, "add_metadata() should return None when inplace=True"
+        assert adata is adata_incoming, "The incoming adata object should be modified in place"
+    else:
+        assert isinstance(result_obs, ad.AnnData), "add_metadata() should return an AnnData when inplace=False"
+        assert isinstance(result_var, ad.AnnData), "add_metadata() should return an AnnData when inplace=False"
+        assert adata is not adata_incoming, "The incoming adata object should not be returned when inplace=False"
+        # raises if the incoming adata object was changed when inplace=False
+        assert_adata_equal(adata_incoming, adata_incoming_original)
 
     # main tests for data, sample-, and feature metadata
     assert adata.to_df().equals(expected_data), "Data should be aligned with sample and feature metadata"
@@ -328,6 +350,8 @@ def test_add_metadata(
 
 
 # Test proper failing behavior if resulting anndata object would be empty
+# axis is parametrized over both the integer and the string alias accepted by _resolve_axis
+@pytest.mark.parametrize("inplace", [True, False])
 @pytest.mark.parametrize(
     ("axis", "mismatching_metadata"),
     [
@@ -335,6 +359,10 @@ def test_add_metadata(
         (1, True),
         (0, False),
         (1, False),
+        ("obs", True),
+        ("var", True),
+        ("obs", False),
+        ("var", False),
     ],
 )
 def test_add_metadata_nonmatching_sample_metadata(
@@ -343,17 +371,18 @@ def test_add_metadata_nonmatching_sample_metadata(
     example_feature_metadata,
     axis,
     mismatching_metadata,
+    inplace,
 ):
     """Adding metadata via 'add_metadata' depends on matching indices, i.e. only matching indices are merged. In case no indices match, the function raises an error"""
     # get input datasets
     df = example_data.copy()
 
     # change sample metadata indices
-    if axis == 0:
+    if axis in (0, "obs"):
         md = example_sample_metadata.copy()
         if mismatching_metadata:
             md.index = md.index + "_changed"
-    elif axis == 1:
+    elif axis in (1, "var"):
         md = example_feature_metadata.copy()
         if mismatching_metadata:
             md.index = md.index + "_changed"
@@ -366,23 +395,82 @@ def test_add_metadata_nonmatching_sample_metadata(
         adata_before = adata.copy()
         with pytest.raises(ValueError):
             # when
-            adata = apt.pp.add_metadata(adata, md, axis=axis)
+            adata = apt.pp.add_metadata(adata, md, axis=axis, inplace=inplace)
         assert adata.obs.equals(adata_before.obs)
         assert adata.var.equals(adata_before.var)
         assert np.array_equal(adata.X, adata_before.X)
     else:
-        adata = apt.pp.add_metadata(adata, md, axis=axis)
+        result = apt.pp.add_metadata(adata, md, axis=axis, inplace=inplace)
+        assert result is None if inplace else isinstance(result, ad.AnnData)
+
+
+# Test that dropping entries via inner join warns, and that keeping the data shape does not
+@pytest.mark.parametrize("inplace", [True, False])
+@pytest.mark.parametrize("axis", ["obs", "var"])
+def test_add_metadata_warns_when_dropping_entries(
+    example_data,
+    example_sample_metadata,
+    example_feature_metadata,
+    axis,
+    inplace,
+):
+    # incoming metadata covers two of the three existing entries
+    md = (example_sample_metadata if axis == "obs" else example_feature_metadata).iloc[:2]
+
+    adata = _to_anndata(data=example_data.copy())
+    with pytest.warns(UserWarning, match=f"Dropping 1 of 3 entries from adata.{axis}"):
+        apt.pp.add_metadata(adata=adata, incoming_metadata=md, axis=axis, keep_data_shape=False, inplace=inplace)
+
+    adata = _to_anndata(data=example_data.copy())
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        apt.pp.add_metadata(adata=adata, incoming_metadata=md, axis=axis, keep_data_shape=True, inplace=inplace)
+
+
+# Test that metadata can be added to an AnnData object without X
+def test_add_metadata_without_x(example_sample_metadata):
+    adata = ad.AnnData(obs=pd.DataFrame(index=["cell1", "cell2", "cell3"]), var=pd.DataFrame(index=["G1", "G2", "G3"]))
+
+    apt.pp.add_metadata(adata=adata, incoming_metadata=example_sample_metadata, axis="obs")
+
+    assert adata.X is None
+    assert adata.obs.equals(example_sample_metadata.loc[["cell1", "cell2", "cell3"]])
+
+
+# Test that existing categorical metadata does not keep the categories of entries dropped by an inner join
+def test_add_metadata_removes_categories_of_dropped_entries(example_data, example_sample_metadata):
+    adata = _to_anndata(data=example_data.copy())
+    adata.obs = pd.DataFrame({"batch_new": pd.Categorical(["11", "22", "33"])}, index=["cell1", "cell2", "cell3"])
+
+    # incoming metadata covers cell1 and cell3, so cell2 with category "22" is dropped
+    with pytest.warns(UserWarning, match="Dropping 1 of 3 entries from adata.obs"):
+        apt.pp.add_metadata(
+            adata=adata,
+            incoming_metadata=example_sample_metadata.iloc[:2],
+            axis="obs",
+            keep_existing_metadata=True,
+        )
+
+    assert adata.obs["batch_new"].cat.categories.tolist() == ["11", "33"]
+
+
+# Test that an unknown axis specifier is rejected
+@pytest.mark.parametrize("bad_axis", ["invalid", 2, -1, "0"])
+def test_add_metadata_invalid_axis(example_data, example_sample_metadata, bad_axis):
+    adata = _to_anndata(example_data.copy())
+
+    with pytest.raises(ValueError, match="axis must be 'obs', 'var', 0, or 1"):
+        apt.pp.add_metadata(adata, example_sample_metadata, axis=bad_axis)
 
 
 # Test handling of incoming columns that overlap with existing metadata
 @pytest.mark.parametrize(
-    ("metadata", "inplace_metadata", "verbose", "expected_result", "expected_warning"),
+    ("metadata", "inplace_metadata", "expected_result", "expected_warning"),
     [
         # Test case 1: No overlapping columns
         (
             pd.DataFrame({"A": [1, 2], "B": [3, 4]}),
             pd.DataFrame({"C": [5, 6], "D": [7, 8]}),
-            True,
             pd.DataFrame({"A": [1, 2], "B": [3, 4]}),
             None,
         ),
@@ -390,7 +478,6 @@ def test_add_metadata_nonmatching_sample_metadata(
         (
             pd.DataFrame({"A": [1, 2], "B": [3, 4]}),
             pd.DataFrame({"B": [5, 6], "C": [7, 8]}),
-            True,
             pd.DataFrame({"A": [1, 2]}),
             "pp.add_metadata(): Synonymous fields, dropping ['B'] from incoming metadata.",
         ),
@@ -398,34 +485,25 @@ def test_add_metadata_nonmatching_sample_metadata(
         (
             pd.DataFrame({"A": [1, 2], "B": [3, 4]}),
             pd.DataFrame({"A": [5, 6], "B": [7, 8]}),
-            True,
             pd.DataFrame(index=[0, 1]),
             "pp.add_metadata(): Synonymous fields, dropping ['A', 'B'] from incoming metadata.",
         ),
-        # Test case 4: Verbose is False, no warnings
-        (
-            pd.DataFrame({"A": [1, 2], "B": [3, 4]}),
-            pd.DataFrame({"B": [5, 6], "C": [7, 8]}),
-            False,
-            pd.DataFrame({"A": [1, 2]}),
-            None,
-        ),
     ],
 )
-def test_handle_overlapping_columns(metadata, inplace_metadata, verbose, expected_result, expected_warning):
+def test_handle_overlapping_columns(metadata, inplace_metadata, expected_result, expected_warning):
     """If there is metadata present already, adding new metadata with synonymous columns must be handled predictably. Currently, this means dropping the duplicate columns from the incoming metadata"""
     if expected_warning:
         with warnings.catch_warnings(record=True) as w:
             warnings.simplefilter("always")
             # when
-            result = _handle_overlapping_columns(metadata, inplace_metadata, verbose=verbose)
+            result = _handle_overlapping_columns(metadata=metadata, _inplace_metadata=inplace_metadata)
             assert result.equals(expected_result)
             assert len(w) == 1
             assert expected_warning in str(w[0].message)
     else:
         with warnings.catch_warnings(record=True) as w:
             # when
-            result = _handle_overlapping_columns(metadata, inplace_metadata, verbose=verbose)
+            result = _handle_overlapping_columns(metadata=metadata, _inplace_metadata=inplace_metadata)
             assert result.equals(expected_result)
             assert len(w) == 0
 
@@ -460,8 +538,9 @@ def adata_for_filtering():
             index=df.columns,
         )
         adata = apt.pp.data._to_anndata(df)
-        adata = apt.pp.add_metadata(adata, sample_md, axis=0)
-        return apt.pp.add_metadata(adata, feature_md, axis=1)
+        apt.pp.add_metadata(adata, sample_md, axis=0)
+        apt.pp.add_metadata(adata, feature_md, axis=1)
+        return adata
 
     return make_dummy_data()
 
@@ -1442,8 +1521,8 @@ def test_data_column_to_array(
     """Test that the data_column_to_array function correctly extracts columns from both anndata and dataframe inputs, with optional transposition since it should work on obs and var dimensions."""
     # given
     adata = _to_anndata(example_data)
-    adata = apt.pp.add_metadata(adata, example_sample_metadata, axis=0)
-    adata = apt.pp.add_metadata(adata, example_feature_metadata, axis=1)
+    apt.pp.add_metadata(adata, example_sample_metadata, axis=0)
+    apt.pp.add_metadata(adata, example_feature_metadata, axis=1)
 
     # when
     array = data_column_to_array(adata, column) if not transpose else data_column_to_array(adata.transpose(), column)
@@ -1616,16 +1695,8 @@ def test_to_anndata_from_ndarray():
 ### Test add_metadata validation branches ###
 
 
-def test_add_metadata_invalid_axis(example_data):
-    """Test that add_metadata raises a ValueError when an invalid axis is provided."""
-    adata = _to_anndata(example_data)
-    md = pd.DataFrame({"x": [1, 2, 3]}, index=["cell1", "cell2", "cell3"])
-    with pytest.raises(ValueError, match="Axis must be 0 or 1"):
-        apt.pp.add_metadata(adata, md, axis=2)
-
-
 def test_add_metadata_empty_adata():
-    """Test that add_metadata returns the original AnnData object when the AnnData is empty."""
+    """Test that add_metadata leaves an empty AnnData object unchanged and returns None."""
     # given
     adata = ad.AnnData(np.empty((0, 0)))
     md = pd.DataFrame({"x": []})
@@ -1634,7 +1705,8 @@ def test_add_metadata_empty_adata():
     result = apt.pp.add_metadata(adata, md, axis=0)
 
     # then
-    assert result is adata
+    assert result is None
+    assert adata.shape == (0, 0)
 
 
 @pytest.mark.parametrize(
@@ -1745,7 +1817,7 @@ def test_data_column_to_array_anndata_from_var_columns(example_data, example_fea
     """Test that data_column_to_array correctly retrieves a column from adata.var.columns."""
     # given — `gene_name` lives only in adata.var.columns (not in var_names or obs.columns)
     adata = _to_anndata(example_data)
-    adata = apt.pp.add_metadata(adata, example_feature_metadata, axis=1)
+    apt.pp.add_metadata(adata, example_feature_metadata, axis=1)
 
     # when
     arr = data_column_to_array(adata, "gene_name")
