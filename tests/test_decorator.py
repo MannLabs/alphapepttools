@@ -2,8 +2,9 @@ import re
 import warnings
 
 import pytest
+from scverse_misc import Deprecation
 
-from alphapepttools._decorator import deprecated_copy
+from alphapepttools._decorator import deprecated_copy, removed_arg, warn_future_default
 
 SINCE = "0.5.0"
 REMOVED_IN = "0.6.0"
@@ -104,3 +105,67 @@ class TestDeprecatedCopyDocstring:
 
         with pytest.raises(ValueError, match="does not document"):
             decorator(func)
+
+
+class TestWarnFutureDefault:
+    @pytest.fixture
+    def decorated_func(self):
+        def func(data: list, *, inplace: bool | None = None) -> bool | None:
+            return inplace
+
+        return warn_future_default("inplace", Deprecation("0.6.0", "It will change to `True` in version 0.7.0."))(func)
+
+    @pytest.fixture
+    def decorated_func_bool_default(self):
+        def func(data: list, *, inplace: bool = False) -> bool | None:
+            return inplace
+
+        return warn_future_default("inplace", Deprecation("0.6.0", "It will change to `True` in version 0.7.0."))(func)
+
+    @pytest.mark.parametrize("kwargs", [{}, {"inplace": None}], ids=["unset", "legacy-default"])
+    def test_legacy_default_warns(self, decorated_func, kwargs: dict) -> None:
+        """Leaving the argument at its current default warns and forwards it unchanged"""
+        with pytest.warns(FutureWarning, match=r"default value of the argument inplace will change.*0\.7\.0"):
+            result = decorated_func([1], **kwargs)
+
+        assert result is None
+
+    @pytest.mark.parametrize("kwargs", [{}, {"inplace": False}], ids=["unset", "legacy-default"])
+    def test_legacy_default_warns__bool_default(self, decorated_func_bool_default, kwargs: dict) -> None:
+        """Leaving the argument at its current default warns and forwards it unchanged"""
+        with pytest.warns(FutureWarning, match=r"default value of the argument inplace will change.*0\.7\.0"):
+            result = decorated_func_bool_default([1], **kwargs)
+
+        assert result is False
+
+    @pytest.mark.parametrize("inplace", [True, False])
+    def test_explicit_value_does_not_warn(self, decorated_func, *, inplace: bool) -> None:
+        """Explicitly setting the argument is forwarded unchanged and does not warn"""
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            result = decorated_func([1], inplace=inplace)
+
+        assert result is inplace
+
+
+class TestRemovedArg:
+    @pytest.fixture
+    def decorated_func(self):
+        return removed_arg("dim_space", removed_in=REMOVED_IN, msg="Pass `adata.T` instead.")(_func)
+
+    def test_removed_arg_raises(self, decorated_func) -> None:
+        """Passing the removed argument raises an error naming the function, the removal version and the message"""
+        expected = f"The `dim_space` argument of `_func` was removed in version {REMOVED_IN}. Pass `adata.T` instead."
+
+        with pytest.raises(TypeError, match=re.escape(expected)):
+            decorated_func([1], dim_space="obs")
+
+    @pytest.mark.parametrize("inplace", [True, False])
+    def test_other_arguments_are_forwarded(self, decorated_func, *, inplace: bool) -> None:
+        """Calls without the removed argument are forwarded unchanged"""
+        assert decorated_func([1], inplace=inplace) is inplace
+
+    def test_preserves_metadata(self, decorated_func) -> None:
+        """Wrapper exposes the metadata of the wrapped function"""
+        assert decorated_func.__name__ == _func.__name__
+        assert decorated_func.__wrapped__ is _func
