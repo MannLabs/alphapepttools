@@ -13,9 +13,11 @@ from alphapepttools.pl.plots import (
     _dict_keys_to_str,
     _extract_groupwise_plotting_data,
     _extract_plot_layer_specs,
+    _find_iterable_kwargs,
     drop_nan_coordinate_points,
     label_plot,
     make_scatter_config,
+    scatter,
 )
 from alphapepttools.pp.data import data_columns_to_df
 
@@ -306,6 +308,32 @@ def test_data_columns_to_df_failures(which_data, example_data, example_sample_me
             ["A", "B", "age"],
             [0, 1, 2],
         ),
+        # Group left empty after dropping NaNs does not occupy a position
+        (
+            "cell_type",
+            "A",
+            None,
+            [[2.0], [3.0]],
+            ["B", "C"],
+            [0, 1],
+        ),
+        # No grouping column: each row is its own group labelled by the index
+        (
+            None,
+            "B",
+            None,
+            [[4.0], [5.0], [6.0]],
+            ["cell1", "cell2", "cell3"],
+            [0, 1, 2],
+        ),
+        (
+            None,
+            "A",
+            None,
+            [[2.0], [3.0]],
+            ["cell2", "cell3"],
+            [0, 1],
+        ),
     ],
 )
 def test__extract_groupwise_plotting_data(
@@ -393,7 +421,7 @@ def test_extract_groupwise_plotting_data_warns_on_conflicting_args(example_data,
     and use `direct_columns`."""
     adata = anndata.AnnData(X=example_data, obs=example_sample_metadata)
 
-    with caplog.at_level(logging.INFO):
+    with caplog.at_level(logging.INFO, logger="scverse.alphapepttools"):
         _extract_groupwise_plotting_data(
             data=adata,
             grouping_column="batch",
@@ -402,6 +430,47 @@ def test_extract_groupwise_plotting_data_warns_on_conflicting_args(example_data,
         )
 
     assert "ignoring 'grouping_column' and 'value_column'" in caplog.text
+
+
+def test_extract_groupwise_plotting_data_requires_value_column(example_data):
+    with pytest.raises(ValueError, match="'value_column' must be provided"):
+        _extract_groupwise_plotting_data(data=example_data, grouping_column="A")
+
+
+@pytest.mark.parametrize("grouping_column", [0, ""])
+def test_extract_groupwise_plotting_data_groups_by_falsy_column_label(grouping_column):
+    """A grouping column with a falsy label is used for grouping and not replaced by the index."""
+    df = pd.DataFrame({grouping_column: ["a", "a", "b"], "value": [1.0, 2.0, 3.0]}, index=["r1", "r2", "r3"])
+
+    data_lists, labels, _, _ = _extract_groupwise_plotting_data(
+        data=df, grouping_column=grouping_column, value_column="value"
+    )
+
+    assert labels == ["a", "b"]
+    assert data_lists == [[1.0, 2.0], [3.0]]
+
+
+### Test scatter with index as axis ###
+
+
+@pytest.mark.parametrize(("x_column", "y_column", "axis"), [(None, "B", "x"), ("B", None, "y")])
+def test_scatter_uses_index_when_column_is_none(example_data, example_ax, x_column, y_column, axis):
+    fig, ax = example_ax
+
+    scatter(data=example_data, x_column=x_column, y_column=y_column, ax=ax, order="original")
+    fig.canvas.draw()
+
+    tick_labels = ax.get_xticklabels() if axis == "x" else ax.get_yticklabels()
+    assert [t.get_text() for t in tick_labels] == ["cell1", "cell2", "cell3"]
+    offsets = ax.collections[0].get_offsets()
+    assert offsets[:, 0 if axis == "x" else 1].tolist() == [0.0, 1.0, 2.0]
+    assert offsets[:, 1 if axis == "x" else 0].tolist() == [4.0, 5.0, 6.0]
+
+
+def test_scatter_requires_one_column(example_data, example_ax):
+    _, ax = example_ax
+    with pytest.raises(ValueError, match="At least one of 'x_column' or 'y_column'"):
+        scatter(data=example_data, ax=ax)
 
 
 ### Test _array_to_str ###
@@ -572,3 +641,106 @@ def test__extract_groupwise_plotting_data_subgrouped():
     assert color_keys == ["ctrl", "treat", "ctrl", "treat"]
     # With width=0.4 and 2 subgroups: offsets = [-0.2, +0.2] around each main-group integer.
     assert positions == pytest.approx([-0.2, 0.2, 0.8, 1.2])
+
+
+def test__extract_groupwise_plotting_data_subgrouped_skips_empty_main_group():
+    """A main group whose values are all NaN is dropped and does not leave a gap in positions."""
+    df = pd.DataFrame(
+        {
+            "precursor": ["P1", "P1", "P2", "P2", "P3", "P3"],
+            "condition": ["ctrl", "treat"] * 3,
+            "intensity": [1.0, 2.0, np.nan, np.nan, 3.0, 4.0],
+        }
+    )
+
+    _, labels, positions, _ = _extract_groupwise_plotting_data(
+        data=df,
+        grouping_column="precursor",
+        value_column="intensity",
+        subgroup_column="condition",
+        width=0.4,
+    )
+
+    assert labels == ["P1", "P1", "P3", "P3"]
+    assert positions == pytest.approx([-0.2, 0.2, 0.8, 1.2])
+
+
+# Test the _find_iterable_kwargs function
+@pytest.fixture
+def example_kwargs_with_iterables():
+    """Fixture providing kwargs with various types including iterables."""
+    return {
+        "s": np.array([10, 20, 30, 40, 50]),  # NumPy array
+        "alpha": 0.5,  # scalar
+        "edgecolors": ["red", "blue", "green", "yellow", "purple"],  # list
+        "linewidths": pd.Series([1, 2, 3, 4, 5]),  # pandas Series
+        "marker": "o",  # string
+        "label": "data",  # string
+        "cmap": None,  # None
+        "empty_list": [],  # empty list
+        "single_item_list": [42],  # single item list
+    }
+
+
+@pytest.mark.parametrize(
+    ("match_length", "expected_keys", "unexpected_keys"),
+    [
+        (
+            None,  # No length filter
+            ["s", "edgecolors", "linewidths", "empty_list", "single_item_list"],
+            ["alpha", "marker", "label", "cmap"],
+        ),
+        (
+            5,  # Filter to length 5
+            ["s", "edgecolors", "linewidths"],
+            ["empty_list", "single_item_list", "alpha", "marker"],
+        ),
+        (
+            1,  # Filter to length 1
+            ["single_item_list"],
+            ["s", "edgecolors", "linewidths", "empty_list"],
+        ),
+        (
+            0,  # Filter to length 0
+            ["empty_list"],
+            ["s", "edgecolors", "linewidths", "single_item_list"],
+        ),
+    ],
+)
+def test_find_iterable_kwargs_filtering(example_kwargs_with_iterables, match_length, expected_keys, unexpected_keys):
+    """Test _find_iterable_kwargs with different length filters."""
+    result = _find_iterable_kwargs(example_kwargs_with_iterables, match_length=match_length)
+
+    # Check expected keys are present
+    for key in expected_keys:
+        assert key in result, f"Expected {key} to be in result"
+        # Verify the values match the original
+        original = example_kwargs_with_iterables[key]
+        if isinstance(original, (np.ndarray, pd.Series)):
+            assert np.array_equal(result[key], original)
+        else:
+            assert result[key] == original
+
+    # Check unexpected keys are absent
+    for key in unexpected_keys:
+        assert key not in result, f"Did not expect {key} to be in result"
+
+
+@pytest.mark.parametrize(
+    ("input_kwargs", "expected_result"),
+    [
+        ({}, {}),  # Empty input
+        ({"a": 1, "b": "test", "c": None, "d": 3.14}, {}),  # No iterables
+        ({"text": "hello", "values": [1, 2, 3]}, {"values": [1, 2, 3]}),  # String excluded
+    ],
+)
+def test_find_iterable_kwargs_edge_cases(input_kwargs, expected_result):
+    """Test _find_iterable_kwargs with edge cases."""
+    result = _find_iterable_kwargs(input_kwargs)
+    assert result == expected_result
+
+
+def test_find_iterable_kwargs_invalid_type():
+    """Non-dict input raises TypeError."""
+    with pytest.raises(TypeError, match="dictionary of keyword arguments"):
+        _find_iterable_kwargs([1, 2, 3])
