@@ -24,7 +24,7 @@ from matplotlib.patches import Patch
 
 from alphapepttools._logging import get_logger
 from alphapepttools.pl import defaults
-from alphapepttools.pl.colors import BaseColors, BasePalettes, _get_colors_from_cmap, get_color_mapping
+from alphapepttools.pl.colors import BaseColormaps, BaseColors, BasePalettes, _get_colors_from_cmap, get_color_mapping
 from alphapepttools.pl.figure import create_figure, label_axes
 from alphapepttools.pp.data import (
     _tolist,
@@ -450,10 +450,12 @@ def add_legend_to_axes(
         elif isinstance(levels, list):
             unique_levels = np.unique(levels)
             if palette is None:
-                palette = BasePalettes.get("qualitative")
-                if len(unique_levels) > len(palette):
-                    palette = BasePalettes.get("sequential")
-            color_dict = get_color_mapping(unique_levels, palette)
+                qualitative_palette = BasePalettes.get("qualitative")
+                has_enough_colors = len(unique_levels) <= len(qualitative_palette)
+                level_palette = qualitative_palette if has_enough_colors else BaseColormaps.get("sequential")
+            else:
+                level_palette = palette
+            color_dict = get_color_mapping(unique_levels, level_palette)
             patches = make_legend_patches(color_dict)
             add_legend_to_axes_from_patches(ax, patches, **legend_kwargs)
         else:
