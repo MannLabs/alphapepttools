@@ -219,7 +219,7 @@ def test_get_data_should_download_from_correct_study(tmp_path) -> None:
     mock_downloader.download.assert_called_once()
 
 
-def test_get_data_should_use_study_subdir_of_env_var_dir_when_no_output_dir_given(tmp_path, monkeypatch) -> None:
+def test_get_data_defaults_to_env_var_dir(tmp_path, monkeypatch) -> None:
     """Test that get_data falls back to a study-specific directory below the one given by the environment variable."""
     # given
     monkeypatch.setenv(DATA_DIR_ENV_VAR, str(tmp_path))
@@ -234,7 +234,7 @@ def test_get_data_should_use_study_subdir_of_env_var_dir_when_no_output_dir_give
     assert mock_class.call_args.kwargs["output_dir"] == tmp_path / "bader2020_pg_alphadia"
 
 
-def test_get_data_should_use_study_subdir_of_cwd_when_no_output_dir_and_no_env_var(tmp_path, monkeypatch) -> None:
+def test_get_data_defaults_to_cwd(tmp_path, monkeypatch) -> None:
     """Test that get_data falls back to a study-specific directory below the current working directory."""
     # given
     monkeypatch.delenv(DATA_DIR_ENV_VAR, raising=False)
@@ -250,7 +250,7 @@ def test_get_data_should_use_study_subdir_of_cwd_when_no_output_dir_and_no_env_v
     assert mock_class.call_args.kwargs["output_dir"] == Path.cwd() / "bader2020_pg_alphadia"
 
 
-def test_get_data_should_prefer_output_dir_over_env_var(tmp_path, monkeypatch) -> None:
+def test_get_data_output_dir_overrides_env_var(tmp_path, monkeypatch) -> None:
     """Test that an explicit output_dir takes precedence over the environment variable."""
     # given
     monkeypatch.setenv(DATA_DIR_ENV_VAR, str(tmp_path / "from_env"))
