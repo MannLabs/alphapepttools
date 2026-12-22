@@ -13,4 +13,4 @@ EXCLUDE_PATTERN="study_03_biomarker_skin|study_04_scDVP|study_05_multimodal|supp
 
 ALL_NBS=$(find ../docs/notebooks -name "*.ipynb" | grep -vE "$EXCLUDE_PATTERN")
 
-python -m pytest --nbmake $(echo $ALL_NBS)
+python run_notebooks_with_stats.py $(echo $ALL_NBS)
