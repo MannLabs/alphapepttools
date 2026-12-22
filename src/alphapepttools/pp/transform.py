@@ -47,20 +47,15 @@ def detect_special_values(
     --------
     Detect special values in a data array:
 
-    .. code-block:: python
+    >>> data = np.array([[1.0, 0.0, -2.0], [np.nan, 5.0, np.inf], [3.0, -np.inf, 10.0]])
+    >>> apt.pp.detect_special_values(data, verbosity=0)
+    array([[False,  True,  True],
+           [ True, False,  True],
+           [False,  True, False]])
 
-        import numpy as np
-        from alphapepttools.pp.transform import detect_special_values
+    With `verbosity=1`, the number of special values per category is additionally logged:
 
-        # Create array with various special values
-        data = np.array([[1.0, 0.0, -2.0], [np.nan, 5.0, np.inf], [3.0, -np.inf, 10.0]])
-
-        # Get mask of special values
-        mask = detect_special_values(data, verbosity=0)
-
-        # With verbosity to see counts
-        mask = detect_special_values(data, verbosity=1)
-        # Logs warnings about found special values
+    >>> mask = apt.pp.detect_special_values(data, verbosity=1)
 
     """
     if not isinstance(data, np.ndarray):
@@ -128,32 +123,28 @@ def nanlog(
 
     Examples
     --------
-    Apply log transformation with different bases:
+    Apply a log2 transformation (default). Zero and negative values are replaced with NaN:
 
-    .. code-block:: python
+    >>> adata = ad.AnnData(X=np.array([[4.0, 0.0, 16.0], [8.0, -5.0, 32.0]]))
+    >>> apt.pp.nanlog(adata)
+    >>> adata.X
+    array([[ 2., nan,  4.],
+           [ 3., nan,  5.]])
 
-        import anndata as ad
-        import numpy as np
-        import pandas as pd
-        from alphapepttools.pp.transform import nanlog
+    Apply a log10 transformation on a layer:
 
-        # Create sample data with some invalid values
-        adata = ad.AnnData(
-            X=np.array([[100, 0, 10], [50, -5, 20], [200, 100, 30]]),
-            obs=pd.DataFrame({"sample": ["S1", "S2", "S3"]}),
-            var=pd.DataFrame(index=["protein1", "protein2", "protein3"]),
-        )
+    >>> adata.layers["raw"] = np.array([[100.0, 0.0, 10.0], [1000.0, -5.0, 1.0]])
+    >>> apt.pp.nanlog(adata, base=10, layer="raw")
+    >>> adata.layers["raw"]
+    array([[ 2., nan,  1.],
+           [ 3., nan,  0.]])
 
-        # Apply log2 transformation (default)
-        nanlog(adata)
-        # Zero and negative values are replaced with NaN
+    With `inplace=False`, leave `adata` unchanged and return a transformed object:
 
-        # Apply log10 transformation on a layer
-        adata.layers["raw"] = adata.X.copy()
-        nanlog(adata, base=10, layer="raw")
-
-        # With `inplace=False`, leave `adata` unchanged and return a transformed object
-        adata_log = nanlog(adata, base=2, inplace=False)
+    >>> adata = ad.AnnData(X=np.array([[4.0, 0.0, 16.0], [8.0, -5.0, 32.0]]))
+    >>> adata_log = apt.pp.nanlog(adata, inplace=False)
+    >>> adata.X[0].tolist(), adata_log.X[0].tolist()
+    ([4.0, 0.0, 16.0], [2.0, nan, 4.0])
 
     """
     if not isinstance(adata, ad.AnnData):

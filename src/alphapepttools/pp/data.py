@@ -35,26 +35,24 @@ def _to_anndata(
 
     Examples
     --------
-    .. code-block:: python
+    From a numpy array:
 
-        import numpy as np
-        import pandas as pd
-        from alphapepttools.pp.data import _to_anndata
+    >>> adata = _to_anndata(np.ones((5, 3)))
+    >>> adata.shape
+    (5, 3)
 
-        # From numpy array
-        data_array = np.random.randn(5, 3)
-        adata = _to_anndata(data_array)
-        print(adata.shape)  # (5, 3)
+    From a DataFrame with labeled indices:
 
-        # From DataFrame with labeled indices
-        df = pd.DataFrame(
-            np.random.randn(4, 3),
-            index=["sample1", "sample2", "sample3", "sample4"],
-            columns=["protein1", "protein2", "protein3"],
-        )
-        adata = _to_anndata(df)
-        print(adata.obs.index.tolist())  # ['sample1', 'sample2', 'sample3', 'sample4']
-        print(adata.var.index.tolist())  # ['protein1', 'protein2', 'protein3']
+    >>> df = pd.DataFrame(
+    ...     np.ones((4, 3)),
+    ...     index=["sample1", "sample2", "sample3", "sample4"],
+    ...     columns=["protein1", "protein2", "protein3"],
+    ... )
+    >>> adata = _to_anndata(df)
+    >>> adata.obs.index.tolist()
+    ['sample1', 'sample2', 'sample3', 'sample4']
+    >>> adata.var.index.tolist()
+    ['protein1', 'protein2', 'protein3']
 
     """
     # If data is a dataframe, convert row and col indices to obs and var
@@ -119,41 +117,40 @@ def add_metadata(  # noqa: C901, PLR0912
 
     Examples
     --------
-    .. code-block:: python
+    Create an example AnnData object and new metadata to add:
 
-        import numpy as np
-        import anndata as ad
-        import pandas as pd
-        from alphapepttools.pp.data import add_metadata
+    >>> adata = ad.AnnData(
+    ...     X=np.array([[1, 2], [5, 1], [6, 6], [9, 3]]),
+    ...     obs=pd.DataFrame({"batch": ["A", "A", "B", "B"]}, index=["sample1", "sample2", "sample3", "sample4"]),
+    ...     var=pd.DataFrame(index=["protein1", "protein2"]),
+    ... )
+    >>> new_metadata = pd.DataFrame(
+    ...     {"condition": ["control", "control", "treated", "treated"]},
+    ...     index=["sample1", "sample2", "sample3", "sample4"],
+    ... )
 
-        # Create example AnnData
-        adata = ad.AnnData(
-            X=np.array([[1, 2], [5, 1], [6, 6], [9, 3]]),
-            obs=pd.DataFrame({"batch": ["A", "A", "B", "B"]}, index=["sample1", "sample2", "sample3", "sample4"]),
-            var=pd.DataFrame(index=["protein1", "protein2"]),
-        )
+    Replace the existing metadata (`keep_existing_metadata=False`, default):
 
-        # New metadata to add
-        new_metadata = pd.DataFrame(
-            {"condition": ["control", "control", "treated", "treated"]},
-            index=["sample1", "sample2", "sample3", "sample4"],
-        )
+    >>> adata1 = adata.copy()
+    >>> apt.pp.add_metadata(adata1, new_metadata, axis=0)
+    >>> adata1.obs.columns.tolist()
+    ['condition']
 
-        # Method 1: Replace existing metadata (keep_existing_metadata=False, default)
-        adata1 = adata.copy()
-        add_metadata(adata1, new_metadata, axis=0)
-        print(adata1.obs.columns.tolist())  # ['condition'] - batch is replaced
+    The same without inplace change, `adata1` is untouched and only the copy is modified:
 
-        # Method 1 without inplace change
-        adata1 = adata.copy()
-        adata1_with_metadata = add_metadata(adata1, new_metadata, axis=0, inplace=False)
-        print(adata1.obs.columns.tolist())  # ['batch'] - adata1 is untouched
-        print(adata1_with_metadata.obs.columns.tolist())  # ['condition'] - only the copy is modified
+    >>> adata1 = adata.copy()
+    >>> adata1_with_metadata = apt.pp.add_metadata(adata1, new_metadata, axis=0, inplace=False)
+    >>> adata1.obs.columns.tolist()
+    ['batch']
+    >>> adata1_with_metadata.obs.columns.tolist()
+    ['condition']
 
-        # Method 2: Add to existing metadata (keep_existing_metadata=True)
-        adata2 = adata.copy()
-        add_metadata(adata2, new_metadata, axis=0, keep_existing_metadata=True)
-        print(adata2.obs.columns.tolist())  # ['batch', 'condition'] - both preserved
+    Add to the existing metadata (`keep_existing_metadata=True`):
+
+    >>> adata2 = adata.copy()
+    >>> apt.pp.add_metadata(adata2, new_metadata, axis=0, keep_existing_metadata=True)
+    >>> adata2.obs.columns.tolist()
+    ['batch', 'condition']
 
     """
     # Basic checks
@@ -421,28 +418,18 @@ def filter_by_metadata(
 
     Examples
     --------
-    .. code-block:: python
+    Keep samples with `column1` in `["A", "B", "C"]` or `column2` between 20 and 100:
 
-        import numpy as np
-        import pandas as pd
-        import anndata as ad
-        import alphapepttools as at
-
-        # Create test data
-        X = pd.DataFrame({f"gene_{i}": np.random.randn(6) for i in range(5)}, index=[f"cell_{i}" for i in range(6)])
-
-        sample_metadata = pd.DataFrame(
-            {"column1": ["A", "B", "C", "D", "E", "F"], "column2": [50, 200, 50, 200, 50, 200]},
-            index=[f"cell_{i}" for i in range(6)],
-        )
-
-        test_adata = ad.AnnData(X, obs=sample_metadata)
-
-        # Filter: keep cells with column1 in ["A", "B", "C"] OR column2 between 20-100
-        adata_filtered = at.pp.filter_by_metadata(
-            test_adata, {"column1": ["A", "B", "C"], "column2": (20, 100)}, axis=0, logic="or", action="keep"
-        )
-        print(adata_filtered.shape)  # (5, 5) - cells 0,1,2,4 match the criteria
+    >>> sample_metadata = pd.DataFrame(
+    ...     {"column1": ["A", "B", "C", "D", "E", "F"], "column2": [50, 200, 50, 200, 50, 200]},
+    ...     index=[f"cell_{i}" for i in range(6)],
+    ... )
+    >>> test_adata = ad.AnnData(X=np.ones((6, 5)), obs=sample_metadata)
+    >>> adata_filtered = apt.pp.filter_by_metadata(
+    ...     test_adata, {"column1": ["A", "B", "C"], "column2": (20, 100)}, axis=0, logic="or", action="keep"
+    ... )
+    >>> adata_filtered.obs_names.tolist()
+    ['cell_0', 'cell_1', 'cell_2', 'cell_4']
 
     """
     metadata_to_filter = cast("pd.DataFrame", adata.obs if axis == 0 else adata.var)
@@ -544,37 +531,21 @@ def data_column_to_array(
     --------
     Extract from DataFrame:
 
-    .. code-block:: python
+    >>> df = pd.DataFrame({"intensity": [100, 200, 150], "protein_id": ["P1", "P2", "P3"]})
+    >>> data_column_to_array(df, "intensity")
+    array([100, 200, 150])
 
-        import pandas as pd
-        import numpy as np
-        from alphapepttools.pp.data import data_column_to_array
+    Extract from AnnData, feature data from `.X` or metadata from `.obs`:
 
-        df = pd.DataFrame({"intensity": [100, 200, 150], "protein_id": ["P1", "P2", "P3"]})
-        arr = data_column_to_array(df, "intensity")
-        print(arr)  # [100 200 150]
-
-    Extract from AnnData:
-
-    .. code-block:: python
-
-        import anndata as ad
-        import pandas as pd
-        import numpy as np
-        from alphapepttools.pp.data import data_column_to_array
-
-        adata = ad.AnnData(
-            X=np.array([[1, 2], [3, 4], [5, 6]]),
-            obs=pd.DataFrame({"batch": ["A", "A", "B"]}),
-            var=pd.DataFrame(index=["protein1", "protein2"]),
-        )
-        # Get feature data from X
-        arr = data_column_to_array(adata, "protein1")
-        print(arr)  # [1 3 5]
-
-        # Get metadata from obs
-        arr = data_column_to_array(adata, "batch")
-        print(arr)  # ['A' 'A' 'B']
+    >>> adata = ad.AnnData(
+    ...     X=np.array([[1, 2], [3, 4], [5, 6]]),
+    ...     obs=pd.DataFrame({"batch": ["A", "A", "B"]}, index=["sample1", "sample2", "sample3"]),
+    ...     var=pd.DataFrame(index=["protein1", "protein2"]),
+    ... )
+    >>> data_column_to_array(adata, "protein1")
+    array([1, 3, 5])
+    >>> data_column_to_array(adata, "batch")
+    array(['A', 'A', 'B'], dtype=object)
 
     """
     if column is None:
@@ -755,25 +726,27 @@ def data_columns_to_df(
     --------
     Extract from DataFrame:
 
-    .. code-block:: python
+    >>> df = pd.DataFrame({"A": [1, 2], "B": [3, 4]})
+    >>> data_columns_to_df(df, columns=["A"])
+       A
+    0  1
+    1  2
 
-        df = pd.DataFrame({"A": [1, 2], "B": [3, 4]})
-        result = data_columns_to_df(df, columns=["A"])
+    Extract from AnnData (searches both X and obs), e.g. protein intensities from X and sample metadata from obs:
 
-    Extract from AnnData (searches both X and obs):
-
-    .. code-block:: python
-
-        # Get protein intensities from X and sample metadata from obs
-        df = data_columns_to_df(adata, columns=["Protein1", "sample_type"])
+    >>> df = data_columns_to_df(adata, columns=["protein1", "condition"])
+    >>> df
+             protein1 condition
+    sample1      10.0   control
+    sample2      11.0   control
+    sample3      12.0   control
+    sample4      20.0   treated
+    sample5      21.0   treated
+    sample6      22.0   treated
 
     Use in plotting:
 
-    .. code-block:: python
-
-        # Prepare data for violin plot
-        df = data_columns_to_df(adata, columns=["group", "intensity"])
-        ax.violinplot(df.groupby("group")["intensity"].apply(list))
+    >>> _ = ax.violinplot(df.groupby("condition")["protein1"].apply(list))
     """
     # Prevent double extraction of the same column
     if columns is not None:
@@ -872,37 +845,49 @@ def scale_and_center(
 
     Examples
     --------
-    Apply standard scaling to data:
+    Apply standard scaling to data (in-place):
 
-    .. code-block:: python
+    >>> adata = ad.AnnData(
+    ...     X=np.array([[1.0, 10.0], [2.0, 20.0], [3.0, 30.0], [4.0, 40.0]]),
+    ...     obs=pd.DataFrame(index=["S1", "S2", "S3", "S4"]),
+    ...     var=pd.DataFrame(index=["protein1", "protein2"]),
+    ... )
+    >>> adata.layers["processed"] = adata.X.copy()
+    >>> apt.pp.scale_and_center(adata, scaler="standard")
+    >>> adata.X.round(2)
+    array([[-1.34, -1.34],
+           [-0.45, -0.45],
+           [ 0.45,  0.45],
+           [ 1.34,  1.34]])
 
-        import anndata as ad
-        import pandas as pd
-        import numpy as np
-        import alphapepttools as apt
+    Robust scaling on a specific layer:
 
-        adata = ad.AnnData(
-            X=np.array([[1, 10], [2, 20], [3, 30], [4, 40]]),
-            obs=pd.DataFrame({"sample": ["S1", "S2", "S3", "S4"]}),
-            var=pd.DataFrame(index=["protein1", "protein2"]),
-        )
+    >>> apt.pp.scale_and_center(adata, scaler="robust", layer="processed")
+    >>> adata.layers["processed"].round(2)
+    array([[-1.  , -1.  ],
+           [-0.33, -0.33],
+           [ 0.33,  0.33],
+           [ 1.  ,  1.  ]])
 
-        # Standard scaling (in-place)
-        apt.pp.scale_and_center(adata, scaler="standard")
+    You can selectively center or scale the layer, e.g. only apply median centering:
 
-        # Robust scaling on a specific layer
-        adata.layers["processed"] = adata.X.copy()
-        apt.pp.scale_and_center(adata, scaler="robust", layer="processed")
+    >>> adata.layers["centered"] = np.array([[1.0, 10.0], [2.0, 20.0], [3.0, 30.0], [4.0, 40.0]])
+    >>> apt.pp.scale_and_center(adata, scaler="robust", center=True, scale=False, layer="centered")
+    >>> adata.layers["centered"]
+    array([[ -1.5, -15. ],
+           [ -0.5,  -5. ],
+           [  0.5,   5. ],
+           [  1.5,  15. ]])
 
-    You can selectively center or scale the layer:
+    Or only scale, without centering:
 
-    .. code-block:: python
-
-        # Only apply median centering
-        apt.pp.scale_and_center(adata, scaler="robust", center=True, scale=False)
-
-        # Only scale, do not center
-        apt.pp.scale_and_center(adata, scaler="standard", center=False, scale=True)
+    >>> adata.layers["scaled"] = np.array([[1.0, 10.0], [2.0, 20.0], [3.0, 30.0], [4.0, 40.0]])
+    >>> apt.pp.scale_and_center(adata, scaler="standard", center=False, scale=True, layer="scaled")
+    >>> adata.layers["scaled"].round(2)
+    array([[0.89, 0.89],
+           [1.79, 1.79],
+           [2.68, 2.68],
+           [3.58, 3.58]])
 
     See Also
     --------
@@ -1144,56 +1129,52 @@ def filter_data_completeness(
 
     Examples
     --------
-    Flag features with too many missing values:
+    Create data with missing values. Missing values per feature: prot1=0, prot2=2, prot3=1, prot4=0 (out of 4 samples):
 
-    .. code-block:: python
+    >>> X = np.array(
+    ...     [[1.0, np.nan, 3.0, 4.0], [2.0, np.nan, 6.0, 8.0], [3.0, 5.0, np.nan, 12.0], [4.0, 6.0, 9.0, 16.0]]
+    ... )
+    >>> adata = ad.AnnData(
+    ...     X=X,
+    ...     obs=pd.DataFrame({"group": ["A", "A", "B", "B"]}, index=["S1", "S2", "S3", "S4"]),
+    ...     var=pd.DataFrame(index=["prot1", "prot2", "prot3", "prot4"]),
+    ... )
 
-        import anndata as ad
-        import pandas as pd
-        import numpy as np
-        import alphapepttools as apt
+    Mark which features have <=30% missing values in `adata.var`, without dropping any:
 
-        # Create data with missing values
-        X = np.array(
-            [[1.0, np.nan, 3.0, 4.0], [2.0, np.nan, 6.0, 8.0], [3.0, 5.0, np.nan, 12.0], [4.0, 6.0, 9.0, 16.0]]
-        )
-        adata = ad.AnnData(
-            X=X,
-            obs=pd.DataFrame({"group": ["A", "A", "B", "B"]}),
-            var=pd.DataFrame(index=["prot1", "prot2", "prot3", "prot4"]),
-        )
+    >>> adata = apt.pp.filter_data_completeness(adata, max_missing_fraction=0.3, action="flag")
+    >>> adata.var["passed_threshold_missing_values"].tolist()
+    [True, False, True, True]
 
-        # Missing values per feature: prot1=0, prot2=2, prot3=1, prot4=0 (out of 4 samples)
+    Drop features with more than 1 missing value, which removes prot2:
 
-        # Mark which features have <=30% missing values in `adata.var`, without dropping any:
-        # prot2 (50% missing) is marked False, the rest True
-        adata = apt.pp.filter_data_completeness(adata, max_missing_fraction=0.3, action="flag")
+    >>> apt.pp.filter_data_completeness(adata, max_missing_count=1, action="drop").var_names.tolist()
+    ['prot1', 'prot3', 'prot4']
 
-        # Drop features with more than 1 missing value: removes prot2
-        adata = apt.pp.filter_data_completeness(adata, max_missing_count=1, action="drop")
+    Consider missingness in group B only. This removes prot3, which is missing in 1 of the 2
+    group-B samples (50%) even though it is only 25% missing overall:
 
-        # Consider missingness in group B only: removes prot3, which is missing in 1 of the 2
-        # group-B samples (50%) even though it is only 25% missing overall
-        adata = apt.pp.filter_data_completeness(
-            adata, max_missing_fraction=0.3, group_column="group", groups=["B"], action="drop"
-        )
+    >>> apt.pp.filter_data_completeness(
+    ...     adata, max_missing_fraction=0.3, group_column="group", groups=["B"], action="drop"
+    ... ).var_names.tolist()
+    ['prot1', 'prot2', 'prot4']
 
-    Groupwise filtering — `keep_strategy` controls how per-group results are combined:
+    Groupwise filtering — `keep_strategy` controls how per-group results are combined.
+    Logical AND (default): keep features with <=50% missingness in *every* group. prot2 is removed, as it is
+    completely missing in group A:
 
-    .. code-block:: python
+    >>> apt.pp.filter_data_completeness(
+    ...     adata, max_missing_fraction=0.5, group_column="group", keep_strategy="all", action="drop"
+    ... ).var_names.tolist()
+    ['prot1', 'prot3', 'prot4']
 
-        # No grouping: keep features with ≤50% missingness across the whole study
-        apt.pp.filter_data_completeness(adata, max_missing_fraction=0.5)
+    Logical OR: keep features with <=50% missingness in *at least one* group.
+    Retains group-specific features like prot2, which are often the most interesting candidates in clinical studies:
 
-        # Logical AND (default): keep features with ≤50% missingness in *every* condition.
-        # A feature with 5/5 missing in condition A and 0/995 missing in condition B is removed
-        # despite being 99.5% complete overall.
-        apt.pp.filter_data_completeness(adata, max_missing_fraction=0.5, group_column="condition", keep_strategy="all")
-
-        # Logical OR: keep features with ≤50% missingness in *at least one* condition.
-        # Retains condition-specific features, which are often the most interesting
-        # candidates in clinical studies.
-        apt.pp.filter_data_completeness(adata, max_missing_fraction=0.5, group_column="condition", keep_strategy="any")
+    >>> apt.pp.filter_data_completeness(
+    ...     adata, max_missing_fraction=0.5, group_column="group", keep_strategy="any", action="drop"
+    ... ).var_names.tolist()
+    ['prot1', 'prot2', 'prot3', 'prot4']
     """
     # Checked first so that a stale `max_missing=...` call gets the migration hint rather than
     # the unrelated "exactly one threshold" error below.
