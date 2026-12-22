@@ -28,23 +28,15 @@ def coerce_nans_to_batch(
 
     Examples
     --------
-    .. code-block:: python
+    Missing values in the batch column are assigned to their own batch `"NA"`:
 
-        import anndata as ad
-        import pandas as pd
-        import numpy as np
-        from alphapepttools.pp.batch_correction import coerce_nans_to_batch
-
-        # Create a sample AnnData object with NaN values in the batch column
-        data = np.random.rand(5, 3)
-        obs = pd.DataFrame({"batch": ["A", "B", np.nan, "A", np.nan]})
-        var = pd.DataFrame(index=["gene1", "gene2", "gene3"])
-        adata = ad.AnnData(X=data, obs=obs, var=var)
-
-        # Apply the function to coerce NaNs to 'NA'
-        adata_corrected = coerce_nans_to_batch(adata, batch="batch")
-        print(adata_corrected.obs["batch"].unique())
-        # ['A' 'B' 'NA']
+    >>> adata = ad.AnnData(
+    ...     X=np.ones((5, 3)),
+    ...     obs=pd.DataFrame({"batch": ["A", "B", np.nan, "A", np.nan]}, index=[f"sample{i}" for i in range(5)]),
+    ... )
+    >>> adata_corrected = coerce_nans_to_batch(adata, batch="batch")
+    >>> adata_corrected.obs["batch"].unique().tolist()
+    ['A', 'B', 'NA']
 
     """
     adata = adata.copy()
@@ -78,22 +70,15 @@ def drop_singleton_batches(
 
     Examples
     --------
-    .. code-block:: python
+    Only the samples from batch `"B"` remain, all other batches contain a single sample:
 
-        import anndata as ad
-        import pandas as pd
-        import numpy as np
-        from alphapepttools.pp.batch_correction import drop_singleton_batches
-
-        # Create a sample AnnData object with singleton batches
-        data = np.random.rand(5, 3)
-        obs = pd.DataFrame({"batch": ["A", "B", "B", "C", "D"]})
-        var = pd.DataFrame(index=["gene1", "gene2", "gene3"])
-        adata = ad.AnnData(X=data, obs=obs, var=var)
-
-        # Apply the function to drop singleton batches
-        adata_filtered = drop_singleton_batches(adata, batch="batch")
-        print(adata_filtered.shape)  # (2, 3) - only samples from batch "B" remain
+    >>> adata = ad.AnnData(
+    ...     X=np.ones((5, 3)),
+    ...     obs=pd.DataFrame({"batch": ["A", "B", "B", "C", "D"]}, index=[f"sample{i}" for i in range(5)]),
+    ... )
+    >>> adata_filtered = apt.pp.drop_singleton_batches(adata, batch="batch")
+    >>> adata_filtered.shape
+    (2, 3)
 
     """
     adata = adata.copy()
@@ -158,28 +143,24 @@ def scanpy_pycombat(
 
     Examples
     --------
-    .. code-block:: python
+    Create example data in which the two batches are offset from each other:
 
-        import anndata as ad
-        import pandas as pd
-        import numpy as np
-        import alphapepttools as at
+    >>> rng = np.random.default_rng(0)
+    >>> adata = ad.AnnData(
+    ...     X=np.vstack([rng.normal(loc=1, size=(3, 4)), rng.normal(loc=-1, size=(3, 4))]),
+    ...     obs=pd.DataFrame({"batch": ["B1", "B1", "B1", "B2", "B2", "B2"]}, index=[f"sample{i}" for i in range(6)]),
+    ...     var=pd.DataFrame(index=["protein1", "protein2", "protein3", "protein4"]),
+    ... )
+    >>> batch_difference = adata.X[:3].mean() - adata.X[3:].mean()
+    >>> round(float(batch_difference), 2)
+    2.27
 
-        # Create example data with batch effects
-        np.random.seed(0)
-        batch1_data = np.random.randn(3, 4) + 1  # Batch 1 with offset
-        batch2_data = np.random.randn(3, 4) - 1  # Batch 2 with offset
-        X = np.vstack([batch1_data, batch2_data])
+    Apply the batch correction to `adata.X`, which removes the offset:
 
-        adata = ad.AnnData(
-            X=X,
-            obs=pd.DataFrame({"batch": ["B1", "B1", "B1", "B2", "B2", "B2"]}),
-            var=pd.DataFrame(index=["protein1", "protein2", "protein3", "protein4"]),
-        )
-
-        # Apply batch correction
-        at.pp.scanpy_pycombat(adata, batch="batch")
-        print("Batch correction applied to adata.X")
+    >>> apt.pp.scanpy_pycombat(adata, batch="batch")
+    >>> batch_difference = adata.X[:3].mean() - adata.X[3:].mean()
+    >>> abs(round(float(batch_difference), 2))
+    0.0
 
     References
     ----------

@@ -131,28 +131,21 @@ def impute_gaussian(
     Features that are fully missing will not be imputed. Appropriate filtering of features with
     :func:`alphapepttools.pp.filter_data_completeness` is critical.
 
-    Example
-    -------
-    Impute the values in the `.X` matrix
+    Examples
+    --------
+    Impute the values in the `.X` matrix:
 
-    .. code-block:: python
+    >>> int(np.isnan(adata.X).sum())
+    3
+    >>> apt.pp.impute_gaussian(adata)
+    >>> int(np.isnan(adata.X).sum())
+    0
 
-        adata = at.pp.impute_gaussian(adata)
-        assert np.sum(np.isnan(adata.X)) == 0
+    Impute data in a specific layer, group-wise based on a categorical column:
 
-    Impute data in a specific layer
-
-    .. code-block:: python
-
-        adata = at.pp.impute_gaussian(adata, layer="layer2")
-        assert np.sum(np.isnan(adata.layers["layer2"])) == 0
-
-    Impute groupwise based on a categorical column:
-
-    .. code-block:: python
-
-        adata = at.pp.impute_gaussian(adata, group_column="cell_type")
-        # Imputes group-wise gaussian distributions
+    >>> apt.pp.impute_gaussian(adata, layer="raw", group_column="condition")
+    >>> int(np.isnan(adata.layers["raw"]).sum())
+    0
     """
     adata = adata if inplace else adata.copy()
 
@@ -248,28 +241,21 @@ def impute_median(
     Features that are fully missing will not be imputed. Appropriate filtering of features with
     :func:`alphapepttools.pp.filter_data_completeness` is critical.
 
-    Example
-    -------
-    Impute the values in the `.X` matrix
+    Examples
+    --------
+    Impute the values in the `.X` matrix:
 
-    .. code-block:: python
+    >>> int(np.isnan(adata.X).sum())
+    3
+    >>> apt.pp.impute_median(adata)
+    >>> int(np.isnan(adata.X).sum())
+    0
 
-        adata = at.pp.impute_median(adata)
-        assert np.sum(np.isnan(adata.X)) == 0
+    Impute data in a specific layer, group-wise based on a categorical column:
 
-    Impute data in a specific layer
-
-    .. code-block:: python
-
-        adata = at.pp.impute_median(adata, layer="layer2")
-        assert np.sum(np.isnan(adata.layers["layer2"])) == 0
-
-    Impute groupwise based on a categorical column:
-
-    .. code-block:: python
-
-        adata = at.pp.impute_median(adata, group_column="cell_type")
-        # Imputes group-wise medians
+    >>> apt.pp.impute_median(adata, layer="raw", group_column="condition")
+    >>> int(np.isnan(adata.layers["raw"]).sum())
+    0
     """
     adata = adata if inplace else adata.copy()
 
@@ -412,28 +398,21 @@ def impute_knn(
     not appropriate for values that are missing not at random, e.g. due to insufficient instrument sensitivity.
     In this case, kNN imputation will systematically overestimate the intensities of the features.
 
-    Example
-    -------
-    Impute the values in the `.X` matrix
+    Examples
+    --------
+    Impute the values in the `.X` matrix:
 
-    .. code-block:: python
+    >>> int(np.isnan(adata.X).sum())
+    3
+    >>> apt.pp.impute_knn(adata)
+    >>> int(np.isnan(adata.X).sum())
+    0
 
-        adata = at.pp.impute_knn(adata)
-        assert np.sum(np.isnan(adata.X)) == 0
+    Impute data in a specific layer, group-wise based on a categorical column:
 
-    Impute data in a specific layer
-
-    .. code-block:: python
-
-        adata = at.pp.impute_knn(adata, layer="layer2")
-        assert np.sum(np.isnan(adata.layers["layer2"])) == 0
-
-    Impute group-wise based on a categorical column:
-
-    .. code-block:: python
-
-        adata = at.pp.impute_knn(adata, group_column="cell_type")
-        # Group-wise imputation
+    >>> apt.pp.impute_knn(adata, layer="raw", group_column="condition")
+    >>> int(np.isnan(adata.layers["raw"]).sum())
+    0
     """
     adata = adata if inplace else adata.copy()
 
@@ -540,19 +519,20 @@ def impute_bpca(
     Warning
         If a feature contains only NaNs
 
-    Example
-    -------
+    Examples
+    --------
+    Log-transform the data and impute `.X` inplace:
 
-    .. code-block:: python
+    >>> apt.pp.nanlog(adata)
+    >>> apt.pp.impute_bpca(adata, n_components=2)
+    >>> int(np.isnan(adata.X).sum())
+    0
 
-        # Log transform data
-        at.pp.nanlog(adata)
+    With `inplace=False`, a new anndata object with the imputed layer is returned:
 
-        # Imputes .X inplace
-        at.pp.impute_bpca(adata, n_components=50, layer=None)
-
-        # Returns a new anndata object with imputed .X layer
-        adata_new = at.pp.impute_bpca(adata, n_components=50, layer=None, inplace=False)
+    >>> adata_new = apt.pp.impute_bpca(adata, n_components=2, layer="raw", inplace=False)
+    >>> int(np.isnan(adata.layers["raw"]).sum()), int(np.isnan(adata_new.layers["raw"]).sum())
+    (3, 0)
 
     References
     ----------

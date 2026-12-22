@@ -12,6 +12,29 @@ import pytest
 import alphapepttools as apt
 
 
+def _example_adata() -> ad.AnnData:
+    """Create the small dataset with missing values that docstring examples use as `adata`."""
+    x = np.array(
+        [
+            [10.0, 20.0, 30.0, 40.0],
+            [11.0, np.nan, 31.0, 41.0],
+            [12.0, 22.0, np.nan, 42.0],
+            [20.0, 30.0, 40.0, 50.0],
+            [21.0, 31.0, 41.0, np.nan],
+            [22.0, 32.0, 42.0, 52.0],
+        ]
+    )
+    return ad.AnnData(
+        X=x,
+        obs=pd.DataFrame(
+            {"condition": ["control"] * 3 + ["treated"] * 3, "batch": ["A", "B"] * 3},
+            index=[f"sample{i}" for i in range(1, 7)],
+        ),
+        var=pd.DataFrame(index=[f"protein{i}" for i in range(1, 5)]),
+        layers={"raw": x.copy()},
+    )
+
+
 @pytest.fixture(autouse=True)
 def _docstring_example_setup(
     request: pytest.FixtureRequest, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
@@ -22,7 +45,10 @@ def _docstring_example_setup(
         return
 
     doctest_namespace = request.getfixturevalue("doctest_namespace")
-    doctest_namespace.update({"np": np, "pd": pd, "ad": ad, "plt": plt, "apt": apt})
+    _, ax = plt.subplots()
+    doctest_namespace.update(
+        {"np": np, "pd": pd, "ad": ad, "plt": plt, "apt": apt, "adata": _example_adata(), "ax": ax}
+    )
     # Examples may write files, keep them out of the repository
     monkeypatch.chdir(tmp_path)
     yield
