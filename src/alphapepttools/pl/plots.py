@@ -542,10 +542,12 @@ def _get_plot_lims(
     Examples
     --------
     >>> values = np.array([1, 2, 3, -2, -1])
-    >>> _get_plot_lims(values, 1.1, sym="max")
+    >>> left, right = _get_plot_lims(values, 1.1, sym="max")
+    >>> float(left), float(right)
     (-3.3, 3.3)
-    >>> _get_plot_lims(values, 1.1, set_left=0)
-    (0, 3.3)
+    >>> left, right = _get_plot_lims(values, 1.1, set_left=0)
+    >>> float(left), float(right)
+    (0.0, 3.3)
     """
     # Convert to Series for graceful handling of NaNs
     series = pd.Series(values)
