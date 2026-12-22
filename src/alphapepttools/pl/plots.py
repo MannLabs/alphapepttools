@@ -1019,102 +1019,92 @@ def layered_plot(
         If return_glob_layer_indices is False, returns None. Otherwise, returns a list of tuples
         containing (layer_indices, layer_color, color_key, scatter_kwargs) for each layer.
 
-    Example
-    -------
-    .. code-block:: python
+    Examples
+    --------
+    Create example differential expression data:
 
-        import numpy as np
-        import pandas as pd
-        import anndata as ad
-        from alphapepttools import pl
-        import alphapepttools as apt
-        from alphapepttools.pl import BaseColors, create_figure, label_axes
+    >>> rng = np.random.default_rng(seed=42)
+    >>> testx = rng.normal(0, 1, 300)
+    >>> testy = -np.cos(testx) + rng.normal(0, 0.2, 300)
+    >>> testp = 10 ** -(testy - min(testy))
+    >>> vp_data = pd.DataFrame(
+    ...     {
+    ...         "id": [f"P{10000 + i}" for i in range(300)],
+    ...         "gene": [f"gene_{i}" for i in range(300)],
+    ...         "log2fc": testx,
+    ...         "pval": testp,
+    ...         "neg_log10pval": -np.log10(testp),
+    ...     }
+    ... )
+    >>> vp_data.index = vp_data["id"].astype(str)
+    >>> example_adata_diff = ad.AnnData(
+    ...     X=vp_data[["log2fc", "pval", "neg_log10pval"]].values,
+    ...     obs=vp_data[["id", "gene"]],
+    ...     var=vp_data[["log2fc", "pval", "neg_log10pval"]].columns.to_frame(),
+    ... )
 
-        rng = np.random.default_rng(seed=42)
+    Add some example categorical and point-of-interest annotations:
 
-        # example data
-        testx = rng.normal(0, 1, 300)
-        testy = -np.cos(testx) + rng.normal(0, 0.2, 300)
-        testp = 10 ** -(testy - min(testy))
-        vp_data = pd.DataFrame(
-            {
-                "id": [f"P{10000 + i}" for i in range(300)],
-                "gene": [f"gene_{i}" for i in range(300)],
-                "log2fc": testx,
-                "pval": testp,
-                "neg_log10pval": -np.log10(testp),
-            }
-        )
-        vp_data.index = vp_data["id"].astype(str)
+    >>> example_adata_diff.obs["diff_exp_status"] = example_adata_diff.to_df()["log2fc"].apply(
+    ...     lambda x: "upregulated" if x > 1 else ("downregulated" if x < -1 else "unchanged")
+    ... )
+    >>> example_adata_diff.obs["pathway"] = rng.choice(
+    ...     ["pathway_A", "pathway_B", "pathway_C", "pathway_D", "pathway_E"], size=example_adata_diff.n_obs
+    ... )
+    >>> example_adata_diff.obs["poi_status"] = rng.choice(
+    ...     ["poi", "background"], size=example_adata_diff.n_obs, p=[0.01, 0.99]
+    ... )
 
-        example_adata_diff = ad.AnnData(
-            X=vp_data[["log2fc", "pval", "neg_log10pval"]].values,
-            obs=vp_data[["id", "gene"]],
-            var=vp_data[["log2fc", "pval", "neg_log10pval"]].columns.to_frame(),
-        )
+    Specify a custom color dictionary for the categories we want to color:
 
-        # Add some example categorical and point-of-interest annotations
-        example_adata_diff.obs["diff_exp_status"] = example_adata_diff.to_df()["log2fc"].apply(
-            lambda x: "upregulated" if x > 1 else ("downregulated" if x < -1 else "unchanged")
-        )
+    >>> color_dict = {
+    ...     "upregulated": apt.pl.BaseColors.get("red"),
+    ...     "downregulated": apt.pl.BaseColors.get("blue"),
+    ...     "unchanged": apt.pl.BaseColors.get("grey"),
+    ...     "poi": apt.pl.BaseColors.get("black"),
+    ...     "pathway_A": apt.pl.BaseColors.get("purple", lighten=0.5),
+    ... }
 
-        example_adata_diff.obs["pathway"] = rng.choice(
-            ["pathway_A", "pathway_B", "pathway_C", "pathway_D", "pathway_E"], size=example_adata_diff.n_obs
-        )
-        example_adata_diff.obs["poi_status"] = rng.choice(
-            ["poi", "background"], size=example_adata_diff.n_obs, p=[0.01, 0.99]
-        )
+    In order to avoid repeating instructions for each layer, we can summarize the parameters for the whole plot
+    in a configuration. All layers use the same data and numeric columns:
 
-        # Specify a custom color dictionary for the categories we want to color
-        color_dict = {
-            "upregulated": BaseColors.get("red"),
-            "downregulated": BaseColors.get("blue"),
-            "unchanged": BaseColors.get("grey"),
-            "poi": BaseColors.get("black"),
-            "pathway_A": BaseColors.get("purple", lighten=0.5),
-        }
+    >>> layered_plot_config = apt.pl.make_scatter_config(
+    ...     data=example_adata_diff,
+    ...     x_column="log2fc",
+    ...     y_column="neg_log10pval",
+    ...     scatter_kwargs={"alpha": 0.7, "s": 30},  # make the points slightly transparent and set a good size
+    ... )
 
-        # In order to avoid repeating instructions for each layer, we can summarize the parameters for the whole plot in a configuration
-        layered_plot_config = pl.make_scatter_config(
-            data=example_adata_diff,  # all layers use the same data and numeric columns
-            x_column="log2fc",
-            y_column="neg_log10pval",
-            scatter_kwargs={"alpha": 0.7, "s": 30},  # make the points slightly transparent and set a good size
-        )
+    Define layers: each layer is a tuple of (column to filter on, value to select, color key, optional plotting kwargs):
 
-        # Define layers: each layer is a tuple of (column to filter on, value to select, color key, optional plotting kwargs)
-        plot_layers = [
-            (
-                "poi_status",
-                "poi",
-                "poi",
-                {"scatter_kwargs": {"marker": "^", "s": 200}},
-            ),  # this layer gets custom scatterplot settings kwargs
-            ("pathway", "pathway_A", "pathway_A"),
-            ("diff_exp_status", "upregulated", "upregulated"),
-            ("diff_exp_status", "downregulated", "downregulated"),
-            ("diff_exp_status", "unchanged", "unchanged"),
-        ]
+    >>> plot_layers = [
+    ...     ("poi_status", "poi", "poi", {"scatter_kwargs": {"marker": "^", "s": 200}}),  # custom scatterplot settings
+    ...     ("pathway", "pathway_A", "pathway_A"),
+    ...     ("diff_exp_status", "upregulated", "upregulated"),
+    ...     ("diff_exp_status", "downregulated", "downregulated"),
+    ...     ("diff_exp_status", "unchanged", "unchanged"),
+    ... ]
 
-        # Visualize the plot with layers
-        fig, axm = create_figure(1, 1, figsize=(6, 6))
-        ax = axm.next()
-        apt.pl.layered_plot(
-            ax=ax,
-            base_config=layered_plot_config,
-            layers=plot_layers,
-            color_dict=color_dict,
-            ylims=(0, 3),
-            xlims=(-3, 4.5),  # leave some space for labels on the right side
-        )
+    Visualize the plot with layers and label the axes:
 
-        # Label axes
-        label_axes(
-            ax,
-            xlabel="log2 Fold Change",
-            ylabel="-log10 p-value",
-            title="Layered Volcano Plot of Differential Expression with Custom Colors and Highlighting",
-        )
+    >>> fig, axm = apt.pl.create_figure(1, 1, figsize=(6, 6))
+    >>> ax = axm.next()
+    >>> apt.pl.layered_plot(
+    ...     ax=ax,
+    ...     base_config=layered_plot_config,
+    ...     layers=plot_layers,
+    ...     color_dict=color_dict,
+    ...     ylims=(0, 3),
+    ...     xlims=(-3, 4.5),  # leave some space for labels on the right side
+    ... )
+    >>> apt.pl.label_axes(
+    ...     ax,
+    ...     xlabel="log2 Fold Change",
+    ...     ylabel="-log10 p-value",
+    ...     title="Layered Volcano Plot of Differential Expression with Custom Colors and Highlighting",
+    ... )
+    >>> tuple(float(limit) for limit in ax.get_xlim())
+    (-3.0, 4.5)
 
     """
     color_dict = color_dict or {default_color_key: default_color}
@@ -1267,74 +1257,55 @@ def histogram(
     --------
     Simple histogram:
 
-    .. code-block:: python
-
-        import pandas as pd
-        from alphapepttools.pl.figure import create_figure
-        import alphapepttools as apt
-
-        df = pd.DataFrame({"intensity": [1.5, 2.3, 2.8, 1.9, 3.1, 2.5]})
-
-        fig, axm = create_figure(1, 1, figsize=(6, 4))
-        ax = axm.next()
-        apt.pl.histogram(data=df, value_column="intensity", bins=30, color="skyblue", ax=ax)
+    >>> df = pd.DataFrame({"intensity": [1.5, 2.3, 2.8, 1.9, 3.1, 2.5]})
+    >>> fig, axm = apt.pl.create_figure(1, 1, figsize=(6, 4))
+    >>> ax = axm.next()
+    >>> apt.pl.histogram(data=df, value_column="intensity", bins=30, color="skyblue", ax=ax)
 
     Grouped histogram with transparency:
 
-    .. code-block:: python
-
-        import pandas as pd
-        from alphapepttools.pl.figure import create_figure
-        import alphapepttools as apt
-
-        df = pd.DataFrame(
-            {
-                "values": [1.5, 2.3, 2.8, 1.9, 3.1, 2.5, 4.2, 3.8],
-                "condition": ["A", "A", "B", "B", "A", "B", "A", "B"],
-            }
-        )
-
-        fig, axm = create_figure(1, 1, figsize=(6, 4))
-        ax = axm.next()
-        apt.pl.histogram(
-            data=df,
-            value_column="values",
-            color_map_column="condition",
-            bins=20,
-            legend="auto",
-            hist_kwargs={"alpha": 0.7, "histtype": "stepfilled"},
-            legend_kwargs={"title": "Condition"},
-            ax=ax,
-        )
+    >>> df = pd.DataFrame(
+    ...     {
+    ...         "values": [1.5, 2.3, 2.8, 1.9, 3.1, 2.5, 4.2, 3.8],
+    ...         "condition": ["A", "A", "B", "B", "A", "B", "A", "B"],
+    ...     }
+    ... )
+    >>> fig, axm = apt.pl.create_figure(1, 1, figsize=(6, 4))
+    >>> ax = axm.next()
+    >>> apt.pl.histogram(
+    ...     data=df,
+    ...     value_column="values",
+    ...     color_map_column="condition",
+    ...     bins=20,
+    ...     legend="auto",
+    ...     hist_kwargs={"alpha": 0.7, "histtype": "stepfilled"},
+    ...     legend_kwargs={"title": "Condition"},
+    ...     ax=ax,
+    ... )
+    >>> [text.get_text() for text in ax.get_legend().get_texts()]
+    ['A', 'B']
 
     Custom color mapping:
 
-    .. code-block:: python
-
-        import pandas as pd
-        from alphapepttools.pl.figure import create_figure
-        import alphapepttools as apt
-
-        example_df = pd.DataFrame(
-            {
-                "values": [1, 2, 3, 4, 5, 6, 7, 8, 9],
-                "levels": ["A", "B", "C", "A", "B", "C", "A", "B", "C"],
-            }
-        )
-
-        fig, axm = create_figure(1, 1, figsize=(6, 4))
-        ax = axm.next()
-        apt.pl.histogram(
-            data=example_df,
-            value_column="values",
-            color_map_column="levels",
-            color_dict={"A": "red", "B": "blue", "C": "green"},
-            bins=20,
-            ax=ax,
-            legend="auto",
-            hist_kwargs={"alpha": 0.7, "histtype": "stepfilled", "edgecolor": "k"},
-            legend_kwargs={"title": "Levels", "loc": "upper left"},
-        )
+    >>> example_df = pd.DataFrame(
+    ...     {
+    ...         "values": [1, 2, 3, 4, 5, 6, 7, 8, 9],
+    ...         "levels": ["A", "B", "C", "A", "B", "C", "A", "B", "C"],
+    ...     }
+    ... )
+    >>> fig, axm = apt.pl.create_figure(1, 1, figsize=(6, 4))
+    >>> ax = axm.next()
+    >>> apt.pl.histogram(
+    ...     data=example_df,
+    ...     value_column="values",
+    ...     color_map_column="levels",
+    ...     color_dict={"A": "red", "B": "blue", "C": "green"},
+    ...     bins=20,
+    ...     ax=ax,
+    ...     legend="auto",
+    ...     hist_kwargs={"alpha": 0.7, "histtype": "stepfilled", "edgecolor": "k"},
+    ...     legend_kwargs={"title": "Levels", "loc": "upper left"},
+    ... )
 
     Notes
     -----
@@ -1514,127 +1485,69 @@ def scatter(
     --------
     Simple scatter with single color:
 
-    .. code-block:: python
-
-        import pandas as pd
-        from alphapepttools.pl.figure import create_figure
-        import alphapepttools as apt
-
-        df = pd.DataFrame({"x": [1, 2, 3, 4, 5], "y": [2, 4, 1, 3, 5]})
-
-        fig, axm = create_figure(1, 1, figsize=(6, 4))
-        ax = axm.next()
-        apt.pl.scatter(data=df, x_column="x", y_column="y", color="red", ax=ax)
+    >>> df = pd.DataFrame({"x": [1, 2, 3, 4, 5], "y": [2, 4, 1, 3, 5]})
+    >>> fig, axm = apt.pl.create_figure(1, 1, figsize=(6, 4))
+    >>> ax = axm.next()
+    >>> apt.pl.scatter(data=df, x_column="x", y_column="y", color="red", ax=ax)
 
     Categorical coloring with automatic palette:
 
-    .. code-block:: python
-
-        import pandas as pd
-        from alphapepttools.pl.figure import create_figure
-        import alphapepttools as apt
-
-        df = pd.DataFrame(
-            {
-                "x": [1, 2, 3, 4, 5],
-                "y": [2, 4, 1, 3, 5],
-                "category": ["A", "B", "A", "C", "B"],
-            }
-        )
-
-        fig, axm = create_figure(1, 1, figsize=(6, 4))
-        ax = axm.next()
-        apt.pl.scatter(
-            data=df,
-            x_column="x",
-            y_column="y",
-            color_map_column="category",
-            legend="auto",
-            ax=ax,
-        )
+    >>> df["category"] = ["A", "B", "A", "C", "B"]
+    >>> fig, axm = apt.pl.create_figure(1, 1, figsize=(6, 4))
+    >>> ax = axm.next()
+    >>> apt.pl.scatter(
+    ...     data=df,
+    ...     x_column="x",
+    ...     y_column="y",
+    ...     color_map_column="category",
+    ...     legend="auto",
+    ...     ax=ax,
+    ... )
+    >>> [text.get_text() for text in ax.get_legend().get_texts()]
+    ['A', 'B', 'C']
 
     Custom color dictionary:
 
-    .. code-block:: python
-
-        import pandas as pd
-        from alphapepttools.pl.figure import create_figure
-        import alphapepttools as apt
-
-        df = pd.DataFrame(
-            {
-                "x": [1, 2, 3, 4, 5],
-                "y": [2, 4, 1, 3, 5],
-                "significance": ["significant", "not_significant", "significant", "not_significant", "significant"],
-            }
-        )
-
-        fig, axm = create_figure(1, 1, figsize=(6, 4))
-        ax = axm.next()
-        apt.pl.scatter(
-            data=df,
-            x_column="x",
-            y_column="y",
-            color_map_column="significance",
-            color_dict={"significant": "red", "not_significant": "gray"},
-            legend="auto",
-            scatter_kwargs={"s": 50, "alpha": 0.7},
-            ax=ax,
-        )
+    >>> df["significance"] = ["significant", "not_significant", "significant", "not_significant", "significant"]
+    >>> fig, axm = apt.pl.create_figure(1, 1, figsize=(6, 4))
+    >>> ax = axm.next()
+    >>> apt.pl.scatter(
+    ...     data=df,
+    ...     x_column="x",
+    ...     y_column="y",
+    ...     color_map_column="significance",
+    ...     color_dict={"significant": "red", "not_significant": "gray"},
+    ...     legend="auto",
+    ...     scatter_kwargs={"s": 50, "alpha": 0.7},
+    ...     ax=ax,
+    ... )
 
     Quantitative gradient with numeric data:
 
-    .. code-block:: python
-
-        import pandas as pd
-        from alphapepttools.pl.figure import create_figure
-        import alphapepttools as apt
-        from alphapepttools.pl.colors import BaseColormaps
-
-        df = pd.DataFrame(
-            {
-                "x": [1, 2, 3, 4, 5],
-                "y": [2, 4, 1, 3, 5],
-                "intensity": [1.0, 5.0, 10.0, 15.0, 20.0],
-            }
-        )
-
-        fig, axm = create_figure(1, 1, figsize=(6, 4))
-        ax = axm.next()
-        apt.pl.scatter(
-            data=df,
-            x_column="x",
-            y_column="y",
-            color_map_column="intensity",
-            palette=BaseColormaps.get("sequential"),
-            ax=ax,
-        )
+    >>> df["intensity"] = [1.0, 5.0, 10.0, 15.0, 20.0]
+    >>> fig, axm = apt.pl.create_figure(1, 1, figsize=(6, 4))
+    >>> ax = axm.next()
+    >>> apt.pl.scatter(
+    ...     data=df,
+    ...     x_column="x",
+    ...     y_column="y",
+    ...     color_map_column="intensity",
+    ...     palette=apt.pl.BaseColormaps.get("sequential"),
+    ...     ax=ax,
+    ... )
 
     Direct color values from column:
 
-    .. code-block:: python
-
-        import pandas as pd
-        from alphapepttools.pl.figure import create_figure
-        import alphapepttools as apt
-
-        df = pd.DataFrame(
-            {
-                "x": [1, 2, 3, 4, 5],
-                "y": [2, 4, 1, 3, 5],
-                "my_colors": ["#FF0000", "#00FF00", "#0000FF", "#FFFF00", "#FF00FF"],
-            }
-        )
-
-        fig, axm = create_figure(1, 1, figsize=(6, 4))
-        ax = axm.next()
-        apt.pl.scatter(
-            data=df,
-            x_column="x",
-            y_column="y",
-            color_column="my_colors",
-            ax=ax,
-        )
+    >>> df["my_colors"] = ["#FF0000", "#00FF00", "#0000FF", "#FFFF00", "#FF00FF"]
+    >>> fig, axm = apt.pl.create_figure(1, 1, figsize=(6, 4))
+    >>> ax = axm.next()
+    >>> apt.pl.scatter(
+    ...     data=df,
+    ...     x_column="x",
+    ...     y_column="y",
+    ...     color_column="my_colors",
+    ...     ax=ax,
+    ... )
 
     Notes
     -----
@@ -1790,45 +1703,34 @@ def barplot(
     --------
     Grouped comparison (long format):
 
-    .. code-block:: python
-
-        import pandas as pd
-        import anndata as ad
-        from alphapepttools.pl.figure import create_figure
-        import alphapepttools as apt
-
-        data = pd.DataFrame({"intensity": [1, 2, 3, 4, 5, 6, 7]})
-        obs = pd.DataFrame({"group": ["A", "A", "B", "B", "B", "C", "C"]})
-        adata = ad.AnnData(X=data.values, obs=obs, var=pd.DataFrame(index=data.columns))
-
-        fig, axm = create_figure(1, 1, figsize=(6, 4))
-        ax = axm.next()
-        apt.pl.barplot(
-            ax=ax,
-            data=adata,
-            grouping_column="group",
-            value_column="intensity",
-            color_dict={"A": "red", "B": "green", "C": "blue"},
-        )
+    >>> data = pd.DataFrame({"intensity": [1, 2, 3, 4, 5, 6, 7]})
+    >>> obs = pd.DataFrame({"group": ["A", "A", "B", "B", "B", "C", "C"]}, index=[f"sample{i}" for i in range(7)])
+    >>> adata = ad.AnnData(X=data.values, obs=obs, var=pd.DataFrame(index=data.columns))
+    >>> fig, axm = apt.pl.create_figure(1, 1, figsize=(6, 4))
+    >>> ax = axm.next()
+    >>> apt.pl.barplot(
+    ...     ax=ax,
+    ...     data=adata,
+    ...     grouping_column="group",
+    ...     value_column="intensity",
+    ...     color_dict={"A": "red", "B": "green", "C": "blue"},
+    ... )
+    >>> [tick.get_text() for tick in ax.get_xticklabels()]
+    ['A', 'B', 'C']
 
     Direct column comparison (wide format):
 
-    .. code-block:: python
-
-        import pandas as pd
-        from alphapepttools.pl.figure import create_figure
-        import alphapepttools as apt
-
-        data = pd.DataFrame({"A": [1, 2, 3], "B": [4, 5, 6], "C": [7, 8, 9]})
-
-        fig, axm = create_figure(1, 1, figsize=(6, 4))
-        ax = axm.next()
-        apt.pl.barplot(
-            ax=ax,
-            data=data,
-            direct_columns=["A", "B", "C"],
-            color_dict={"A": "red", "B": "green", "C": "blue"},
-        )
+    >>> data = pd.DataFrame({"A": [1, 2, 3], "B": [4, 5, 6], "C": [7, 8, 9]})
+    >>> fig, axm = apt.pl.create_figure(1, 1, figsize=(6, 4))
+    >>> ax = axm.next()
+    >>> apt.pl.barplot(
+    ...     ax=ax,
+    ...     data=data,
+    ...     direct_columns=["A", "B", "C"],
+    ...     color_dict={"A": "red", "B": "green", "C": "blue"},
+    ... )
+    >>> [tick.get_text() for tick in ax.get_xticklabels()]
+    ['A', 'B', 'C']
 
     Notes
     -----
@@ -1955,46 +1857,38 @@ def boxplot(
     --------
     Grouped comparison (long format):
 
-    .. code-block:: python
-
-        import pandas as pd
-        import anndata as ad
-        from alphapepttools.pl.figure import create_figure
-        import alphapepttools as apt
-
-        data = pd.DataFrame({"intensity": [1, 2, 3, 4, 5, 6, 7]})
-        obs = pd.DataFrame({"group": ["A", "A", "B", "B", "B", "C", "C"]})
-        adata = ad.AnnData(X=data.values, obs=obs, var=pd.DataFrame(index=data.columns))
-
-        fig, axm = create_figure(1, 1, figsize=(6, 4))
-        ax = axm.next()
-        apt.pl.boxplot(
-            ax=ax,
-            data=adata,
-            grouping_column="group",
-            value_column="intensity",
-            color_dict={"A": "red", "B": "green", "C": "blue"},
-        )
+    >>> data = pd.DataFrame({"intensity": [1, 2, 3, 4, 5, 6, 7]})
+    >>> obs = pd.DataFrame({"group": ["A", "A", "B", "B", "B", "C", "C"]}, index=[f"sample{i}" for i in range(7)])
+    >>> adata = ad.AnnData(X=data.values, obs=obs, var=pd.DataFrame(index=data.columns))
+    >>> fig, axm = apt.pl.create_figure(1, 1, figsize=(6, 4))
+    >>> ax = axm.next()
+    >>> apt.pl.boxplot(
+    ...     ax=ax,
+    ...     data=adata,
+    ...     grouping_column="group",
+    ...     value_column="intensity",
+    ...     color_dict={"A": "red", "B": "green", "C": "blue"},
+    ... )
+    >>> [tick.get_text() for tick in ax.get_xticklabels()]
+    ['A', 'B', 'C']
 
     Direct column comparison (wide format):
 
-    .. code-block:: python
-
-        import pandas as pd
-        import anndata as ad
-        from alphapepttools.pl.figure import create_figure
-        import alphapepttools as apt
-
-        data = pd.DataFrame({"protein1": [1, 2, 3], "protein2": [4, 5, 6], "protein3": [7, 8, 9]})
-        adata = ad.AnnData(X=data.values, var=pd.DataFrame(index=data.columns))
-
-        fig, axm = create_figure(1, 1, figsize=(6, 4))
-        ax = axm.next()
-        apt.pl.boxplot(
-            ax=ax,
-            data=adata,
-            direct_columns=["protein1", "protein2", "protein3"],
-        )
+    >>> data = pd.DataFrame({"protein1": [1, 2, 3], "protein2": [4, 5, 6], "protein3": [7, 8, 9]})
+    >>> adata = ad.AnnData(
+    ...     X=data.values,
+    ...     obs=pd.DataFrame(index=["sample1", "sample2", "sample3"]),
+    ...     var=pd.DataFrame(index=data.columns),
+    ... )
+    >>> fig, axm = apt.pl.create_figure(1, 1, figsize=(6, 4))
+    >>> ax = axm.next()
+    >>> apt.pl.boxplot(
+    ...     ax=ax,
+    ...     data=adata,
+    ...     direct_columns=["protein1", "protein2", "protein3"],
+    ... )
+    >>> [tick.get_text() for tick in ax.get_xticklabels()]
+    ['protein1', 'protein2', 'protein3']
 
     Notes
     -----
@@ -2132,46 +2026,38 @@ def violinplot(
     --------
     Grouped comparison (long format):
 
-    .. code-block:: python
-
-        import pandas as pd
-        import anndata as ad
-        from alphapepttools.pl.figure import create_figure
-        import alphapepttools as apt
-
-        data = pd.DataFrame({"intensity": [1, 2, 3, 4, 5, 6, 7]})
-        obs = pd.DataFrame({"group": ["A", "A", "B", "B", "B", "C", "C"]})
-        adata = ad.AnnData(X=data.values, obs=obs, var=pd.DataFrame(index=data.columns))
-
-        fig, axm = create_figure(1, 1, figsize=(6, 4))
-        ax = axm.next()
-        apt.pl.violinplot(
-            ax=ax,
-            data=adata,
-            grouping_column="group",
-            value_column="intensity",
-            color_dict={"A": "red", "B": "green", "C": "blue"},
-        )
+    >>> data = pd.DataFrame({"intensity": [1, 2, 3, 4, 5, 6, 7]})
+    >>> obs = pd.DataFrame({"group": ["A", "A", "B", "B", "B", "C", "C"]}, index=[f"sample{i}" for i in range(7)])
+    >>> adata = ad.AnnData(X=data.values, obs=obs, var=pd.DataFrame(index=data.columns))
+    >>> fig, axm = apt.pl.create_figure(1, 1, figsize=(6, 4))
+    >>> ax = axm.next()
+    >>> apt.pl.violinplot(
+    ...     ax=ax,
+    ...     data=adata,
+    ...     grouping_column="group",
+    ...     value_column="intensity",
+    ...     color_dict={"A": "red", "B": "green", "C": "blue"},
+    ... )
+    >>> [tick.get_text() for tick in ax.get_xticklabels()]
+    ['A', 'B', 'C']
 
     Direct column comparison (wide format):
 
-    .. code-block:: python
-
-        import pandas as pd
-        import anndata as ad
-        from alphapepttools.pl.figure import create_figure
-        import alphapepttools as apt
-
-        data = pd.DataFrame({"protein1": [1, 2, 3], "protein2": [4, 5, 6], "protein3": [7, 8, 9]})
-        adata = ad.AnnData(X=data.values, var=pd.DataFrame(index=data.columns))
-
-        fig, axm = create_figure(1, 1, figsize=(6, 4))
-        ax = axm.next()
-        apt.pl.violinplot(
-            ax=ax,
-            data=adata,
-            direct_columns=["protein1", "protein2", "protein3"],
-        )
+    >>> data = pd.DataFrame({"protein1": [1, 2, 3], "protein2": [4, 5, 6], "protein3": [7, 8, 9]})
+    >>> adata = ad.AnnData(
+    ...     X=data.values,
+    ...     obs=pd.DataFrame(index=["sample1", "sample2", "sample3"]),
+    ...     var=pd.DataFrame(index=data.columns),
+    ... )
+    >>> fig, axm = apt.pl.create_figure(1, 1, figsize=(6, 4))
+    >>> ax = axm.next()
+    >>> apt.pl.violinplot(
+    ...     ax=ax,
+    ...     data=adata,
+    ...     direct_columns=["protein1", "protein2", "protein3"],
+    ... )
+    >>> [tick.get_text() for tick in ax.get_xticklabels()]
+    ['protein1', 'protein2', 'protein3']
 
     Notes
     -----
@@ -2282,29 +2168,36 @@ def rank_median_plot(
     --------
     Basic rank plot with single color:
 
-    .. code-block:: python
-
-        fig, ax = plt.subplots()
-        apt.pl.rank_median_plot(
-            data=adata,
-            ax=ax,
-            color=BaseColors.get("blue"),
-            scatter_kwargs={"alpha": 0.7},
-        )
+    >>> rng = np.random.default_rng(0)
+    >>> adata = ad.AnnData(
+    ...     X=rng.lognormal(mean=10, size=(6, 30)),
+    ...     obs=pd.DataFrame(index=[f"sample{i}" for i in range(6)]),
+    ...     var=pd.DataFrame(
+    ...         {"protein_type": ["protein_type_A", "protein_type_B", "protein_type_C"] * 10},
+    ...         index=[f"protein{i}" for i in range(30)],
+    ...     ),
+    ... )
+    >>> fig, ax = plt.subplots()
+    >>> apt.pl.rank_median_plot(
+    ...     data=adata,
+    ...     ax=ax,
+    ...     color=apt.pl.BaseColors.get("blue"),
+    ...     scatter_kwargs={"alpha": 0.7},
+    ... )
+    >>> ax.get_yscale()
+    'log'
 
     Color by protein category:
 
-    .. code-block:: python
-
-        fig, ax = plt.subplots()
-        apt.pl.rank_median_plot(
-            data=adata,
-            ax=ax,
-            color_map_column="protein_type",
-            color_dict={"protein_type_A": "red", "protein_type_B": "green", "protein_type_C": "blue"},
-            legend="auto",
-            scatter_kwargs={"s": 20},
-        )
+    >>> fig, ax = plt.subplots()
+    >>> apt.pl.rank_median_plot(
+    ...     data=adata,
+    ...     ax=ax,
+    ...     color_map_column="protein_type",
+    ...     color_dict={"protein_type_A": "red", "protein_type_B": "green", "protein_type_C": "blue"},
+    ...     legend="auto",
+    ...     scatter_kwargs={"s": 20},
+    ... )
 
     Notes
     -----
@@ -2421,35 +2314,47 @@ def plot_pca(
 
     Examples
     --------
+    Run a PCA on example data:
+
+    >>> rng = np.random.default_rng(0)
+    >>> adata = ad.AnnData(
+    ...     X=rng.normal(size=(10, 30)),
+    ...     obs=pd.DataFrame(
+    ...         {"replicate": ["1", "2"] * 5, "treatment": ["Control"] * 5 + ["Drug"] * 5},
+    ...         index=[f"sample{i}" for i in range(10)],
+    ...     ),
+    ...     var=pd.DataFrame(index=[f"protein{i}" for i in range(30)]),
+    ... )
+    >>> apt.tl.pca(adata)
+
     Basic PCA plot with sample coloring:
 
-    .. code-block:: python
+    >>> fig, ax = plt.subplots()
+    >>> apt.pl.plot_pca(
+    ...     data=adata,
+    ...     ax=ax,
+    ...     x_column=1,
+    ...     y_column=2,
+    ...     color_map_column="replicate",
+    ...     legend="auto",
+    ... )
+    >>> ax.get_xlabel()
+    'PC1 (30.65%)'
 
-        fig, ax = plt.subplots()
-        Plots.plot_pca(
-            data=adata,
-            ax=ax,
-            x_column=1,
-            y_column=2,
-            color_map_column="replicate",
-            legend="auto",
-        )
+    PCA with custom PC axes (PC2 and PC3) and labels:
 
-    PCA with custom PC axes and labels:
-
-    .. code-block:: python
-
-        fig, ax = plt.subplots()
-        Plots.plot_pca(
-            data=adata,
-            ax=ax,
-            x_column=2,  # PC2
-            y_column=3,  # PC3
-            label=True,
-            label_column="sample_id",
-            color_map_column="treatment",
-            color_dict={"Control": "gray", "Drug": "red"},
-        )
+    >>> adata.obs["sample_id"] = adata.obs_names
+    >>> fig, ax = plt.subplots()
+    >>> apt.pl.plot_pca(
+    ...     data=adata,
+    ...     ax=ax,
+    ...     x_column=2,
+    ...     y_column=3,
+    ...     label=True,
+    ...     label_column="sample_id",
+    ...     color_map_column="treatment",
+    ...     color_dict={"Control": "gray", "Drug": "red"},
+    ... )
 
     Notes
     -----
@@ -2554,19 +2459,30 @@ def scree_plot(
 
     Examples
     --------
+    Run a PCA on example data:
+
+    >>> rng = np.random.default_rng(0)
+    >>> adata = ad.AnnData(
+    ...     X=rng.normal(size=(10, 30)),
+    ...     obs=pd.DataFrame(
+    ...         {"replicate": ["1", "2"] * 5, "treatment": ["Control"] * 5 + ["Drug"] * 5},
+    ...         index=[f"sample{i}" for i in range(10)],
+    ...     ),
+    ...     var=pd.DataFrame(index=[f"protein{i}" for i in range(30)]),
+    ... )
+    >>> apt.tl.pca(adata)
+
     Basic scree plot:
 
-    .. code-block:: python
-
-        fig, ax = plt.subplots()
-        Plots.scree_plot(adata=adata, ax=ax, n_pcs=50)
+    >>> fig, ax = plt.subplots()
+    >>> apt.pl.scree_plot(adata=adata, ax=ax, n_pcs=5)
+    >>> ax.get_ylabel()
+    'Explained variance (%)'
 
     Scree plot with custom styling:
 
-    .. code-block:: python
-
-        fig, ax = plt.subplots()
-        Plots.scree_plot(adata=adata, ax=ax, n_pcs=30, color="red", scatter_kwargs={"s": 50, "alpha": 0.8})
+    >>> fig, ax = plt.subplots()
+    >>> apt.pl.scree_plot(adata=adata, ax=ax, n_pcs=5, color="red", scatter_kwargs={"s": 50, "alpha": 0.8})
 
     Notes
     -----
@@ -2631,24 +2547,33 @@ def plot_pca_loadings(
 
     Examples
     --------
+    Run a PCA on example data:
+
+    >>> rng = np.random.default_rng(0)
+    >>> adata = ad.AnnData(
+    ...     X=rng.normal(size=(10, 30)),
+    ...     obs=pd.DataFrame(
+    ...         {"replicate": ["1", "2"] * 5, "treatment": ["Control"] * 5 + ["Drug"] * 5},
+    ...         index=[f"sample{i}" for i in range(10)],
+    ...     ),
+    ...     var=pd.DataFrame(index=[f"protein{i}" for i in range(30)]),
+    ... )
+    >>> apt.tl.pca(adata)
+
     Basic loadings plot for PC1:
 
-    .. code-block:: python
-
-        fig, ax = plt.subplots()
-        Plots.plot_pca_loadings(
-            data=adata,
-            ax=ax,
-            dim=1,
-            nfeatures=20,
-        )
+    >>> fig, ax = plt.subplots()
+    >>> apt.pl.plot_pca_loadings(
+    ...     data=adata,
+    ...     ax=ax,
+    ...     dim=1,
+    ...     nfeatures=20,
+    ... )
 
     Loadings plot for PC3 with more features:
 
-    .. code-block:: python
-
-        fig, ax = plt.subplots()
-        Plots.plot_pca_loadings(data=adata, ax=ax, dim=3, nfeatures=30, scatter_kwargs={"s": 50, "alpha": 0.8})
+    >>> fig, ax = plt.subplots()
+    >>> apt.pl.plot_pca_loadings(data=adata, ax=ax, dim=3, nfeatures=30, scatter_kwargs={"s": 50, "alpha": 0.8})
 
     Notes
     -----
@@ -2734,21 +2659,32 @@ def plot_pca_loadings_2d(
 
     Examples
     --------
+    Run a PCA on example data:
+
+    >>> rng = np.random.default_rng(0)
+    >>> adata = ad.AnnData(
+    ...     X=rng.normal(size=(10, 30)),
+    ...     obs=pd.DataFrame(
+    ...         {"replicate": ["1", "2"] * 5, "treatment": ["Control"] * 5 + ["Drug"] * 5},
+    ...         index=[f"sample{i}" for i in range(10)],
+    ...     ),
+    ...     var=pd.DataFrame(index=[f"protein{i}" for i in range(30)]),
+    ... )
+    >>> apt.tl.pca(adata)
+
     Basic 2D PCA loadings plot:
 
-    .. code-block:: python
-
-        fig, ax = plt.supplots()
-        Plots.plot_pca_loadings_2d(
-            data=adata,
-            ax=ax,
-            pc_x=1,
-            pc_y=2,
-            nfeatures=20,
-            add_labels=True,
-            add_lines=True,
-            scatter_kwargs=None,
-        )
+    >>> fig, ax = plt.subplots()
+    >>> apt.pl.plot_pca_loadings_2d(
+    ...     data=adata,
+    ...     ax=ax,
+    ...     pc_x=1,
+    ...     pc_y=2,
+    ...     nfeatures=20,
+    ...     add_labels=True,
+    ...     add_lines=True,
+    ...     scatter_kwargs=None,
+    ... )
 
     Notes
     -----
@@ -2931,78 +2867,64 @@ def volcano(  # noqa: C901
 
     Examples
     --------
-    Create a volcano plot with differential expression data:
+    Generate example differential expression data:
 
-    .. code-block:: python
+    >>> rng = np.random.default_rng(seed=42)
+    >>> testx = rng.normal(0, 1, 300)
+    >>> testy = -np.cos(testx) + rng.normal(0, 0.2, 300)
+    >>> testp = 10 ** -(testy - min(testy))
+    >>> data = pd.DataFrame(
+    ...     {
+    ...         "id": [f"P{10000 + i}" for i in range(300)],
+    ...         "gene": [f"gene_{i}" for i in range(300)],
+    ...         "log2fc": testx,
+    ...         "pval": testp,
+    ...         "neg_log10pval": -np.log10(testp),
+    ...     }
+    ... )
+    >>> data.index = data["id"]
 
-        import numpy as np
-        import pandas as pd
-        import alphapepttools as apt
-        from alphapepttools.pl import BaseColors
+    Add the differential expression status and mark the first 10 genes as proteins of interest:
 
-        # Generate example differential expression data
-        rng = np.random.default_rng(seed=42)
-        testx = rng.normal(0, 1, 300)
-        testy = -np.cos(testx) + rng.normal(0, 0.2, 300)
-        testp = 10 ** -(testy - min(testy))
+    >>> data["diff_exp_status"] = data["log2fc"].apply(
+    ...     lambda x: "upregulated" if x > 1 else ("downregulated" if x < -1 else "unchanged")
+    ... )
+    >>> data["label"] = "other"
+    >>> data.loc[data.index[:10], "label"] = "POI"
 
-        data = pd.DataFrame(
-            {
-                "id": [f"P{10000 + i}" for i in range(300)],
-                "gene": [f"gene_{i}" for i in range(300)],
-                "log2fc": testx,
-                "pval": testp,
-                "neg_log10pval": -np.log10(testp),
-            }
-        )
-        data.index = data["id"]
+    Define specific proteins to highlight, the visualization layers (plotted in reverse order)
+    and the colors for each layer:
 
-        # Add differential expression status
-        data["diff_exp_status"] = data["log2fc"].apply(
-            lambda x: "upregulated" if x > 1 else ("downregulated" if x < -1 else "unchanged")
-        )
+    >>> pois = ["P10291", "P10292", "P10293", "P10294", "P10295"]
+    >>> plot_layers = [
+    ...     ("id", pois, "POI_hypothesis"),  # Specific hypothesis proteins on top
+    ...     ("label", "POI", "POI"),  # General POI proteins
+    ...     ("diff_exp_status", "upregulated", "upregulated"),  # Upregulated
+    ...     ("diff_exp_status", "downregulated", "downregulated"),  # Downregulated
+    ...     ("diff_exp_status", "unchanged", "unchanged"),  # Background
+    ... ]
+    >>> color_dict = {
+    ...     "upregulated": apt.pl.BaseColors.get("orange"),
+    ...     "downregulated": apt.pl.BaseColors.get("blue"),
+    ...     "unchanged": apt.pl.BaseColors.get("grey"),
+    ...     "POI": "black",
+    ...     "POI_hypothesis": apt.pl.BaseColors.get("purple", lighten=0.7),
+    ... }
 
-        # Mark first 10 genes as proteins of interest
-        data["label"] = "other"
-        data.loc[data.index[:10], "label"] = "POI"
+    Create the volcano plot and label only the POI layers:
 
-        # Define specific proteins to highlight
-        pois = ["P10291", "P10292", "P10293", "P10294", "P10295"]
-
-        # Define visualization layers (plotted in reverse order)
-        plot_layers = [
-            ("id", pois, "POI_hypothesis"),  # Specific hypothesis proteins on top
-            ("label", "POI", "POI"),  # General POI proteins
-            ("diff_exp_status", "upregulated", "upregulated"),  # Upregulated
-            ("diff_exp_status", "downregulated", "downregulated"),  # Downregulated
-            ("diff_exp_status", "unchanged", "unchanged"),  # Background
-        ]
-
-        # Define colors for each layer
-        color_dict = {
-            "upregulated": BaseColors.get("orange"),
-            "downregulated": BaseColors.get("blue"),
-            "unchanged": BaseColors.get("grey"),
-            "POI": "black",
-            "POI_hypothesis": BaseColors.get("purple", lighten=0.7),
-        }
-
-        # Specify which layers to label
-        label_layers = ["POI", "POI_hypothesis"]
-
-        # Create volcano plot
-        apt.pl.volcano(
-            data=data,
-            x_column="log2fc",
-            y_column="neg_log10pval",
-            color_dict=color_dict,
-            layers=plot_layers,
-            label_layers=label_layers,
-            x_label_anchors=[-3.5, 3.5],  # Anchor labels to left/right
-            y_padding_factor=1.7,  # Vertical spacing between labels
-            y_display_start=0.75,  # Start labels at 75% from bottom
-            xlims=(-6, 6),
-        )
+    >>> apt.pl.volcano(
+    ...     data=data,
+    ...     x_column="log2fc",
+    ...     y_column="neg_log10pval",
+    ...     color_dict=color_dict,
+    ...     layers=plot_layers,
+    ...     label_layers=["POI", "POI_hypothesis"],
+    ...     x_label_anchors=[-3.5, 3.5],  # Anchor labels to left/right
+    ...     y_padding_factor=1.7,  # Vertical spacing between labels
+    ...     y_display_start=0.75,  # Start labels at 75% from bottom
+    ...     xlims=(-6, 6),
+    ... )
 
     This creates a volcano plot where:
 
