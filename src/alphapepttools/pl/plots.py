@@ -349,6 +349,7 @@ def add_legend_to_axes_from_patches(
     --------
     The legend uses the config font sizes for text and title:
 
+    >>> from alphapepttools.pl.plots import make_legend_patches
     >>> patches = make_legend_patches({"WT": "blue", "KO": "red"})
     >>> apt.pl.add_legend_to_axes_from_patches(ax, patches, title="Genotype", loc="upper right")
     """

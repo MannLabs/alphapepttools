@@ -53,14 +53,14 @@ def nan_safe_ttest_ind(
 
     >>> a = pd.Series([1, 2, 3, np.nan])
     >>> b = pd.Series([4, 5, 6, 7])
-    >>> t_stat, p_val = nan_safe_ttest_ind(a, b)
+    >>> t_stat, p_val = apt.tl.nan_safe_ttest_ind(a, b)
     >>> round(float(t_stat), 3), round(float(p_val), 3)
     (-4.041, 0.01)
 
     A sample with fewer than two non-NaN values gives NaN results:
 
     >>> c = pd.Series([1, np.nan])
-    >>> nan_safe_ttest_ind(c, b)
+    >>> apt.tl.nan_safe_ttest_ind(c, b)
     (nan, nan)
     """
     # fewer than two values per group is not a valid t-test
