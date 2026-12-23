@@ -66,40 +66,34 @@ def read_pg_table(
         - adata.var
             Stores features and feature metadata.
 
-    Example
-    -------
+    Examples
+    --------
+    The examples reading files are not executed, as they require search engine output on disk.
 
-    .. code-block:: python
+    >>> alphadia_path = "pg.matrix.tsv"
+    >>> adata = apt.io.read_pg_table(alphadia_path, search_engine="alphadia")  # doctest: +SKIP
 
-        import alphapepttools as apt
+    Read LFQ values from a MaxQuant report:
 
-        alphadia_path = ...
-        adata = apt.io.read_pg_table(alphadia_path, search_engine="alphadia")
+    >>> maxquant_path = "proteinGroups.txt"
+    >>> adata = apt.io.read_pg_table(  # doctest: +SKIP
+    ...     maxquant_path, search_engine="maxquant", measurement_regex="lfq"
+    ... )
 
-        maxquant_path = ...
-        # Read LFQ values from MaxQuant report
-        adata = apt.io.read_pg_table(maxquant_path, search_engine="maxquant", measurement_regex="lfq")
+    If a specific column is missing in the output, you can add it via the `additional_column_mapping` argument.
+    Spectronaut reports can contain custom columns, they might be missing in the alphabase default mapping:
 
-    If a specific column is missing in the output, you can add it via the `add_column_mapping` argument:
-
-    .. code-block:: python
-
-        # Spectronaut reports can contain custom columns, they might be missing in the alphabase default mapping
-        spectronaut_path = ...
-        apt.io.read_pg_table(
-            spectronaut_path, search_engine="spectronaut", additional_column_mapping={"new_name": "name_in_pg_table"}
-        )
-
+    >>> spectronaut_path = "report.tsv"
+    >>> adata = apt.io.read_pg_table(  # doctest: +SKIP
+    ...     spectronaut_path, search_engine="spectronaut", additional_column_mapping={"new_name": "name_in_pg_table"}
+    ... )
 
     Get available regular expressions
 
-    .. code-block:: python
-
-        from alphabase.pg_reader import pg_reader_provider
-
-        alphapept_reader = pg_reader_provider.get_reader("alphapept")
-        alphapept_reader.get_preconfigured_regex()
-        > {'raw': '^.*(?<!_LFQ)$', 'lfq': '_LFQ$'}
+    >>> from alphabase.pg_reader import pg_reader_provider
+    >>> alphapept_reader = pg_reader_provider.get_reader("alphapept")
+    >>> alphapept_reader.get_preconfigured_regex()
+    {'raw': '^.*(?<!_LFQ)$', 'lfq': '_LFQ$'}
 
     See Also
     --------

@@ -134,46 +134,39 @@ def mulink_from_anndatas(
 
     Examples
     --------
-    Read precursor-, protein-, and gene-level AnnData objects and assemble them into a MuLink
+    The examples are not executed, as they download a dataset.
+
+    Read precursor- and protein-level AnnData objects and assemble them into a MuLink
     instance. The ``var_columns`` argument is what makes the levels linkable: each level needs
     the next-coarser level's id as a column in ``.var``.
 
-    .. code-block:: python
+    >>> data_path = apt.data.get_data("bader2020_psm_diann")  # doctest: +SKIP
+    >>> adata_precursor = apt.io.read_psm_table(  # doctest: +SKIP
+    ...     file_paths=data_path / "top20_report.parquet",
+    ...     search_engine="diann",
+    ...     level="precursors",
+    ...     var_columns=["proteins", "genes"],
+    ... )
+    >>> adata_protein = apt.io.read_psm_table(  # doctest: +SKIP
+    ...     file_paths=data_path / "top20_report.parquet",
+    ...     search_engine="diann",
+    ...     level="proteins",
+    ...     var_columns="genes",
+    ... )
+    >>> mlink = apt.io.mulink_from_anndatas(  # doctest: +SKIP
+    ...     anndatas={
+    ...         "precursors": adata_precursor,
+    ...         "proteins": adata_protein,
+    ...     }
+    ... )
 
-        import alphapepttools as apt
-
-        data_path = apt.data.get_data("bader2020_psm_diann")
-
-        adata_precursor = apt.io.read_psm_table(
-            file_paths=data_path / "top20_report.parquet",
-            search_engine="diann",
-            level="precursors",
-            var_columns=["proteins", "genes"],
-        )
-
-        adata_protein = apt.io.read_psm_table(
-            file_paths=data_path / "top20_report.parquet",
-            search_engine="diann",
-            level="proteins",
-            var_columns="genes",
-        )
-
-        mlink = apt.io.mulink_from_anndatas(
-            anndatas={
-                "precursors": adata_precursor,
-                "proteins": adata_protein,
-            }
-        )
-
-    Filter the MuData down to features linked to a set of genes via the link query accessor.
+    Filter the MuData down to features linked to a set of proteins via the link query accessor.
     Each ``.mod[level]`` is the original AnnData restricted to the matched features, with
     ``.obs`` and ``.var`` intact:
 
-    .. code-block:: python
-
-        filtered = mlink.link.query.ancestors(["TF", "SERPINA3"])
-        filtered_proteins = filtered.mod["proteins"]
-        filtered_precursors = filtered.mod["precursors"]
+    >>> filtered = mlink.link.query.ancestors(["P02787", "P01011"])  # doctest: +SKIP
+    >>> filtered_proteins = filtered.mod["proteins"]  # doctest: +SKIP
+    >>> filtered_precursors = filtered.mod["precursors"]  # doctest: +SKIP
 
     """
     available_feature_levels = FEATURE_LEVEL_CONFIG.keys()

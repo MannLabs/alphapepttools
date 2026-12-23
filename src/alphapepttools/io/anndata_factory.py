@@ -31,27 +31,26 @@ class AnnDataFactory:
 
         Examples
         --------
-        .. code-block:: python
+        >>> from alphapepttools.io.anndata_factory import AnnDataFactory
+        >>> df = pd.DataFrame(
+        ...     {
+        ...         "raw_name": ["sample1", "sample1", "sample2", "sample2"],
+        ...         "protein_group": ["PROT1", "PROT2", "PROT1", "PROT2"],
+        ...         "intensity": [100.5, 200.3, 150.2, 180.7],
+        ...     }
+        ... )
+        >>> factory = AnnDataFactory(psm_df=df)
 
-            import pandas as pd
-            from alphapepttools.io.anndata_factory import AnnDataFactory
+        Create the AnnData object. The columns of this table do not have the default names, so they are passed explicitly:
 
-            # Create sample data
-            df = pd.DataFrame(
-                {
-                    "raw_name": ["sample1", "sample1", "sample2", "sample2"],
-                    "protein_group": ["PROT1", "PROT2", "PROT1", "PROT2"],
-                    "intensity": [100.5, 200.3, 150.2, 180.7],
-                }
-            )
-
-            # Initialize factory
-            factory = AnnDataFactory(psm_df=df)
-
-            # Create AnnData object and display
-            display(factory.create_anndata().to_df())
-            display(factory.create_anndata().obs)
-            display(factory.create_anndata().var)
+        >>> adata = factory.create_anndata(
+        ...     intensity_column="intensity", sample_id_column="raw_name", feature_id_column="protein_group"
+        ... )
+        >>> adata.to_df()
+        protein_group  PROT1  PROT2
+        raw_name
+        sample1        100.5  200.3
+        sample2        150.2  180.7
 
         """
         self._psm_df = psm_df
@@ -139,34 +138,35 @@ class AnnDataFactory:
 
         Examples
         --------
-        .. code-block:: python
+        Create sample data with metadata:
 
-            import pandas as pd
-            from alphapepttools.io.anndata_factory import AnnDataFactory
+        >>> from alphapepttools.io.anndata_factory import AnnDataFactory
+        >>> df = pd.DataFrame(
+        ...     {
+        ...         "raw_name": ["sample1"] * 3 + ["sample2"] * 3,
+        ...         "protein_group": ["PROT1", "PROT2", "PROT3"] * 2,
+        ...         "intensity": [100, 200, 150, 120, 210, 160],
+        ...         "gene_names": ["GENE1", "GENE2", "GENE3"] * 2,
+        ...         "condition": ["control"] * 3 + ["treated"] * 3,
+        ...     }
+        ... )
+        >>> factory = AnnDataFactory(psm_df=df)
 
-            # Create sample data with metadata
-            df = pd.DataFrame(
-                {
-                    "raw_name": ["sample1"] * 3 + ["sample2"] * 3,
-                    "protein_group": ["PROT1", "PROT2", "PROT3"] * 2,
-                    "intensity": [100, 200, 150, 120, 210, 160],
-                    "gene_names": ["GENE1", "GENE2", "GENE3"] * 2,
-                    "condition": ["control"] * 3 + ["treated"] * 3,
-                }
-            )
+        Create AnnData with metadata: gene names are added to `var`, the condition to `obs`:
 
-            factory = AnnDataFactory(psm_df=df)
-
-            # Create AnnData with metadata
-            adata = factory.create_anndata(
-                level="precursors",
-                var_columns=["gene_names"],  # Add gene names to var
-                obs_columns=["condition"],  # Add condition to obs
-            )
-
-            print(adata.shape)  # (2, 3) - 2 samples, 3 proteins
-            print(adata.var["gene_names"])  # Gene annotations
-            print(adata.obs["condition"])  # Sample conditions
+        >>> adata = factory.create_anndata(
+        ...     intensity_column="intensity",
+        ...     sample_id_column="raw_name",
+        ...     feature_id_column="protein_group",
+        ...     var_columns=["gene_names"],
+        ...     obs_columns=["condition"],
+        ... )
+        >>> adata.shape
+        (2, 3)
+        >>> adata.var["gene_names"].tolist()
+        ['GENE1', 'GENE2', 'GENE3']
+        >>> adata.obs["condition"].tolist()
+        ['control', 'treated']
 
         """
         # Get defaults for this reader/level, user input overrides
@@ -249,31 +249,27 @@ class AnnDataFactory:
 
         Examples
         --------
-        .. code-block:: python
+        The examples are not executed, as they require a DIA-NN report on disk.
 
-            from alphapepttools.io.anndata_factory import AnnDataFactory
+        Load DIA-NN data at protein level, assuming a report called "report.tsv" exists in the current directory:
 
-            # Load DIA-NN data at protein level
-            # assuming a diann report called "report.tsv" exists in the current directory
+        >>> from alphapepttools.io.anndata_factory import AnnDataFactory
+        >>> factory = AnnDataFactory.from_files("report.tsv", reader_type="diann")  # doctest: +SKIP
+        >>> adata = factory.create_anndata(level="proteins")  # doctest: +SKIP
 
-            factory = AnnDataFactory.from_files("report.tsv", reader_type="diann")
-            adata = factory.create_anndata(level="proteins")
+        Load additional columns. Columns that are not standardized by alphabase can be specified via
+        `additional_columns`. Here, the non-default intensity column "Precursor.Quantity" is used, and charge and
+        stripped sequence are added to `var` via their alphabase-standardized column names:
 
-            # Load with custom column names and additional metadata columns
-            factory = AnnDataFactory.from_files(
-                report_path,
-                reader_type="diann",
-                additional_columns=[
-                    "Precursor.Quantity"
-                ],  # columns that are not standardized by alphabase can be specified here.
-            )
-            adata = factory.create_anndata(
-                # We use the non-default intensity column "Precursor.Quantity" from the PSM report
-                intensity_column="Precursor.Quantity",
-                # Add m/z and stripped sequence via their alphabase-standardized column names in var
-                var_columns=["charge", "sequence"],
-            )
-            display(adata.var)  # Check that additional columns are included in var
+        >>> factory = AnnDataFactory.from_files(  # doctest: +SKIP
+        ...     "report.tsv",
+        ...     reader_type="diann",
+        ...     additional_columns=["Precursor.Quantity"],
+        ... )
+        >>> adata = factory.create_anndata(  # doctest: +SKIP
+        ...     intensity_column="Precursor.Quantity",
+        ...     var_columns=["charge", "sequence"],
+        ... )
 
         """
         # Set default configurations if they are not passed to the function

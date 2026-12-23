@@ -43,25 +43,26 @@ class StudyData:
 
     Examples
     --------
-    .. code-block:: python
+    Create a study data instance:
 
-        from alphapepttools.data.datasets import StudyData
+    >>> from alphapepttools.data.datasets import StudyData
+    >>> study = StudyData(
+    ...     name="my_experiment",
+    ...     url="https://datashare.com/my_data.parquet",
+    ...     search_engine="diann",
+    ...     data_type="pg",
+    ...     citation="Smith et al., 2024",
+    ...     description="Proteomics analysis of cell lines",
+    ... )
 
-        # Create a study data instance
-        study = StudyData(
-            name="my_experiment",
-            url="https://datashare.com/my_data.parquet",
-            search_engine="diann",
-            data_type="pg",
-            citation="Smith et al., 2024",
-            description="Proteomics analysis of cell lines",
-        )
+    View the study metadata:
 
-        # Download the data
-        file_path = study.download(output_dir="./data")
+    >>> study.df.columns.tolist()
+    ['name', 'url', 'search_engine', 'data_type', 'citation', 'description']
 
-        # View study metadata
-        print(study.df)
+    Download the data (not executed here):
+
+    >>> file_path = study.download(output_dir="./data")  # doctest: +SKIP
 
     """
 
@@ -136,24 +137,22 @@ class StudyCollection:
 
     Examples
     --------
-    .. code-block:: python
+    Create a new collection and add a study to it:
 
-        from alphapepttools.data.datasets import StudyCollection, StudyData
+    >>> from alphapepttools.data.datasets import StudyCollection, StudyData
+    >>> collection = StudyCollection()
+    >>> study1 = StudyData(
+    ...     name="experiment1", url="https://data.url/file1.parquet", search_engine="diann", data_type="pg"
+    ... )
+    >>> _ = collection.register(study1)
 
-        # Create a new collection
-        collection = StudyCollection()
+    Get a specific study:
 
-        # Add studies to the collection
-        study1 = StudyData(
-            name="experiment1", url="https://data.url/file1.parquet", search_engine="diann", data_type="pg"
-        )
-        collection.register(study1)
+    >>> study = collection.get_study("experiment1")
 
-        # Get a specific study
-        study = collection.get_study("experiment1")
+    View all studies as DataFrame:
 
-        # View all studies as DataFrame
-        print(collection.df)
+    >>> studies_df = collection.df
 
     """
 
@@ -250,16 +249,13 @@ class StudyCollection:
 
         Examples
         --------
-        .. code-block:: python
+        Load the studies that ship with alphapepttools:
 
-            from alphapepttools.data.datasets import StudyCollection
-
-            # Load studies from configuration
-            collection = StudyCollection.from_yaml("alphapepttools/src/alphapepttools/data/datasets.yaml")
-
-            # Access loaded studies
-            print(f"Loaded {len(collection)} studies")
-            print(collection.df)
+        >>> from pathlib import Path
+        >>> from alphapepttools.data.datasets import StudyCollection
+        >>> collection = StudyCollection.from_yaml(Path(apt.data.__file__).parent / "datasets.yaml")
+        >>> collection.get_study("pelsa_report_diann").search_engine
+        'DiaNN'
 
         """
         with Path(file_path).open("r") as file:
@@ -296,31 +292,18 @@ def available_data() -> StudyCollection:
     --------
     View available studies:
 
-    .. code-block:: python
-
-        import alphapepttools as at
-
-        # Get the collection of available studies
-        studies = at.data.available_data()
-
-        # Display as DataFrame
-        print(studies.df)
-
-        # Check number of available studies
-        print(f"Total studies available: {len(studies)}")
+    >>> studies = apt.data.available_data()
+    >>> studies_df = studies.df
 
     Access a specific study:
 
-    .. code-block:: python
+    >>> pelsa_study = studies.get_study("pelsa_report_diann")
+    >>> pelsa_study.data_type
+    'psm'
 
-        import alphapepttools as at
+    Download the study data (not executed here):
 
-        # Get collection and retrieve specific study
-        studies = at.data.available_data()
-        pelsa_study = studies.get_study("pelsa_report_diann")
-
-        # Download the study data
-        file_path = pelsa_study.download()
+    >>> file_path = pelsa_study.download()  # doctest: +SKIP
 
     Notes
     -----
@@ -362,41 +345,30 @@ def get_data(study: str, output_dir: str | Path | None = None) -> Path:
 
     Examples
     --------
+    The examples are not executed, as they download data.
+
     Download and load PELSA data:
 
-    .. code-block:: python
+    >>> report_path = apt.data.get_data("pelsa_report_diann")  # doctest: +SKIP
 
-        import tempfile
-        import pandas as pd
-        import alphapepttools as at
+    Get the full report as DataFrame:
 
-        # Download the data using the alphapepttools data module
-        report_path = at.data.get_data("pelsa_report_diann", output_dir=tempfile.mkdtemp())
+    >>> full_report = pd.read_parquet(report_path)  # doctest: +SKIP
 
-        # Get the full report as DataFrame
-        full_report = pd.read_parquet(report_path)
+    Create AnnData object with protein level data:
 
-        # Create AnnData object with protein level data
-        adata_protein = at.io.read_psm_table(
-            file_paths=report_path,
-            search_engine="diann",
-            level="proteins",
-            var_columns=["genes"],
-        )
+    >>> adata_protein = apt.io.read_psm_table(  # doctest: +SKIP
+    ...     file_paths=report_path,
+    ...     search_engine="diann",
+    ...     level="proteins",
+    ...     var_columns=["genes"],
+    ... )
 
-    Download to specific directory:
+    Download to a specific project folder:
 
-    .. code-block:: python
-
-        from pathlib import Path
-        import alphapepttools as at
-
-        # Download to a specific project folder
-        data_dir = Path("./my_project/data")
-        data_dir.mkdir(parents=True, exist_ok=True)
-
-        file_path = at.data.get_data("bader2020_pg_alphadia", output_dir=data_dir)
-        print(f"Data downloaded to: {file_path}")
+    >>> from pathlib import Path
+    >>> data_dir = Path("./my_project/data")
+    >>> file_path = apt.data.get_data("bader2020_pg_alphadia", output_dir=data_dir)  # doctest: +SKIP
 
     See Also
     --------

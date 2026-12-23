@@ -20,13 +20,10 @@ def list_available_reader(kind: Literal["psm_reader", "pg_reader"] = "pg_reader"
     list[str]
         A list of all available readers that are accepted by the respective io function
 
-    Example
-    -------
-
-    .. code-block:: python
-
-        at.io.list_available_reader(kind="pg_reader")
-        > ['alphadia', 'alphapept', ...]
+    Examples
+    --------
+    >>> apt.io.list_available_reader(kind="pg_reader")
+    ['alphadia', 'alphapept', ...]
 
     """
     if kind == "psm_reader":
