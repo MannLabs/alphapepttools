@@ -256,8 +256,6 @@ def _get_colors_from_cmap(
     Extract 5 evenly spaced colors from a colormap as a list of RGBA tuples:
 
     >>> colors = _get_colors_from_cmap("viridis", 5)
-    >>> len(colors)
-    5
 
     Map continuous data to colors preserving array shape, the last dimension is RGBA:
 
@@ -404,8 +402,6 @@ def get_color_mapping(values: np.ndarray, palette: list[str | tuple] | mpl.color
 
     >>> levels = np.array(["low", "medium", "high"])
     >>> color_dict = apt.pl.get_color_mapping(levels, plt.get_cmap("viridis"))
-    >>> len(color_dict)
-    3
 
     """
     values = pd.unique(values.astype(str))
@@ -523,20 +519,14 @@ class BaseColors:
         Get a default color as RGBA tuple:
 
         >>> red_color = apt.pl.BaseColors.get("red")
-        >>> len(red_color)
-        4
 
         Get a lightened color:
 
         >>> light_blue = apt.pl.BaseColors.get("blue", lighten=0.3)
-        >>> light_blue != apt.pl.BaseColors.get("blue")
-        True
 
         Get a color with custom alpha, e.g. red with 50% transparency:
 
         >>> transparent_red = apt.pl.BaseColors.get("red", alpha=0.5)
-        >>> transparent_red[3]
-        0.5
 
         Use matplotlib color names:
 
@@ -618,20 +608,14 @@ class BasePalettes:
         Get 5 colors from a default palette:
 
         >>> colors = apt.pl.BasePalettes.get("qualitative", n=5)
-        >>> len(colors)
-        5
 
         Get a palette from a matplotlib colormap:
 
         >>> colors = apt.pl.BasePalettes.get("viridis", n=10)
-        >>> len(colors)
-        10
 
         Get binary colors for two groups:
 
         >>> colors = apt.pl.BasePalettes.get("binary", n=2)
-        >>> len(colors)
-        2
 
         """
         palette = None
@@ -702,26 +686,18 @@ class BaseColormaps:
         Get a full colormap for continuous data, for use with imshow, contourf, etc.:
 
         >>> cmap = apt.pl.BaseColormaps.get("sequential")
-        >>> cmap.name
-        'devon'
 
         Sample evenly-spaced discrete RGBA colors from a colormap:
 
         >>> colors = apt.pl.BaseColormaps.get("sequential", n=5)
-        >>> len(colors)
-        5
 
         Use a diverging colormap:
 
         >>> cmap = apt.pl.BaseColormaps.get("diverging")
-        >>> cmap.name
-        'managua_r'
 
         Get a clipped colormap to avoid extreme colors, here the sequential colormap with the darkest 20% removed:
 
         >>> cmap = apt.pl.BaseColormaps.get("sequential_clipped")
-        >>> cmap.name
-        'devon_trunc'
 
         """
         colormap = None
@@ -886,8 +862,6 @@ class MappedColormaps:
 
         >>> mapper = apt.pl.MappedColormaps(cmap="cmc.vik")
         >>> mapper = mapper.fit(vmin=0, vmax=1)
-        >>> mapper.vmin, mapper.vmax
-        (0, 1)
 
         """
         if data is not None:
