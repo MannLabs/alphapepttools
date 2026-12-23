@@ -439,6 +439,7 @@ def bpca(
             adata=adata,
             max_missing_fraction=0.25,
             action="drop",
+            inplace=True,
         )
 
         # BPCA expects a normal noise model, thus the data should be log-transformed
