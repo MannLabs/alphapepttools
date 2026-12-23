@@ -119,21 +119,21 @@ def principal_component_regression(
         If `covariate` dtype is not numeric or categorical
 
 
-    Example
-    -------
+    Examples
+    --------
+    The covariate must be numeric or categorical:
 
-    .. code-block:: python
+    >>> adata_large.obs["batch"] = adata_large.obs["batch"].astype("category")
+    >>> apt.tl.pca(adata_large)
+    >>> variance_explained_by_batch = apt.metrics.principal_component_regression(adata_large, covariate="batch")
 
-        import alphapepttools as at
+    With custom PCA keys:
 
-        at.tl.pca(adata)
-        at.metrics.principal_component_regression(adata, covariate="batch")
-
-        # With custom PCA keys
-        at.tl.pca(adata, layer="layer_batch_corrected", embeddings_name="pca_batch_corrected")
-        at.metrics.principal_component_regression(
-            adata, covariate="batch", pca_key="pca_batch_corrected", pca_key_uns="pca_batch_corrected"
-        )
+    >>> adata_large.layers["layer_batch_corrected"] = adata_large.X.copy()
+    >>> apt.tl.pca(adata_large, layer="layer_batch_corrected", embeddings_name="pca_batch_corrected")
+    >>> variance_explained_by_batch = apt.metrics.principal_component_regression(
+    ...     adata_large, covariate="batch", pca_key="pca_batch_corrected", pca_key_uns="pca_batch_corrected"
+    ... )
 
     Notes
     -----

@@ -122,10 +122,8 @@ def warn_future_default(
 
     Examples
     --------
-    .. code-block:: python
-
-        @warn_future_default("inplace", Deprecation("0.6.0", "It will change to `True` in version 0.7.0."))
-        def func(adata, *, inplace: bool | None = None): ...
+    >>> @warn_future_default("inplace", Deprecation("0.6.0", "It will change to `True` in version 0.7.0."))
+    ... def func(adata, *, inplace: bool | None = None): ...
     """
     warnmsg = f"The default value of the argument {arg} will change in the future."
     if len(msg):

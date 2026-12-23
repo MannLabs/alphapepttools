@@ -217,68 +217,31 @@ def extract_pca_anndata(
 
     Examples
     --------
-    Extract PCA projections after running PCA:
+    Extract PCA projections after running PCA. The projections of the samples are in `X`:
 
-    .. code-block:: python
+    >>> apt.tl.pca(adata_large, n_comps=2)
+    >>> pca_adata = apt.tl.extract_pca_anndata(adata_large)
+    >>> pca_adata.shape
+    (12, 2)
+    >>> pca_adata.var_names.tolist()
+    ['pc_1', 'pc_2']
 
-        import anndata as ad
-        import pandas as pd
-        import numpy as np
-        import alphapepttools as at
+    Access the PC1 coordinates of all samples:
 
-        # Create a 5x5 dataset where 4 proteins are core (no missing values)
-        X = np.array(
-            [
-                [10.5, 12.3, 11.8, 9.2, np.nan],  # Sample 1
-                [11.2, 13.1, 12.5, 10.1, 7.5],  # Sample 2
-                [9.8, 11.9, 10.2, 8.9, np.nan],  # Sample 3
-                [12.1, 14.2, 13.3, 11.3, 8.2],  # Sample 4
-                [10.9, 12.7, 11.5, 9.8, np.nan],  # Sample 5
-            ]
-        )
+    >>> pc1_coords = pca_adata[:, pca_adata.var_names[0]].X.flatten()
 
-        adata = ad.AnnData(
-            X=X,
-            obs=pd.DataFrame({"sample": ["S1", "S2", "S3", "S4", "S5"], "condition": ["A", "B", "A", "B", "A"]}),
-            var=pd.DataFrame({"protein": ["P1", "P2", "P3", "P4", "P5"], "is_core": [True, True, True, True, False]}),
-        )
+    The original metadata is preserved in `obs`, the variance explained is in `var`:
 
-        # First run PCA on the samples
-        at.tl.pca(adata, feature_mask_column="is_core", n_comps=2)
+    >>> pca_adata.obs.columns.tolist()
+    ['condition', 'batch', 'replicate']
+    >>> pca_adata.var.columns.tolist()
+    ['variance_ratio', 'variance']
 
-        # Extract PCA data for plotting/analysis
-        pca_adata = at.tl.extract_pca_anndata(adata)
-        display(pca_adata.to_df())  # DataFrame with PC1 and PC2 coordinates for each sample
+    Include expression values, e.g. to color a PCA plot by them:
 
-        # The PCA projections are now in pca_adata.X (5 samples x 2 PCs)
-        print(pca_adata.X.shape)  # (5, 2)
-        print(pca_adata.var_names.tolist())  # ['pc_1', 'pc_2']
-
-        # Access PC1 and PC2 coordinates for all samples
-        pc1_coords = pca_adata[:, "pc_1"].X.flatten()
-        pc2_coords = pca_adata[:, "pc_2"].X.flatten()
-
-        # The original metadata is preserved in pca_adata.obs
-        print(pca_adata.obs["condition"])  # ['A', 'B', 'A', 'B', 'A']
-
-        # Variance explained is in pca_adata.var
-        print(pca_adata.var["variance_ratio"])  # Proportion of variance per PC
-
-    Include expression values for plotting:
-
-    .. code-block:: python
-
-        # Include protein expression for coloring
-        pca_adata = at.tl.extract_pca_anndata(
-            adata,
-            expression_columns=["P1", "P2"],  # Include P1 and P2 expression values
-        )
-
-        # Now pca_adata.obs contains the original metadata plus expression values
-        print(pca_adata.obs.columns)  # Contains 'sample', 'condition', 'P1', 'P2'
-
-        # This allows coloring PCA plots by protein expression
-        p1_expression = pca_adata.obs["P1"]  # Expression of protein P1 across samples
+    >>> pca_adata = apt.tl.extract_pca_anndata(adata_large, expression_columns=["protein1", "protein2"])
+    >>> pca_adata.obs.columns.tolist()
+    ['condition', 'batch', 'replicate', 'protein1', 'protein2']
 
     """
     # Resolve PCA keys
@@ -343,41 +306,10 @@ def prepare_scree_data_to_plot(
     --------
     Prepare data for a scree plot after running PCA:
 
-    .. code-block:: python
-
-        import anndata as ad
-        import pandas as pd
-        import numpy as np
-        import alphapepttools as at
-
-        # Create a 5x5 dataset where 4 proteins are core (no missing values)
-        X = np.array(
-            [
-                [10.5, 12.3, 11.8, 9.2, np.nan],  # Sample 1
-                [11.2, 13.1, 12.5, 10.1, 7.5],  # Sample 2
-                [9.8, 11.9, 10.2, 8.9, np.nan],  # Sample 3
-                [12.1, 14.2, 13.3, 11.3, 8.2],  # Sample 4
-                [10.9, 12.7, 11.5, 9.8, np.nan],  # Sample 5
-            ]
-        )
-
-        adata = ad.AnnData(
-            X=X,
-            obs=pd.DataFrame({"sample": ["S1", "S2", "S3", "S4", "S5"]}),
-            var=pd.DataFrame({"protein": ["P1", "P2", "P3", "P4", "P5"], "is_core": [True, True, True, True, False]}),
-        )
-
-        # Run PCA on the samples
-        at.tl.pca(adata, feature_mask_column="is_core", n_comps=2)
-
-        # Prepare scree plot data
-        scree_data = at.tl.prepare_scree_data_to_plot(adata, n_pcs=2)
-        display(scree_data)
-
-        # DataFrame contains:
-        # - PC: Principal component number (1, 2)
-        # - explained_variance: Proportion of variance explained (0-1)
-        # - explained_variance_percent: Variance explained as percentage (0-100)
+    >>> apt.tl.pca(adata_large, n_comps=2)
+    >>> scree_data = apt.tl.prepare_scree_data_to_plot(adata_large, n_pcs=2)
+    >>> scree_data.columns.tolist()
+    ['PC', 'explained_variance', 'explained_variance_percent']
 
     """
     # Generate the correct variance key name
@@ -431,48 +363,12 @@ def prepare_pca_1d_loadings_data_to_plot(
 
     Examples
     --------
-    Get top contributing features for a principal component:
+    Get the top 3 contributing features for PC1:
 
-    .. code-block:: python
-
-        import anndata as ad
-        import pandas as pd
-        import numpy as np
-        import alphapepttools as at
-
-        # Create a 5x5 dataset where 4 proteins are core (no missing values)
-        X = np.array(
-            [
-                [10.5, 12.3, 11.8, 9.2, np.nan],  # Sample 1
-                [11.2, 13.1, 12.5, 10.1, 7.5],  # Sample 2
-                [9.8, 11.9, 10.2, 8.9, np.nan],  # Sample 3
-                [12.1, 14.2, 13.3, 11.3, 8.2],  # Sample 4
-                [10.9, 12.7, 11.5, 9.8, np.nan],  # Sample 5
-            ]
-        )
-
-        adata = ad.AnnData(
-            X=X,
-            obs=pd.DataFrame({"sample": ["S1", "S2", "S3", "S4", "S5"]}),
-            var=pd.DataFrame({"protein": ["P1", "P2", "P3", "P4", "P5"], "is_core": [True, True, True, True, False]}),
-        )
-
-        # Run PCA on the samples
-        at.tl.pca(adata, feature_mask_column="is_core", n_comps=2)
-
-        # Get top 3 protein loadings for PC1
-        loadings_df = at.tl.prepare_pca_1d_loadings_data_to_plot(
-            adata,
-            dim=1,  # PC1
-            nfeatures=3,  # Top 3 proteins
-        )
-        display(loadings_df)
-
-        # DataFrame contains:
-        # - feature: Protein names (P1, P2, P3, P4)
-        # - dim_loadings: Loading values for PC1
-        # - abs_loadings: Absolute loading values
-        # - index_int: Ranking index for plotting
+    >>> apt.tl.pca(adata_large, n_comps=2)
+    >>> loadings_df = apt.tl.prepare_pca_1d_loadings_data_to_plot(adata_large, dim=1, nfeatures=3)
+    >>> loadings_df.columns.tolist()
+    ['dim_loadings', 'feature', 'abs_loadings', 'index_int']
 
     """
     # Generate the correct loadings key name
@@ -534,50 +430,12 @@ def prepare_pca_2d_loadings_data_to_plot(
 
     Examples
     --------
-    Prepare 2D loadings data for biplot visualization:
+    Get loadings for PC1 vs PC2 with the top 2 features per PC highlighted:
 
-    .. code-block:: python
-
-        import anndata as ad
-        import pandas as pd
-        import numpy as np
-        import alphapepttools as at
-
-        # Create a 5x5 dataset where 4 proteins are core (no missing values)
-        X = np.array(
-            [
-                [10.5, 12.3, 11.8, 9.2, np.nan],  # Sample 1
-                [11.2, 13.1, 12.5, 10.1, 7.5],  # Sample 2
-                [9.8, 11.9, 10.2, 8.9, np.nan],  # Sample 3
-                [12.1, 14.2, 13.3, 11.3, 8.2],  # Sample 4
-                [10.9, 12.7, 11.5, 9.8, np.nan],  # Sample 5
-            ]
-        )
-
-        adata = ad.AnnData(
-            X=X,
-            obs=pd.DataFrame({"sample": ["S1", "S2", "S3", "S4", "S5"]}),
-            var=pd.DataFrame({"protein": ["P1", "P2", "P3", "P4", "P5"], "is_core": [True, True, True, True, False]}),
-        )
-
-        # Run PCA on the samples
-        at.tl.pca(adata, feature_mask_column="is_core", n_comps=2)
-
-        # Get loadings for PC1 vs PC2 with top 2 features highlighted
-        loadings_2d = at.tl.prepare_pca_2d_loadings_data_to_plot(
-            adata,
-            pc_x=1,  # PC1
-            pc_y=2,  # PC2
-            nfeatures=2,  # Top 2 features per PC
-        )
-        display(loadings_2d)
-
-        # DataFrame contains:
-        # - feature: Protein names (only P1-P4, P5 excluded as not core)
-        # - dim1_loadings: Loading values for PC1
-        # - dim2_loadings: Loading values for PC2
-        # - abs_dim1, abs_dim2: Absolute loading values
-        # - is_top: Boolean flag for top features in either dimension
+    >>> apt.tl.pca(adata_large, n_comps=2)
+    >>> loadings_2d = apt.tl.prepare_pca_2d_loadings_data_to_plot(adata_large, pc_x=1, pc_y=2, nfeatures=2)
+    >>> loadings_2d.columns.tolist()
+    ['dim1_loadings', 'dim2_loadings', 'feature', 'abs_dim1', 'abs_dim2', 'is_top']
 
     """
     loadings_key = f"PCs_{method}" if embeddings_name is None else embeddings_name

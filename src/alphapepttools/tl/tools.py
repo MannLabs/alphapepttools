@@ -41,17 +41,13 @@ def get_id2gene_map(
     --------
     Example for string FASTA input:
 
-    .. code-block:: python
-
-        fasta_string = '''\
-        >tr|ID0|ID0_HUMAN Protein1 OS=Homo sapiens OX=9606 GN=GN0 PE=1 SV=1
-        PEPTIDEKPEPTIDEK
-        >tr|ID1|ID1_HUMAN Protein1 OS=Homo sapiens OX=9606 GN=GN1 PE=1 SV=1
-        PEPTIDEKPEPTIDEK
-        '''
-
-        alphatools.tools.get_id2gene_map(fasta_string, source_type="string")
-        > {'ID0': 'GN0', 'ID1': 'GN1'}
+    >>> fasta_string = '''>tr|ID0|ID0_HUMAN Protein1 OS=Homo sapiens OX=9606 GN=GN0 PE=1 SV=1
+    ... PEPTIDEKPEPTIDEK
+    ... >tr|ID1|ID1_HUMAN Protein1 OS=Homo sapiens OX=9606 GN=GN1 PE=1 SV=1
+    ... PEPTIDEKPEPTIDEK
+    ... '''
+    >>> apt.tl.get_id2gene_map(fasta_string, source_type="string")
+    {'ID0': 'GN0', 'ID1': 'GN1'}
     """
     id2gene = {}
     GENE_PATTERN = re.compile(r"GN=([^\s]+)")
@@ -105,39 +101,29 @@ def map_genes_to_protein_groups(
     --------
     You can map a list of uniprot IDs to gene names
 
-    .. code-block:: python
-
-        id2gene_map = {"ID0": "GN0", "ID1": "GN1", "ID2": "GN1", "ID3": "GN3", "ID4": "GN4"}
-        protein_groups = ["ID0", "ID1;ID2", "ID3;ID4"]
-        map_genes_to_protein_groups(id2gene_map, protein_groups, delimiter=";")
-        > ["GN0", "GN1", "GN3;GN4"]
+    >>> id2gene_map = {"ID0": "GN0", "ID1": "GN1", "ID2": "GN1", "ID3": "GN3", "ID4": "GN4"}
+    >>> protein_groups = ["ID0", "ID1;ID2", "ID3;ID4"]
+    >>> apt.tl.map_genes_to_protein_groups(id2gene_map, protein_groups, delimiter=";")
+    ['GN0', 'GN1', 'GN3;GN4']
 
     To map gene names to an AnnData object, you can use the :func:`get_id2gene_map` function
     to create a mapping from a FASTA file or string and subsequently assign the extracted gene
     names to the `adata.var` attribute
 
-    .. code-block:: python
-
-        from alphapepttools.tl.tools import get_id2gene_map, map_genes_to_protein_groups
-
-        fasta = '''\
-        >tr|ID0|ID0_HUMAN Protein1 OS=Homo sapiens OX=9606 GN=GN0 PE=1 SV=1
-        PEPTIDEKPEPTIDEK
-        >tr|ID1|ID1_HUMAN Protein1 OS=Homo sapiens OX=9606 GN=GN1 PE=1 SV=1
-        PEPTIDEKPEPTIDEK
-        '''
-        mapping = get_id2gene_map(fasta, source_type="string")
-        mapping
-        # {'ID0': 'GN0', 'ID1': 'GN1'}
-
-        adata.var
-        # Empty DataFrame
-        # Columns: []
-        # Index: [ID0, ID1]
-
-        adata.var["gene_id"] = map_genes_to_protein_groups(
-            id2gene_map=mapping, protein_groups=adata.var_names
-        )
+    >>> fasta = '''>tr|ID0|ID0_HUMAN Protein1 OS=Homo sapiens OX=9606 GN=GN0 PE=1 SV=1
+    ... PEPTIDEKPEPTIDEK
+    ... >tr|ID1|ID1_HUMAN Protein1 OS=Homo sapiens OX=9606 GN=GN1 PE=1 SV=1
+    ... PEPTIDEKPEPTIDEK
+    ... '''
+    >>> mapping = apt.tl.get_id2gene_map(fasta, source_type="string")
+    >>> adata = ad.AnnData(
+    ...     X=np.ones((2, 2)),
+    ...     obs=pd.DataFrame(index=["sample1", "sample2"]),
+    ...     var=pd.DataFrame(index=["ID0", "ID1"]),
+    ... )
+    >>> adata.var["gene_id"] = apt.tl.map_genes_to_protein_groups(id2gene_map=mapping, protein_groups=adata.var_names)
+    >>> adata.var["gene_id"].tolist()
+    ['GN0', 'GN1']
 
     Returns
     -------

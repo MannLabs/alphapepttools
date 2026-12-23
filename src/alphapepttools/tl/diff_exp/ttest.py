@@ -49,24 +49,19 @@ def nan_safe_ttest_ind(
 
     Examples
     --------
-    Perform t-test with missing values:
+    Perform a t-test with missing values, both samples have sufficient non-NaN values:
 
-    .. code-block:: python
+    >>> a = pd.Series([1, 2, 3, np.nan])
+    >>> b = pd.Series([4, 5, 6, 7])
+    >>> t_stat, p_val = nan_safe_ttest_ind(a, b)
+    >>> round(float(t_stat), 3), round(float(p_val), 3)
+    (-4.041, 0.01)
 
-        import pandas as pd
-        import numpy as np
-        from alphapepttools.tl.diff_exp.ttest import nan_safe_ttest_ind
+    A sample with fewer than two non-NaN values gives NaN results:
 
-        # Both samples have sufficient non-NaN values
-        a = pd.Series([1, 2, 3, np.nan])
-        b = pd.Series([4, 5, 6, 7])
-        t_stat, p_val = nan_safe_ttest_ind(a, b)
-        # Returns valid t-test results
-
-        # Sample with insufficient non-NaN values
-        c = pd.Series([1, np.nan])  # Only 1 non-NaN value
-        t_stat, p_val = nan_safe_ttest_ind(c, b)
-        # Returns (nan, nan) since c has < 2 non-NaN values
+    >>> c = pd.Series([1, np.nan])
+    >>> nan_safe_ttest_ind(c, b)
+    (nan, nan)
     """
     # fewer than two values per group is not a valid t-test
     min_valid_values = min_valid_values or 2
@@ -171,18 +166,10 @@ def _validate_ttest_inputs(
 
     Examples
     --------
-    .. code-block:: python
+    Validate a comparison between two groups:
 
-        import anndata as ad
-        import numpy as np
-        from alphapepttools.tl.diff_exp.ttest import _validate_ttest_inputs
-
-        # Create example data
-        adata = ad.AnnData(X=np.random.rand(6, 5), obs={"condition": ["A", "A", "A", "B", "B", "B"]})
-
-        # Validate comparison between two groups
-        g1, g2 = _validate_ttest_inputs(adata, "condition", ("A", "B"), min_valid_values=2)
-        # Returns ('A', 'B')
+    >>> _validate_ttest_inputs(adata, "condition", ("control", "treated"), min_valid_values=2)
+    ('control', 'treated')
 
     """
     # check that between column exists in obs
@@ -258,31 +245,33 @@ def diff_exp_ttest(
 
     Examples
     --------
-    Run differential expression t-test between treatment groups:
+    The test expects log-transformed intensities:
 
-    .. code-block:: python
+    >>> apt.pp.nanlog(adata_large)
 
-        ttest_peptide_results = at.tl.diff_exp_ttest(
-            adata=adata_precursor,
-            between_column="treatment",
-            comparison=("treated", "control"),
-            min_valid_values=3,
-            equal_var=False,
-        )
+    Run differential expression t-test between conditions:
 
-        # Access significant peptides
-        significant = ttest_peptide_results[ttest_peptide_results["fdr"] < 0.05]
+    >>> ttest_results = apt.tl.diff_exp_ttest(
+    ...     adata=adata_large,
+    ...     between_column="condition",
+    ...     comparison=("treated", "control"),
+    ...     min_valid_values=3,
+    ...     equal_var=False,
+    ... )
 
-    Test a normalized layer instead of adata.X:
+    Access significant features:
 
-    .. code-block:: python
+    >>> significant = ttest_results[ttest_results["fdr"] < 0.05]
 
-        ttest_peptide_results = at.tl.diff_exp_ttest(
-            adata=adata_precursor,
-            between_column="treatment",
-            comparison=("treated", "control"),
-            layer="normalized",
-        )
+    Test a layer instead of adata.X, here the intensities after subtracting the median of each sample:
+
+    >>> adata_large.layers["normalized"] = adata_large.X - np.median(adata_large.X, axis=1, keepdims=True)
+    >>> ttest_results = apt.tl.diff_exp_ttest(
+    ...     adata=adata_large,
+    ...     between_column="condition",
+    ...     comparison=("treated", "control"),
+    ...     layer="normalized",
+    ... )
 
     """
     # Validate inputs

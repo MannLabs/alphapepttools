@@ -253,54 +253,40 @@ def pca(
 
     Examples
     --------
-    Run PCA using a metadata mask to select core proteins:
+    Create a 5x5 dataset where 4 proteins are core (no missing values):
 
-    .. code-block:: python
+    >>> X = np.array(
+    ...     [
+    ...         [10.5, 12.3, 11.8, 9.2, np.nan],
+    ...         [11.2, 13.1, 12.5, 10.1, 7.5],
+    ...         [9.8, 11.9, 10.2, 8.9, np.nan],
+    ...         [12.1, 14.2, 13.3, 11.3, 8.2],
+    ...         [10.9, 12.7, 11.5, 9.8, np.nan],
+    ...     ]
+    ... )
+    >>> adata = ad.AnnData(
+    ...     X=X,
+    ...     obs=pd.DataFrame(index=["S1", "S2", "S3", "S4", "S5"]),
+    ...     var=pd.DataFrame({"is_core": [True, True, True, True, False]}, index=["P1", "P2", "P3", "P4", "P5"]),
+    ... )
 
-        import anndata as ad
-        import pandas as pd
-        import numpy as np
-        import alphapepttools as at
+    Run PCA using a metadata mask to select the core proteins:
 
-        # Create a 5x5 dataset where 4 proteins are core (no missing values)
-        X = np.array(
-            [
-                [10.5, 12.3, 11.8, 9.2, np.nan],  # Sample 1
-                [11.2, 13.1, 12.5, 10.1, 7.5],  # Sample 2
-                [9.8, 11.9, 10.2, 8.9, np.nan],  # Sample 3
-                [12.1, 14.2, 13.3, 11.3, 8.2],  # Sample 4
-                [10.9, 12.7, 11.5, 9.8, np.nan],  # Sample 5
-            ]
-        )
+    >>> apt.tl.pca(adata, feature_mask_column="is_core", n_comps=2)
 
-        adata = ad.AnnData(
-            X=X,
-            obs=pd.DataFrame({"sample": ["S1", "S2", "S3", "S4", "S5"]}),
-            var=pd.DataFrame(
-                {
-                    "protein": ["P1", "P2", "P3", "P4", "P5"],
-                    "is_core": [True, True, True, True, False],  # First 4 are core proteins
-                }
-            ),
-        )
+    The PCA coordinates of each sample are stored in `adata.obsm`:
 
-        # Run PCA using only core proteins
-        at.tl.pca(adata, feature_mask_column="is_core", n_comps=2)
+    >>> adata.obsm["X_pca"].shape
+    (5, 2)
 
-        # The PCA results are now stored in the AnnData object:
-        # adata.obsm['X_pca'] - PCA coordinates for each sample (5 x 2)
-        # adata.varm['PCs_pca'] - Feature loadings (5 x 2)
-        # adata.uns['variance_pca'] - Variance explained by each PC
+    The feature loadings are stored in `adata.varm`. `P5` was not used in the PCA and has NaN loadings:
 
-        # To get the PCA embedding of samples in the reduced space:
-        sample_pca_coords = adata.obsm["X_pca"]
+    >>> np.isnan(adata.varm["PCs_pca"]).all(axis=1).tolist()
+    [False, False, False, False, True]
 
-        # To get the feature loadings:
-        protein_loadings = adata.varm["PCs_pca"]
-        # First 4 proteins have loadings, P5 has NaN (not used in PCA)
+    The variance explained by each component is stored in `adata.uns`:
 
-        # To see variance explained by each component:
-        variance_ratio = adata.uns["variance_pca"]["variance_ratio"]
+    >>> variance_ratio = adata.uns["variance_pca"]["variance_ratio"]
 
     """
     # raise on outdated argument, remove on release after v0.5.0
@@ -425,26 +411,26 @@ def bpca(
     often a reasonable approximation for quantitative proteomics data, but may still be violated for features with extreme missingness or low signal intensity.
     In practice, filtering features with very high missingness prior to BPCA can improve numerical stability and interpretability.
 
-    Example
-    -------
-    As the BPCA method supports missing values, you can directly run the dimensionality reduction on the log-transformed dataset.
+    Examples
+    --------
+    As the BPCA method supports missing values, you can directly run the dimensionality reduction on the
+    log-transformed dataset. The example is not executed, as it downloads a large dataset:
 
-    .. code-block:: python
+    >>> path = apt.data.get_data("bader2020_full_diann")  # doctest: +SKIP
+    >>> adata = apt.io.read_psm_table(path, search_engine="diann")  # doctest: +SKIP
 
-        path = at.data.get_data("bader2020_full_diann")
-        adata = at.io.read_psm_table(path, search_engine="diann")
+    Optional: Remove features with little data support:
 
-        # Optional: Remove features with little data support
-        at.pp.filter_data_completeness(
-            adata=adata,
-            max_missing_fraction=0.25,
-            action="drop",
-        )
+    >>> apt.pp.filter_data_completeness(  # doctest: +SKIP
+    ...     adata=adata,
+    ...     max_missing_fraction=0.25,
+    ...     action="drop",
+    ... )
 
-        # BPCA expects a normal noise model, thus the data should be log-transformed
-        at.pp.nanlog(adata)
+    BPCA expects a normal noise model, thus the data should be log-transformed:
 
-        at.tl.bpca(adata)
+    >>> apt.pp.nanlog(adata)  # doctest: +SKIP
+    >>> apt.tl.bpca(adata)  # doctest: +SKIP
 
 
     References

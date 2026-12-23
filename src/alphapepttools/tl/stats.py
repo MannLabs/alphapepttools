@@ -26,14 +26,11 @@ def nan_safe_bh_correction(
 
     Examples
     --------
-    .. code-block:: python
+    NaNs are preserved:
 
-        import numpy as np
-        from alphapepttools.tl.stats import nan_safe_bh_correction
-
-        pvals = np.array([0.01, 0.05, np.nan, 0.001, np.nan])
-        corrected = nan_safe_bh_correction(pvals)
-        # Returns array with BH-corrected p-values, NaNs preserved
+    >>> pvals = np.array([0.01, 0.05, np.nan, 0.001, np.nan])
+    >>> nan_safe_bh_correction(pvals).tolist()
+    [0.015, 0.05, nan, 0.003, nan]
     """
     # Convert to numpy array if not already
     pvals = np.asarray(pvals)

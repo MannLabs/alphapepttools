@@ -703,56 +703,54 @@ def diff_exp_ebayes(
 
     Examples
     --------
+    The test expects log-transformed intensities:
+
+    >>> apt.pp.nanlog(adata_large)
+
     Compare two conditions:
 
-    .. code-block:: python
-
-        de_results = at.tl.diff_exp_ebayes(
-            adata=adata_protein,
-            between_column="treatment",
-            comparison=("treated", "control"),
-        )
-
-        significant = de_results[de_results["fdr"] < 0.05]
+    >>> de_results = apt.tl.diff_exp_ebayes(
+    ...     adata=adata_large,
+    ...     between_column="condition",
+    ...     comparison=("treated", "control"),
+    ... )
+    >>> significant = de_results[de_results["fdr"] < 0.05]
 
     Adjust for a confounder that is unevenly distributed across the conditions, and require at least
     three observed values on each side before a fold change is reported:
 
-    .. code-block:: python
-
-        de_results = at.tl.diff_exp_ebayes(
-            adata=adata_protein,
-            between_column="treatment",
-            comparison=("treated", "control"),
-            categorical_covariate_column="batch",
-            a_min_required=3,
-            b_min_required=3,
-        )
+    >>> de_results = apt.tl.diff_exp_ebayes(
+    ...     adata=adata_large,
+    ...     between_column="condition",
+    ...     comparison=("treated", "control"),
+    ...     categorical_covariate_column="batch",
+    ...     a_min_required=3,
+    ...     b_min_required=3,
+    ... )
 
     Compare several conditions against one shared reference in a single fit, then pick out one
     contrast. Passing ``"_ALL_"`` as the first element compares every other condition against the
     reference:
 
-    .. code-block:: python
+    >>> adata_large.obs["timepoint"] = ["0h", "6h", "24h"] * 4
+    >>> de_results = apt.tl.diff_exp_ebayes(
+    ...     adata=adata_large,
+    ...     between_column="timepoint",
+    ...     comparison=(["6h", "24h"], "0h"),  # or ("_ALL_", "0h")
+    ... )
+    >>> de_results["condition_pair"].unique().tolist()
+    ['6h_VS_0h', '24h_VS_0h']
+    >>> late = de_results[de_results["condition_pair"] == "24h_VS_0h"]
 
-        de_results = at.tl.diff_exp_ebayes(
-            adata=adata_protein,
-            between_column="timepoint",
-            comparison=(["6h", "24h"], "0h"),  # or ("_ALL_", "0h")
-        )
+    Test a layer instead of adata.X, here the intensities after subtracting the median of each sample:
 
-        late = de_results[de_results["condition_pair"] == "24h_VS_0h"]
-
-    Test a normalized layer instead of adata.X:
-
-    .. code-block:: python
-
-        de_results = at.tl.diff_exp_ebayes(
-            adata=adata_protein,
-            between_column="treatment",
-            comparison=("treated", "control"),
-            layer="normalized",
-        )
+    >>> adata_large.layers["normalized"] = adata_large.X - np.median(adata_large.X, axis=1, keepdims=True)
+    >>> de_results = apt.tl.diff_exp_ebayes(
+    ...     adata=adata_large,
+    ...     between_column="condition",
+    ...     comparison=("treated", "control"),
+    ...     layer="normalized",
+    ... )
 
     See Also
     --------

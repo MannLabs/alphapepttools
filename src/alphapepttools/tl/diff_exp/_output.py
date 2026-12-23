@@ -23,17 +23,15 @@ def negative_log10_pvalue(pvalue: float, ceiling: float = tl_defaults.CEILING_NE
 
     Examples
     --------
-    .. code-block:: python
+    Regular p-value:
 
-        from alphapepttools.tl.diff_exp._output import negative_log10_pvalue
+    >>> float(negative_log10_pvalue(0.01))
+    2.0
 
-        # Regular p-value
-        result = negative_log10_pvalue(0.01)
-        # Returns 2.0
+    A p-value of zero returns the ceiling value:
 
-        # Zero p-value returns ceiling value
-        result = negative_log10_pvalue(0.0)
-        # Returns 300.0
+    >>> negative_log10_pvalue(0.0)
+    300.0
 
     """
     return ceiling if pvalue == 0 else -np.log10(pvalue)
@@ -65,17 +63,8 @@ def determine_max_replicates(
 
     Examples
     --------
-    .. code-block:: python
-
-        import anndata as ad
-        import numpy as np
-        from alphapepttools.tl.diff_exp._output import determine_max_replicates
-
-        # Create example data with two groups
-        adata = ad.AnnData(X=np.random.rand(6, 5), obs={"condition": ["A", "A", "A", "B", "B", "B"]})
-
-        counts = determine_max_replicates(adata, "condition", "A", "B")
-        # Returns (3, 3)
+    >>> determine_max_replicates(adata, "condition", "control", "treated")
+    (3, 3)
 
     """
     max_samples_level_1 = adata.obs[adata.obs[between_column] == level_1].shape[0]

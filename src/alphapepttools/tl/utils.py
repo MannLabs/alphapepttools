@@ -36,32 +36,29 @@ def drop_features_with_too_few_valid_values(
 
     Examples
     --------
-    .. code-block:: python
+    Create data with some missing values:
 
-        import anndata as ad
-        import numpy as np
-        from alphapepttools.tl.utils import drop_features_with_too_few_valid_values
+    >>> X = np.array(
+    ...     [
+    ...         [1, 2, np.nan, 4],
+    ...         [5, np.nan, np.nan, 8],
+    ...         [9, 10, 11, 12],
+    ...         [np.nan, 14, 15, 16],
+    ...         [17, 18, np.nan, 20],
+    ...         [21, 22, 23, 24],
+    ...     ]
+    ... )
+    >>> adata = ad.AnnData(
+    ...     X=X,
+    ...     obs=pd.DataFrame({"group": ["A", "A", "A", "B", "B", "B"]}, index=[f"sample{i}" for i in range(6)]),
+    ...     var=pd.DataFrame(index=["F1", "F2", "F3", "F4"]),
+    ... )
 
-        # Create data with some missing values
-        X = np.array(
-            [
-                [1, 2, np.nan, 4],
-                [5, np.nan, np.nan, 8],
-                [9, 10, 11, 12],
-                [np.nan, 14, 15, 16],
-                [17, 18, np.nan, 20],
-                [21, 22, 23, 24],
-            ]
-        )
+    Keep only features with at least 2 valid values per group. `F3` is dropped due to too many NaNs:
 
-        adata = ad.AnnData(
-            X=X, obs={"group": ["A", "A", "A", "B", "B", "B"]}, var={"feature": ["F1", "F2", "F3", "F4"]}
-        )
-
-        # Keep only features with at least 2 valid values per group
-        filtered = drop_features_with_too_few_valid_values(adata, "group", ("A", "B"), min_valid_values=2)
-
-        # in this case, features 1, 2 and 4 would be kept, while feature 3 would be dropped due to too many NaNs
+    >>> filtered = drop_features_with_too_few_valid_values(adata, "group", ("A", "B"), min_valid_values=2)
+    >>> filtered.var_names.tolist()
+    ['F1', 'F2', 'F4']
 
     """
     warnings.warn(
