@@ -189,6 +189,8 @@ def normalize(
     Or, with `inplace=False`, we leave `adata` unchanged and return a normalized object:
 
     >>> new_adata = apt.pp.normalize(adata, inplace=False)
+    >>> new_adata is adata
+    False
     """
     _validate_strategies(strategy=strategy)
 
