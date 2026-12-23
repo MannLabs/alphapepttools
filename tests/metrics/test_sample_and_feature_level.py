@@ -341,20 +341,6 @@ class TestCalculateQCMetrics:
         assert "fraction_detected_samples" in qc_adata.var.columns
 
 
-QC_METRICS = [
-    pytest.param(
-        total_intensity, "total_intensity", {"obs": [6.0, 2.0, 1.0], "var": [2.0, 4.0, 3.0]}, id="total_intensity"
-    ),
-    pytest.param(number_detected, "number_detected", {"obs": [3, 1, 1], "var": [2, 2, 1]}, id="number_detected"),
-    pytest.param(
-        fraction_complete,
-        "fraction_complete",
-        {"obs": [1.0, 1 / 3, 1 / 3], "var": [2 / 3, 2 / 3, 1 / 3]},
-        id="fraction_complete",
-    ),
-]
-
-
 @pytest.fixture
 def named_qc_adata(qc_adata):
     """QC data with non-default names to verify the index of returned data frames."""
@@ -363,7 +349,15 @@ def named_qc_adata(qc_adata):
     return qc_adata
 
 
-@pytest.mark.parametrize(("metric", "default_column", "expected"), QC_METRICS)
+@pytest.mark.parametrize(
+    ("metric", "default_column", "expected"),
+    [
+        (total_intensity, "total_intensity", {"obs": [6.0, 2.0, 1.0], "var": [2.0, 4.0, 3.0]}),
+        (number_detected, "number_detected", {"obs": [3, 1, 1], "var": [2, 2, 1]}),
+        (fraction_complete, "fraction_complete", {"obs": [1.0, 1 / 3, 1 / 3], "var": [2 / 3, 2 / 3, 1 / 3]}),
+    ],
+    ids=["total_intensity", "number_detected", "fraction_complete"],
+)
 @pytest.mark.parametrize("axis", ["obs", "var"])
 class TestQCMetricReturnContract:
     def test_inplace_false_returns_indexed_dataframe(self, named_qc_adata, metric, default_column, expected, axis):
