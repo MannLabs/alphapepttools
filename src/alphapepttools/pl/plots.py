@@ -1011,36 +1011,22 @@ def layered_plot(
     Create example differential expression data:
 
     >>> rng = np.random.default_rng(seed=42)
-    >>> testx = rng.normal(0, 1, 300)
-    >>> testy = -np.cos(testx) + rng.normal(0, 0.2, 300)
-    >>> testp = 10 ** -(testy - min(testy))
-    >>> vp_data = pd.DataFrame(
-    ...     {
-    ...         "id": [f"P{10000 + i}" for i in range(300)],
-    ...         "gene": [f"gene_{i}" for i in range(300)],
-    ...         "log2fc": testx,
-    ...         "pval": testp,
-    ...         "neg_log10pval": -np.log10(testp),
-    ...     }
-    ... )
-    >>> vp_data.index = vp_data["id"].astype(str)
-    >>> example_adata_diff = ad.AnnData(
-    ...     X=vp_data[["log2fc", "pval", "neg_log10pval"]].values,
-    ...     obs=vp_data[["id", "gene"]],
-    ...     var=vp_data[["log2fc", "pval", "neg_log10pval"]].columns.to_frame(),
+    >>> log2fc = rng.normal(0, 1, 300)
+    >>> neg_log10pval = -np.cos(log2fc) + rng.normal(0, 0.2, 300)
+    >>> diff_exp_data = pd.DataFrame(
+    ...     {"log2fc": log2fc, "neg_log10pval": neg_log10pval - neg_log10pval.min()},
+    ...     index=[f"P{10000 + i}" for i in range(300)],
     ... )
 
     Add some example categorical and point-of-interest annotations:
 
-    >>> example_adata_diff.obs["diff_exp_status"] = example_adata_diff.to_df()["log2fc"].apply(
+    >>> diff_exp_data["diff_exp_status"] = diff_exp_data["log2fc"].apply(
     ...     lambda x: "upregulated" if x > 1 else ("downregulated" if x < -1 else "unchanged")
     ... )
-    >>> example_adata_diff.obs["pathway"] = rng.choice(
-    ...     ["pathway_A", "pathway_B", "pathway_C", "pathway_D", "pathway_E"], size=example_adata_diff.n_obs
+    >>> diff_exp_data["pathway"] = rng.choice(
+    ...     ["pathway_A", "pathway_B", "pathway_C", "pathway_D", "pathway_E"], size=len(diff_exp_data)
     ... )
-    >>> example_adata_diff.obs["poi_status"] = rng.choice(
-    ...     ["poi", "background"], size=example_adata_diff.n_obs, p=[0.01, 0.99]
-    ... )
+    >>> diff_exp_data["poi_status"] = rng.choice(["poi", "background"], size=len(diff_exp_data), p=[0.01, 0.99])
 
     Specify a custom color dictionary for the categories we want to color:
 
@@ -1056,7 +1042,7 @@ def layered_plot(
     in a configuration. All layers use the same data and numeric columns:
 
     >>> layered_plot_config = apt.pl.make_scatter_config(
-    ...     data=example_adata_diff,
+    ...     data=diff_exp_data,
     ...     x_column="log2fc",
     ...     y_column="neg_log10pval",
     ...     scatter_kwargs={"alpha": 0.7, "s": 30},  # make the points slightly transparent and set a good size
