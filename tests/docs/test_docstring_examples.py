@@ -12,7 +12,7 @@ PACKAGE_DIR = Path(alphapepttools.__file__).parent
 # Examples without `>>>` are not picked up by `pytest --doctest-modules`, so nothing verifies that they run
 NOT_EXECUTED_EXAMPLE_FORMAT = re.compile(r"^\s*(\.\.\s+(code-block|code|sourcecode)::|```)")
 
-SKIP_MARKER = "# doctest: +SKIP"
+SKIP_MARKER = re.compile(r"#\s*doctest:.*\+SKIP")
 
 # Skipped examples are not verified. Only examples that need a download, a local file or an optional dependency
 # may be skipped, extend this list deliberately.
@@ -45,7 +45,7 @@ def test_skipped_examples_are_allowed() -> None:
     """Skipping an example needs an entry in the list of allowed skips."""
     skips_per_module = {}
     for module_path in PACKAGE_DIR.rglob("*.py"):
-        skip_count = module_path.read_text().count(SKIP_MARKER)
+        skip_count = len(SKIP_MARKER.findall(module_path.read_text()))
         if skip_count:
             skips_per_module[module_path.relative_to(PACKAGE_DIR).as_posix()] = skip_count
 
