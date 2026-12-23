@@ -421,7 +421,7 @@ def bpca(
 
     Optional: Remove features with little data support:
 
-    >>> apt.pp.filter_data_completeness(  # doctest: +SKIP
+    >>> adata = apt.pp.filter_data_completeness(  # doctest: +SKIP
     ...     adata=adata,
     ...     max_missing_fraction=0.25,
     ...     action="drop",
