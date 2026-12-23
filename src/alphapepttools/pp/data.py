@@ -6,11 +6,13 @@ from typing import Literal, cast
 
 import anndata as ad
 import numpy as np
+import numpy.typing as npt
 import pandas as pd
 from pandas.api.types import is_numeric_dtype
+from scverse_misc import Deprecation
 from sklearn.preprocessing import RobustScaler, StandardScaler
 
-from alphapepttools._decorator import deprecated_copy
+from alphapepttools._decorator import deprecated_copy, warn_future_default
 from alphapepttools._layers import _resolve_axis, get_matrix
 from alphapepttools._logging import get_logger
 
@@ -68,7 +70,52 @@ def _to_anndata(
     return adata
 
 
-def add_metadata(  # noqa: C901, PLR0912
+def _subset_adata(
+    adata: ad.AnnData,
+    index: npt.ArrayLike | pd.Index,
+    *,
+    axis: str | int,
+    inplace: bool,
+) -> ad.AnnData:
+    """Subset observations or features of an AnnData object
+
+    Parameters
+    ----------
+    adata
+        AnnData object to subset
+    index
+        Boolean mask or labels along `axis` selecting the entries to keep
+    axis
+        "obs" or 0 to subset observations, "var" or 1 to subset features
+    inplace
+        If `True`, `adata` itself is subset and returned. If `False`, `adata` is left unchanged
+        and a subset copy is returned
+
+    Returns
+    -------
+    The subset AnnData object, which is never a view
+
+    Raises
+    ------
+    ValueError
+        If `axis` is not one of `{"obs", "var", 0, 1}`
+    """
+    axis = _resolve_axis(axis)
+
+    if not inplace:
+        # Copying only the subset avoids duplicating the full object before slicing it
+        return adata[index, :].copy() if axis == "obs" else adata[:, index].copy()
+
+    # Private anndata API (as used by scanpy): plain slicing would return a view instead of
+    # modifying the passed object
+    if axis == "obs":
+        adata._inplace_subset_obs(index)  # noqa: SLF001
+    else:
+        adata._inplace_subset_var(index)  # noqa: SLF001
+    return adata
+
+
+def add_metadata(  # noqa: C901
     adata: ad.AnnData,
     incoming_metadata: pd.DataFrame,
     *,
@@ -180,7 +227,7 @@ def add_metadata(  # noqa: C901, PLR0912
     join = "left" if keep_data_shape else "inner"
 
     ### Emulate join on AnnData level without copying
-    # 1. Subset the AnnData object for inner join; _inplace_subset_* is `adata[index, :]`, but inplace
+    # 1. Subset the AnnData object for inner join
     if join == "inner":
         existing_fields = adata.obs.index if axis == "obs" else adata.var.index
         shared_fields = existing_fields.intersection(incoming_metadata.index)
@@ -192,10 +239,8 @@ def add_metadata(  # noqa: C901, PLR0912
                 "Set keep_data_shape=True to keep them.",
                 stacklevel=2,
             )
-            if axis == "obs":
-                adata._inplace_subset_obs(shared_fields)  # noqa: SLF001
-            else:
-                adata._inplace_subset_var(shared_fields)  # noqa: SLF001
+            # `adata` is already a copy if `inplace=False`
+            _subset_adata(adata, shared_fields, axis=axis, inplace=True)
 
     # Handle alignment of incoming and existing metadata
     if keep_existing_metadata:
@@ -378,13 +423,16 @@ def _verify_filter_dict(
         raise ValueError("Errors found in filter_dict:\n" + "\n".join(errors))
 
 
+@warn_future_default("inplace", Deprecation("0.6.0", "It will change to `True` in version 0.7.0."))
 def filter_by_metadata(
     adata: ad.AnnData,
     filter_dict: dict,
     axis: int,
     logic: str = "and",
     action: str = "keep",
-) -> ad.AnnData:
+    *,
+    inplace: bool = False,
+) -> ad.AnnData | None:
     """Filter based on metadata
 
     Filter or drop rows/columns from an adata object based on filter conditions
@@ -414,10 +462,16 @@ def filter_by_metadata(
         If "keep", extract rows/columns that match the filter conditions.
         If "drop", extract rows/columns outside the filter conditions.
         Default to "keep"
+    inplace
+        If `True`, subsets `adata` inplace and returns `None`. If `False`, returns a filtered copy
+        of `adata` and leaves `adata` unchanged.
+
+        .. versionchanged:: 0.7.0
+            The default will change to `True`.
 
     Returns
     -------
-    Filtered anndata object
+    If `inplace=True`, `None`. If `inplace=False`, a filtered copy of `adata`
 
     Examples
     --------
@@ -440,25 +494,27 @@ def filter_by_metadata(
 
         # Filter: keep cells with column1 in ["A", "B", "C"] OR column2 between 20-100
         adata_filtered = at.pp.filter_by_metadata(
-            test_adata, {"column1": ["A", "B", "C"], "column2": (20, 100)}, axis=0, logic="or", action="keep"
+            test_adata,
+            {"column1": ["A", "B", "C"], "column2": (20, 100)},
+            axis=0,
+            logic="or",
+            action="keep",
+            inplace=False,
         )
-        print(adata_filtered.shape)  # (5, 5) - cells 0,1,2,4 match the criteria
+        print(adata_filtered.shape)  # (4, 5) - cells 0,1,2,4 match the criteria
 
     """
+    if axis not in (0, 1):
+        raise ValueError("Invalid 'axis' parameter, must be 0 or 1.")
+
     metadata_to_filter = cast("pd.DataFrame", adata.obs if axis == 0 else adata.var)
     filter_mask = _filter_by_dict(metadata_to_filter, filter_dict, logic)
 
     if action == "drop":
         filter_mask = ~filter_mask
 
-    if axis == 0:
-        adata = adata[filter_mask, :]
-    elif axis == 1:
-        adata = adata[:, filter_mask]
-    else:
-        raise ValueError("Invalid 'axis' parameter, must be 0 or 1.")
-
-    return adata
+    adata = _subset_adata(adata, filter_mask, axis=axis, inplace=inplace)
+    return None if inplace else adata
 
 
 def _raise_nonoverlapping_indices(
@@ -1063,6 +1119,7 @@ def _count_or_fraction_missing(
     return nan.sum(axis=0) if is_count_mode else nan.mean(axis=0)
 
 
+@warn_future_default("inplace", Deprecation("0.6.0", "It will change to `True` in version 0.7.0."))
 def filter_data_completeness(
     adata: ad.AnnData,
     max_missing_fraction: float | None = None,
@@ -1072,8 +1129,10 @@ def filter_data_completeness(
     keep_strategy: Literal["any", "all"] = "all",
     action: Literal["flag", "drop"] = "flag",
     var_colname: str = "passed_threshold_missing_values",
+    *,
+    inplace: bool | None = None,
     **kwargs,
-) -> ad.AnnData:
+) -> ad.AnnData | None:
     """Filter features based on missing values.
 
     The missingness threshold is given either as a fraction (`max_missing_fraction`) or as an
@@ -1122,14 +1181,18 @@ def filter_data_completeness(
         features that do not pass the threshold are dropped from the AnnData object.
     var_colname
         Name of the `adata.var` boolean column to add if action is `flag`.
+    inplace
+        If `True`, modifies `adata` inplace and returns `None`. If `False`, returns a modified copy
+        of `adata` and leaves `adata` unchanged. If `None` (default), `flag` adds the column to `adata`
+        and returns `adata`, whereas `drop` leaves `adata` unchanged and returns a filtered copy.
+
+        .. versionchanged:: 0.7.0
+            The default will change to `True`.
 
     Returns
     -------
-    AnnData
-        AnnData object with either a new `adata.var` column added (if `flag`)
-        or filtered features (if `drop`).
-        Note that `flag` adds the column to the object that was passed in and returns that same
-        object, whereas `drop` leaves the input untouched and returns a filtered copy.
+    If `inplace=True`, `None`. Otherwise, an AnnData object with either a new `adata.var` column added
+    (if `flag`) or filtered features (if `drop`)
 
     Raises
     ------
@@ -1167,15 +1230,15 @@ def filter_data_completeness(
 
         # Mark which features have <=30% missing values in `adata.var`, without dropping any:
         # prot2 (50% missing) is marked False, the rest True
-        adata = apt.pp.filter_data_completeness(adata, max_missing_fraction=0.3, action="flag")
+        adata = apt.pp.filter_data_completeness(adata, max_missing_fraction=0.3, action="flag", inplace=False)
 
         # Drop features with more than 1 missing value: removes prot2
-        adata = apt.pp.filter_data_completeness(adata, max_missing_count=1, action="drop")
+        adata = apt.pp.filter_data_completeness(adata, max_missing_count=1, action="drop", inplace=False)
 
         # Consider missingness in group B only: removes prot3, which is missing in 1 of the 2
         # group-B samples (50%) even though it is only 25% missing overall
         adata = apt.pp.filter_data_completeness(
-            adata, max_missing_fraction=0.3, group_column="group", groups=["B"], action="drop"
+            adata, max_missing_fraction=0.3, group_column="group", groups=["B"], action="drop", inplace=False
         )
 
     Groupwise filtering — `keep_strategy` controls how per-group results are combined:
@@ -1183,17 +1246,21 @@ def filter_data_completeness(
     .. code-block:: python
 
         # No grouping: keep features with ≤50% missingness across the whole study
-        apt.pp.filter_data_completeness(adata, max_missing_fraction=0.5)
+        apt.pp.filter_data_completeness(adata, max_missing_fraction=0.5, inplace=True)
 
         # Logical AND (default): keep features with ≤50% missingness in *every* condition.
         # A feature with 5/5 missing in condition A and 0/995 missing in condition B is removed
         # despite being 99.5% complete overall.
-        apt.pp.filter_data_completeness(adata, max_missing_fraction=0.5, group_column="condition", keep_strategy="all")
+        apt.pp.filter_data_completeness(
+            adata, max_missing_fraction=0.5, group_column="condition", keep_strategy="all", inplace=True
+        )
 
         # Logical OR: keep features with ≤50% missingness in *at least one* condition.
         # Retains condition-specific features, which are often the most interesting
         # candidates in clinical studies.
-        apt.pp.filter_data_completeness(adata, max_missing_fraction=0.5, group_column="condition", keep_strategy="any")
+        apt.pp.filter_data_completeness(
+            adata, max_missing_fraction=0.5, group_column="condition", keep_strategy="any", inplace=True
+        )
     """
     # Checked first so that a stale `max_missing=...` call gets the migration hint rather than
     # the unrelated "exactly one threshold" error below.
@@ -1234,8 +1301,10 @@ def filter_data_completeness(
 
     # depending on action, either flag or drop features
     if action == "drop":
-        adata = adata[:, keep_mask].copy()
+        adata = _subset_adata(adata, keep_mask, axis=1, inplace=bool(inplace))
     else:
+        # Unlike `drop`, `flag` modifies the passed object by default (`inplace=None`)
+        adata = adata.copy() if inplace is False else adata
         adata.var[var_colname] = keep_mask
 
     n_dropped = (~keep_mask).sum()
@@ -1243,4 +1312,4 @@ def filter_data_completeness(
     logger.info(
         f"pp.filter_data_completeness(): {action} {n_dropped} / {keep_mask.size} features with >{threshold_desc}."
     )
-    return adata
+    return None if inplace else adata
