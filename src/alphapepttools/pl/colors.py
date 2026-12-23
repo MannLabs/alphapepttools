@@ -50,19 +50,13 @@ def show_rgba_color_list(colors: list) -> None:
     --------
     Visualize a custom color palette:
 
-    .. code-block:: python
-
-        colors = [(1.0, 0.0, 0.0, 1.0), (0.0, 1.0, 0.0, 1.0), (0.0, 0.0, 1.0, 1.0)]
-        show_rgba_color_list(colors)
+    >>> colors = [(1.0, 0.0, 0.0, 1.0), (0.0, 1.0, 0.0, 1.0), (0.0, 0.0, 1.0, 1.0)]
+    >>> apt.pl.show_rgba_color_list(colors)
 
     Inspect colors from a colormap:
 
-    .. code-block:: python
-
-        from alphapepttools.pl.colors import BaseColormaps
-
-        cmap_colors = BaseColormaps.get("sequential", n=5)
-        show_rgba_color_list(cmap_colors)
+    >>> cmap_colors = apt.pl.BaseColormaps.get("sequential", n=5)
+    >>> apt.pl.show_rgba_color_list(cmap_colors)
 
     """
     fig, ax = plt.subplots(figsize=(np.min([len(colors), 10]), 1))
@@ -100,17 +94,15 @@ def _lighten_color(
     --------
     Lighten a red color:
 
-    .. code-block:: python
-
-        red = (1.0, 0.0, 0.0, 1.0)
-        light_red = _lighten_color(red, factor=0.3)
+    >>> red = (1.0, 0.0, 0.0, 1.0)
+    >>> _lighten_color(red, factor=0.3)
+    (1.0, 0.3, 0.3, 1.0)
 
     Darken a blue color:
 
-    .. code-block:: python
-
-        blue = (0.0, 0.0, 1.0)
-        dark_blue = _lighten_color(blue, factor=-0.5)
+    >>> blue = (0.0, 0.0, 1.0)
+    >>> _lighten_color(blue, factor=-0.5)
+    (0.0, 0.0, 0.5)
 
     """
     if len(color) == 4:  # noqa: PLR2004
@@ -168,20 +160,17 @@ def clip_colormap(
     --------
     Clip the devon colormap to avoid very dark colors:
 
-    .. code-block:: python
+    >>> import cmcrameri.cm as cmc
+    >>> clipped = clip_colormap(cmc.devon, lowpoint=0, highpoint=0.8)
+    >>> clipped(1.0) == cmc.devon(0.8)
+    True
 
-        import cmcrameri.cm as cmc
+    Restrict a colormap to its middle range:
 
-        clipped = clip_colormap(cmc.devon, lowpoint=0, highpoint=0.8)
-
-    Create a symmetric diverging colormap from the middle range:
-
-    .. code-block:: python
-
-        import matplotlib.pyplot as plt
-
-        viridis = plt.get_cmap("viridis")
-        mid_range = clip_colormap(viridis, lowpoint=0.2, highpoint=0.8)
+    >>> viridis = plt.get_cmap("viridis")
+    >>> mid_range = clip_colormap(viridis, lowpoint=0.2, highpoint=0.8)
+    >>> mid_range(0.0) == viridis(0.2)
+    True
 
     """
     new_colors = cmap(np.linspace(lowpoint, highpoint, n))
@@ -214,17 +203,13 @@ def _cycle_palette(
     --------
     Extend a 3-color palette to 5 colors:
 
-    .. code-block:: python
-
-        palette = ["red", "green", "blue"]
-        extended = _cycle_palette(palette, n=5)  # ["red", "green", "blue", "red", "green"]
+    >>> _cycle_palette(["red", "green", "blue"], n=5)
+    ['red', 'green', 'blue', 'red', 'green']
 
     Request fewer colors than available:
 
-    .. code-block:: python
-
-        palette = ["red", "green", "blue", "yellow"]
-        subset = _cycle_palette(palette, n=2)  # ["red", "green"]
+    >>> _cycle_palette(["red", "green", "blue", "yellow"], n=2)
+    ['red', 'green']
 
     """
     if n > len(palette):
@@ -268,29 +253,23 @@ def _get_colors_from_cmap(
 
     Examples
     --------
-    Extract 5 evenly spaced colors from a colormap:
+    Extract 5 evenly spaced colors from a colormap as a list of RGBA tuples:
 
-    .. code-block:: python
+    >>> colors = _get_colors_from_cmap("viridis", 5)
+    >>> len(colors)
+    5
 
-        colors = _get_colors_from_cmap("viridis", 5)
-        # Returns list of 5 RGBA tuples
+    Map continuous data to colors preserving array shape, the last dimension is RGBA:
 
-    Map continuous data to colors preserving array shape:
-
-    .. code-block:: python
-
-        import numpy as np
-
-        data = np.random.rand(3, 4)
-        colors = _get_colors_from_cmap("Spectral", data)
-        # Returns (3, 4, 4) array where last dimension is RGBA
+    >>> data = np.array([[0.0, 0.2, 0.4], [0.6, 0.8, 1.0]])
+    >>> _get_colors_from_cmap("Spectral", data).shape
+    (2, 3, 4)
 
     Single color from a colormap:
 
-    .. code-block:: python
-
-        color = _get_colors_from_cmap("Spectral", 1)
-        # [(0.619..., 0.003..., 0.258..., 1.0)]
+    >>> colors = _get_colors_from_cmap("Spectral", 1)
+    >>> [round(float(channel), 3) for channel in colors[0]]
+    [0.62, 0.004, 0.259, 1.0]
 
     """
     cmap = plt.get_cmap(cmap_name)
@@ -324,13 +303,12 @@ def _base_qualitative_colorscale() -> list:
 
     Examples
     --------
-    Retrieve the base qualitative colorscale:
+    Retrieve and display the base qualitative colorscale:
 
-    .. code-block:: python
-
-        colors = _base_qualitative_colorscale()
-        # Returns 9 carefully selected RGBA colors
-        show_rgba_color_list(colors)
+    >>> colors = _base_qualitative_colorscale()
+    >>> len(colors)
+    9
+    >>> show_rgba_color_list(colors)
 
     """
     colors = _get_colors_from_cmap("Spectral", 12)
@@ -366,13 +344,12 @@ def _perceptually_uniform_qualitative_colorscale() -> list:
 
     Examples
     --------
-    Retrieve the perceptually uniform qualitative colorscale:
+    Retrieve and display the perceptually uniform qualitative colorscale:
 
-    .. code-block:: python
-
-        colors = _perceptually_uniform_qualitative_colorscale()
-        # Returns 9 perceptually uniform RGBA colors
-        show_rgba_color_list(colors)
+    >>> colors = _perceptually_uniform_qualitative_colorscale()
+    >>> len(colors)
+    9
+    >>> show_rgba_color_list(colors)
 
     """
     colors = _get_colors_from_cmap(cmc.cmaps["batlow"], 9)
@@ -418,23 +395,17 @@ def get_color_mapping(values: np.ndarray, palette: list[str | tuple] | mpl.color
     --------
     Map categorical levels to a color palette:
 
-    .. code-block:: python
-
-        import numpy as np
-
-        levels = np.array(["A", "B", "C", "A", "B"])
-        palette = ["red", "green", "blue"]
-        color_dict = get_color_mapping(levels, palette)
+    >>> levels = np.array(["A", "B", "C", "A", "B"])
+    >>> color_dict = apt.pl.get_color_mapping(levels, ["red", "green", "blue"])
+    >>> color_dict["A"], color_dict["B"], color_dict["C"]
+    ('red', 'green', 'blue')
 
     Map using a matplotlib colormap:
 
-    .. code-block:: python
-
-        import matplotlib.pyplot as plt
-
-        levels = np.array(["low", "medium", "high"])
-        cmap = plt.get_cmap("viridis")
-        color_dict = get_color_mapping(levels, cmap)
+    >>> levels = np.array(["low", "medium", "high"])
+    >>> color_dict = apt.pl.get_color_mapping(levels, plt.get_cmap("viridis"))
+    >>> len(color_dict)
+    3
 
     """
     values = pd.unique(values.astype(str))
@@ -480,13 +451,12 @@ def _base_binary_colorscale() -> list:
 
     Examples
     --------
-    Retrieve the binary colorscale:
+    Retrieve and display the binary colorscale:
 
-    .. code-block:: python
-
-        colors = _base_binary_colorscale()
-        # Returns 2 high-contrast RGBA colors
-        show_rgba_color_list(colors)
+    >>> colors = _base_binary_colorscale()
+    >>> len(colors)
+    2
+    >>> show_rgba_color_list(colors)
 
     """
     colors_left = _get_colors_from_cmap("cmc.batlow", 10)
@@ -550,35 +520,29 @@ class BaseColors:
 
         Examples
         --------
-        Get a default color:
+        Get a default color as RGBA tuple:
 
-        .. code-block:: python
-
-            from alphapepttools.pl.colors import BaseColors
-
-            red_color = BaseColors.get("red")
-            # Returns RGBA tuple for red
+        >>> red_color = apt.pl.BaseColors.get("red")
+        >>> len(red_color)
+        4
 
         Get a lightened color:
 
-        .. code-block:: python
+        >>> light_blue = apt.pl.BaseColors.get("blue", lighten=0.3)
+        >>> light_blue != apt.pl.BaseColors.get("blue")
+        True
 
-            light_blue = BaseColors.get("blue", lighten=0.3)
-            # Returns lightened version of blue
+        Get a color with custom alpha, e.g. red with 50% transparency:
 
-        Get a color with custom alpha:
-
-        .. code-block:: python
-
-            transparent_red = BaseColors.get("red", alpha=0.5)
-            # Returns red with 50% transparency
+        >>> transparent_red = apt.pl.BaseColors.get("red", alpha=0.5)
+        >>> transparent_red[3]
+        0.5
 
         Use matplotlib color names:
 
-        .. code-block:: python
-
-            color = BaseColors.get("coral")
-            # Retrieves matplotlib's coral color
+        >>> from matplotlib.colors import to_rgba
+        >>> apt.pl.BaseColors.get("coral") == to_rgba("coral")
+        True
 
         """
         # First, avoid trying to map RGBA tuples to colors
@@ -651,28 +615,23 @@ class BasePalettes:
 
         Examples
         --------
-        Get a default palette:
+        Get 5 colors from a default palette:
 
-        .. code-block:: python
+        >>> colors = apt.pl.BasePalettes.get("qualitative", n=5)
+        >>> len(colors)
+        5
 
-            from alphapepttools.pl.colors import BasePalettes
+        Get a palette from a matplotlib colormap:
 
-            colors = BasePalettes.get("qualitative", n=5)
-            # Returns 5 colors from the qualitative palette
-
-        Get a palette from matplotlib:
-
-        .. code-block:: python
-
-            colors = BasePalettes.get("viridis", n=10)
-            # Retrieves 10 colors from the viridis colormap
+        >>> colors = apt.pl.BasePalettes.get("viridis", n=10)
+        >>> len(colors)
+        10
 
         Get binary colors for two groups:
 
-        .. code-block:: python
-
-            colors = BasePalettes.get("binary", n=2)
-            # Returns 2 high-contrast colors
+        >>> colors = apt.pl.BasePalettes.get("binary", n=2)
+        >>> len(colors)
+        2
 
         """
         palette = None
@@ -740,35 +699,29 @@ class BaseColormaps:
 
         Examples
         --------
-        Get a full colormap for continuous data:
+        Get a full colormap for continuous data, for use with imshow, contourf, etc.:
 
-        .. code-block:: python
+        >>> cmap = apt.pl.BaseColormaps.get("sequential")
+        >>> cmap.name
+        'devon'
 
-            from alphapepttools.pl.colors import BaseColormaps
+        Sample evenly-spaced discrete RGBA colors from a colormap:
 
-            cmap = BaseColormaps.get("sequential")
-            # Returns continuous colormap object for use with imshow, contourf, etc.
-
-        Sample discrete colors from a colormap:
-
-        .. code-block:: python
-
-            colors = BaseColormaps.get("sequential", n=5)
-            # Returns 5 evenly-spaced RGBA colors from sequential colormap
+        >>> colors = apt.pl.BaseColormaps.get("sequential", n=5)
+        >>> len(colors)
+        5
 
         Use a diverging colormap:
 
-        .. code-block:: python
+        >>> cmap = apt.pl.BaseColormaps.get("diverging")
+        >>> cmap.name
+        'managua_r'
 
-            cmap = BaseColormaps.get("diverging")
-            # Returns diverging colormap centered at midpoint
+        Get a clipped colormap to avoid extreme colors, here the sequential colormap with the darkest 20% removed:
 
-        Get clipped colormap to avoid extreme colors:
-
-        .. code-block:: python
-
-            cmap = BaseColormaps.get("sequential_clipped")
-            # Returns sequential colormap with darkest 20% removed
+        >>> cmap = apt.pl.BaseColormaps.get("sequential_clipped")
+        >>> cmap.name
+        'devon_trunc'
 
         """
         colormap = None
@@ -870,35 +823,26 @@ class MappedColormaps:
 
         Examples
         --------
-        Transform 1D data to colors:
+        Transform 1D data to an array of RGBA colors. The outlier 100 does not dominate the color range:
 
-        .. code-block:: python
-
-            import numpy as np
-            from alphapepttools.pl.colors import MappedColormaps
-
-            data = np.array([1, 2, 3, 100])  # 100 is outlier
-            mapper = MappedColormaps(cmap="sequential", percentile=(5, 95))
-            colors = mapper.fit_transform(data)
-            # Returns (4, 4) array of RGBA colors
+        >>> data = np.array([1, 2, 3, 100])
+        >>> mapper = apt.pl.MappedColormaps(cmap="sequential", percentile=(5, 95))
+        >>> mapper.fit_transform(data).shape
+        (4, 4)
 
         Transform 2D heatmap data:
 
-        .. code-block:: python
-
-            data = np.random.randn(10, 10)
-            mapper = MappedColormaps(cmap="diverging")
-            colors = mapper.fit_transform(data)
-            # Returns (10, 10, 4) array of RGBA colors
+        >>> data = np.arange(12).reshape(3, 4)
+        >>> mapper = apt.pl.MappedColormaps(cmap="diverging")
+        >>> mapper.fit_transform(data).shape
+        (3, 4, 4)
 
         Get hex colors for plotting:
 
-        .. code-block:: python
-
-            data = np.array([1, 2, 3, 4, 5])
-            mapper = MappedColormaps(cmap="sequential")
-            hex_colors = mapper.fit_transform(data, as_hex=True)
-            # Returns array of hex strings like ['#1a2b3c', ...]
+        >>> data = np.array([1, 2, 3])
+        >>> mapper = apt.pl.MappedColormaps(cmap="sequential")
+        >>> mapper.fit_transform(data, as_hex=True).tolist()
+        ['#2c1a4cff', '#7e8fddff', '#ffffffff']
 
         """
         return self.fit(data).transform(data, as_hex=as_hex)
@@ -940,10 +884,10 @@ class MappedColormaps:
         --------
         Pin the colormap to fixed bounds without any data:
 
-        .. code-block:: python
-
-            mapper = MappedColormaps(cmap="cmc.vik")
-            mapper.fit(vmin=0, vmax=1)
+        >>> mapper = apt.pl.MappedColormaps(cmap="cmc.vik")
+        >>> mapper = mapper.fit(vmin=0, vmax=1)
+        >>> mapper.vmin, mapper.vmax
+        (0, 1)
 
         """
         if data is not None:
@@ -1053,30 +997,24 @@ def invert_color(
 
     Examples
     --------
-    Invert an RGBA tuple:
+    Invert an RGBA tuple, red becomes cyan:
 
-    .. code-block:: python
+    >>> from alphapepttools.pl.colors import invert_color
+    >>> inverted = invert_color((1.0, 0.0, 0.0, 1.0))
+    >>> tuple(float(channel) for channel in inverted)
+    (0.0, 1.0, 1.0, 1.0)
 
-        from alphapepttools.pl.colors import invert_color
+    Invert a color name, blue becomes yellow:
 
-        red = (1.0, 0.0, 0.0, 1.0)
-        inverted = invert_color(red)
-        # Returns (0.0, 1.0, 1.0, 1.0) - cyan
-
-    Invert a color name:
-
-    .. code-block:: python
-
-        inverted = invert_color("blue")
-        # Returns hex string for inverted blue (yellow)
+    >>> inverted = invert_color("blue")
+    >>> tuple(float(channel) for channel in inverted)
+    (1.0, 1.0, 0.0, 1.0)
 
     Invert a hex color:
 
-    .. code-block:: python
-
-        inverted = invert_color("#FF5733")
-        # Returns hex string for inverted color
-
+    >>> inverted = invert_color("#FF5733")
+    >>> tuple(round(float(channel), 2) for channel in inverted)
+    (0.0, 0.66, 0.8, 1.0)
     """
     if isinstance(color, str):
         color = mpl_colors.to_rgba(color)

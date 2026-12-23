@@ -46,31 +46,23 @@ class PlotSettings:
     --------
     Access plot settings globally:
 
-    .. code-block:: python
+    >>> from alphapepttools.pl import defaults
+    >>> defaults.plot_settings.font_sizes["large"]
+    7
 
-        from alphapepttools.pl import defaults
+    Export settings for inspection or serialization, which lists all available setting categories:
 
-        # Access current settings
-        print(defaults.plot_settings.font_sizes["large"])  # 7
+    >>> config = defaults.plot_settings.to_dict()
+    >>> sorted(config)
+    ['axes', 'font_sizes', 'highlight_colors', 'legend', 'linewidths', 'marker_sizes',
+     'na_color', 'na_identifiers', 'preset_sizes', 'resolution']
 
-    Export settings for inspection or serialization:
+    Create a custom PlotSettings instance with a higher resolution and thicker lines:
 
-    .. code-block:: python
-
-        from alphapepttools.pl import defaults
-
-        config = defaults.plot_settings.to_dict()
-        print(config.keys())  # Display all available setting categories
-
-    Create a custom PlotSettings instance:
-
-    .. code-block:: python
-
-        from alphapepttools.pl.defaults import PlotSettings
-
-        custom_settings = PlotSettings()
-        custom_settings.resolution["dpi"] = 600  # Higher resolution
-        custom_settings.linewidths["medium"] = 1.0  # Thicker lines
+    >>> from alphapepttools.pl.defaults import PlotSettings
+    >>> custom_settings = PlotSettings()
+    >>> custom_settings.resolution["dpi"] = 600
+    >>> custom_settings.linewidths["medium"] = 1.0
 
     Notes
     -----
@@ -150,25 +142,18 @@ class PlotSettings:
         --------
         Access and inspect current plot settings:
 
-        .. code-block:: python
+        >>> from alphapepttools.pl import defaults
+        >>> config = defaults.plot_settings.to_dict()
+        >>> config["font_sizes"]
+        {'small': 5, 'medium': 6, 'large': 7}
 
-            from alphapepttools.pl import defaults
+        The returned dictionary references the live settings, modifying it changes the settings object:
 
-            config = defaults.plot_settings.to_dict()
-            print(config["font_sizes"])  # {'small': 5, 'medium': 6, 'large': 7}
-
-        Use settings for custom configuration:
-
-        .. code-block:: python
-
-            from alphapepttools.pl import defaults
-
-            # Get current settings
-            config = defaults.plot_settings.to_dict()
-
-            # Modify specific settings
-            config["font_sizes"]["large"] = 14
-            config["highlight_colors"]["high"] = "#ff0000"
+        >>> settings = defaults.PlotSettings()
+        >>> config = settings.to_dict()
+        >>> config["font_sizes"]["large"] = 14
+        >>> settings.font_sizes["large"]
+        14
 
         """
         return {key: value for key, value in self.__dict__.items() if not key.startswith("__")}
