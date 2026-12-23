@@ -532,9 +532,9 @@ def _get_plot_lims(
     >>> left, right = _get_plot_lims(values, 1.5, sym="max")
     >>> float(left), float(right)
     (-4.5, 4.5)
-    >>> left, right = _get_plot_lims(values, 1.1, set_left=0)
+    >>> left, right = _get_plot_lims(values, 1.5, set_left=0)
     >>> float(left), float(right)
-    (0.0, 3.3)
+    (0.0, 4.5)
     """
     # Convert to Series for graceful handling of NaNs
     series = pd.Series(values)
