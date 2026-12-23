@@ -2289,9 +2289,8 @@ def plot_pca(
     ...     legend="auto",
     ... )
 
-    PCA with custom PC axes (PC2 and PC3) and labels:
+    PCA with custom PC axes (PC2 and PC3), labeled by replicate:
 
-    >>> adata_large.obs["sample_id"] = adata_large.obs_names
     >>> fig, ax = plt.subplots()
     >>> apt.pl.plot_pca(
     ...     data=adata_large,
@@ -2299,7 +2298,7 @@ def plot_pca(
     ...     x_column=2,
     ...     y_column=3,
     ...     label=True,
-    ...     label_column="sample_id",
+    ...     label_column="replicate",
     ...     color_map_column="condition",
     ...     color_dict={"control": "gray", "treated": "red"},
     ... )
