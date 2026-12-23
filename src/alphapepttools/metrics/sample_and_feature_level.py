@@ -4,9 +4,13 @@ import warnings
 
 import anndata as ad
 import numpy as np
+import pandas as pd
 
 from alphapepttools._layers import _resolve_axis, get_matrix, validate_layer
-from alphapepttools.pp.transform import _detect_special_values
+from alphapepttools.metrics.feature_level import METRICS_KEY, _set_nested_dict
+from alphapepttools.pp.transform import _detect_special_values, _special_value_masks
+
+SPECIAL_VALUES_KEY = "special_values"
 
 
 def total_intensity(
@@ -184,6 +188,77 @@ def fraction_complete(
             adata.obs[column] = result
         else:
             adata.var[column] = result
+        return None
+    return result
+
+
+def special_values(
+    adata: ad.AnnData,
+    *,
+    layer: str | None = None,
+    inplace: bool = True,
+) -> pd.DataFrame | None:
+    """Count special values in the data matrix.
+
+    Special values are values that are not valid abundance measurements. They are counted per category:
+
+    - ``nan``: NaN values
+    - ``zero``: Zero values
+    - ``negative``: Negative values, including negative infinity
+    - ``inf``: Positive infinity
+    - ``negative_inf``: Negative infinity
+
+    Parameters
+    ----------
+    adata
+        AnnData object
+    layer
+        Name of the layer to use. If None (default), the data matrix X is used.
+    inplace
+        If True (default), adds the result to ``adata.uns["metrics"]["special_values"]``.
+        If False, returns the result without modifying adata.
+
+    Returns
+    -------
+    pd.DataFrame | None
+        If inplace is False, returns a DataFrame indexed by special value category with a single
+        column ``count``. If inplace is True, modifies adata inplace and returns None.
+
+    Raises
+    ------
+    ValueError
+        If `layer` is not in `adata.layers`
+
+    Examples
+    --------
+    .. code-block:: python
+
+        import anndata as ad
+        import numpy as np
+        import alphapepttools as apt
+
+        adata = ad.AnnData(X=np.array([[100.0, 0.0, np.nan], [50.0, -5.0, np.inf]]))
+
+        apt.metrics.special_values(adata, inplace=False)
+        #               count
+        # special_value
+        # nan               1
+        # zero              1
+        # negative          1
+        # inf               1
+        # negative_inf      0
+    """
+    validate_layer(adata, layer)
+
+    data = get_matrix(adata, layer)
+    counts = {category: int(mask.sum()) for category, mask in _special_value_masks(data).items()}
+
+    result = pd.DataFrame.from_dict(counts, orient="index", columns=pd.Index(["count"])).rename_axis(
+        "special_value", axis=0
+    )
+
+    if inplace:
+        adata.uns = _set_nested_dict(adata.uns, value=result, keys=[METRICS_KEY, SPECIAL_VALUES_KEY])
         return None
     return result
 
