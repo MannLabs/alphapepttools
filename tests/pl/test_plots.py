@@ -5,6 +5,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from alphapepttools.pl.colors import BasePalettes
 from alphapepttools.pl.figure import create_figure
 from alphapepttools.pl.plots import (
     PlotConfig,
@@ -14,6 +15,7 @@ from alphapepttools.pl.plots import (
     _extract_groupwise_plotting_data,
     _extract_plot_layer_specs,
     _find_iterable_kwargs,
+    add_legend_to_axes,
     drop_nan_coordinate_points,
     label_plot,
     make_scatter_config,
@@ -744,3 +746,14 @@ def test_find_iterable_kwargs_invalid_type():
     """Non-dict input raises TypeError."""
     with pytest.raises(TypeError, match="dictionary of keyword arguments"):
         _find_iterable_kwargs([1, 2, 3])
+
+
+def test_add_legend_to_axes_gives_distinct_colors_when_levels_exceed_qualitative_palette(example_ax):
+    _, ax = example_ax
+    levels = [f"level_{i:02d}" for i in range(len(BasePalettes.get("qualitative")) + 1)]
+
+    add_legend_to_axes(ax, levels=levels)
+
+    legend = ax.get_legend()
+    assert [text.get_text() for text in legend.get_texts()] == levels
+    assert len({handle.get_facecolor() for handle in legend.legend_handles}) == len(levels)

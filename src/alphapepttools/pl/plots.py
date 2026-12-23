@@ -24,7 +24,7 @@ from matplotlib.patches import Patch
 
 from alphapepttools._logging import get_logger
 from alphapepttools.pl import defaults
-from alphapepttools.pl.colors import BaseColors, BasePalettes, _get_colors_from_cmap, get_color_mapping
+from alphapepttools.pl.colors import BaseColormaps, BaseColors, BasePalettes, _get_colors_from_cmap, get_color_mapping
 from alphapepttools.pl.figure import create_figure, label_axes
 from alphapepttools.pp.data import (
     _tolist,
@@ -95,53 +95,55 @@ def _extract_groupwise_plotting_data(
     --------
     Group by categorical column:
 
-    .. code-block:: python
+    >>> df = pd.DataFrame({"treatment": ["A", "A", "B", "B", "C"], "intensity": [1, 2, 3, 4, 5]})
+    >>> data_lists, labels, positions, color_keys = _extract_groupwise_plotting_data(
+    ...     df, grouping_column="treatment", value_column="intensity"
+    ... )
+    >>> data_lists
+    [[1, 2], [3, 4], [5]]
+    >>> labels
+    ['A', 'B', 'C']
+    >>> positions
+    [0.0, 1.0, 2.0]
 
-        df = pd.DataFrame({"treatment": ["A", "A", "B", "B", "C"], "intensity": [1, 2, 3, 4, 5]})
+    Without a subgroup, the color keys are the same as the labels:
 
-        data_lists, labels, positions, color_keys = _extract_groupwise_plotting_data(
-            df, grouping_column="treatment", value_column="intensity"
-        )
-        # data_lists: [[1, 2], [3, 4], [5]]
-        # labels: ['A', 'B', 'C']
-        # positions: [0.0, 1.0, 2.0]
-        # color_keys: ['A', 'B', 'C']    (same as labels when no subgroup)
+    >>> color_keys
+    ['A', 'B', 'C']
 
-    Compare multiple columns directly:
+    Compare multiple columns directly, each column becomes a group for comparison:
 
-    .. code-block:: python
+    >>> df = pd.DataFrame({"Protein1": [1, 2, 3], "Protein2": [4, 5, 6], "Protein3": [7, 8, 9]})
+    >>> data_lists, labels, positions, color_keys = _extract_groupwise_plotting_data(
+    ...     df, direct_columns=["Protein1", "Protein2", "Protein3"]
+    ... )
+    >>> labels
+    ['Protein1', 'Protein2', 'Protein3']
+    >>> positions
+    [0.0, 1.0, 2.0]
 
-        df = pd.DataFrame({"Protein1": [1, 2, 3], "Protein2": [4, 5, 6], "Protein3": [7, 8, 9]})
+    Group with a subgroup column (two conditions per precursor). There is one label per cell,
+    which the plot deduplicates for the ticks:
 
-        data_lists, labels, positions, color_keys = _extract_groupwise_plotting_data(
-            df, direct_columns=["Protein1", "Protein2", "Protein3"]
-        )
-        # Each column becomes a group for comparison
-        # labels: ['Protein1', 'Protein2', 'Protein3']
-        # positions: [0.0, 1.0, 2.0]
-        # color_keys: ['Protein1', 'Protein2', 'Protein3']    (same as labels when no subgroup)
-
-    Group with a subgroup column (two conditions per precursor):
-
-    .. code-block:: python
-
-        df = pd.DataFrame(
-            {
-                "precursor": ["P1", "P1", "P2", "P2"],
-                "condition": ["ctrl", "treat", "ctrl", "treat"],
-                "intensity": [1.0, 2.0, 3.0, 4.0],
-            }
-        )
-
-        data_lists, labels, positions, color_keys = _extract_groupwise_plotting_data(
-            df,
-            grouping_column="precursor",
-            value_column="intensity",
-            subgroup_column="condition",
-        )
-        # labels: ['P1', 'P1', 'P2', 'P2']         (one per cell; dedup in plot for ticks)
-        # color_keys: ['ctrl', 'treat', 'ctrl', 'treat']
-        # positions: [-0.25, 0.25, 0.75, 1.25]    (with default width=0.5)
+    >>> df = pd.DataFrame(
+    ...     {
+    ...         "precursor": ["P1", "P1", "P2", "P2"],
+    ...         "condition": ["ctrl", "treat", "ctrl", "treat"],
+    ...         "intensity": [1.0, 2.0, 3.0, 4.0],
+    ...     }
+    ... )
+    >>> data_lists, labels, positions, color_keys = _extract_groupwise_plotting_data(
+    ...     df,
+    ...     grouping_column="precursor",
+    ...     value_column="intensity",
+    ...     subgroup_column="condition",
+    ... )
+    >>> labels
+    ['P1', 'P1', 'P2', 'P2']
+    >>> color_keys
+    ['ctrl', 'treat', 'ctrl', 'treat']
+    >>> positions
+    [-0.2, 0.2, 0.8, 1.2]
     """
     # Handle 'wide format' case, where direct_columns is set and column labels directly become x-axis groups
     if direct_columns is not None:
@@ -242,22 +244,17 @@ def add_lines(
 
     Examples
     --------
-    Add significance thresholds to a volcano plot:
+    Add significance thresholds to a volcano plot, i.e. fold-change thresholds and a p-value threshold:
 
-    .. code-block:: python
-
-        # Add fold-change thresholds
-        add_lines(ax, intercepts=[-1, 1], linetype="vline", color="red", linestyle=":")
-
-        # Add p-value threshold
-        add_lines(ax, intercepts=-np.log10(0.05), linetype="hline", color="blue", linestyle="--")
+    >>> apt.pl.add_lines(ax, intercepts=[-1, 1], linetype="vline", color="red", linestyle=":")
+    >>> apt.pl.add_lines(ax, intercepts=-np.log10(0.05), linetype="hline", color="blue", linestyle="--")
+    >>> len(ax.lines)
+    3
 
     Add zero reference to bar plot:
 
-    .. code-block:: python
-
-        ax.bar(x, heights)
-        add_lines(ax, intercepts=0, linetype="hline", color="black")
+    >>> _ = ax.bar([0, 1, 2], [1, -1, 2])
+    >>> apt.pl.add_lines(ax, intercepts=0, linetype="hline", color="black")
     """
     if linetype not in ["vline", "hline"]:
         raise ValueError("linetype must be 'vline' or 'hline'")
@@ -305,14 +302,15 @@ def make_legend_patches(
     list[:class:`matplotlib.patches.Patch`]
         List of colored patches with labels
 
-    Example
-    -------
-    .. code-block:: python
+    Examples
+    --------
+    Create patches for a categorical legend:
 
-        # Create patches for categorical legend
-        color_dict = {"Control": "blue", "Treatment": "red", "Knockout": "green"}
-        patches = make_legend_patches(color_dict)
-        ax.legend(handles=patches)
+    >>> color_dict = {"Control": "blue", "Treatment": "red", "Knockout": "green"}
+    >>> patches = make_legend_patches(color_dict)
+    >>> [patch.get_label() for patch in patches]
+    ['Control', 'Treatment', 'Knockout']
+    >>> _ = ax.legend(handles=patches)
     """
     patches = []
     for value, color in color_dict.items():
@@ -351,14 +349,14 @@ def add_legend_to_axes_from_patches(
         swatches match the transparency of e.g. bars/boxes/violins) and is
         not forwarded to `ax.legend()`.
 
-    Example
-    -------
-    .. code-block:: python
+    Examples
+    --------
+    The legend uses the config font sizes for text and title:
 
-        color_dict = {"WT": "blue", "KO": "red"}
-        patches = make_legend_patches(color_dict)
-        add_legend_to_axes_from_patches(ax, patches, title="Genotype", loc="upper right")
-        # Legend will use config font sizes for text and title
+    >>> patches = make_legend_patches({"WT": "blue", "KO": "red"})
+    >>> apt.pl.add_legend_to_axes_from_patches(ax, patches, title="Genotype", loc="upper right")
+    >>> ax.get_legend().get_title().get_text()
+    'Genotype'
     """
     # Apply alpha to the patches so swatches match the plotted artists' transparency
     alpha = kwargs.pop("alpha", None)
@@ -407,38 +405,37 @@ def add_legend_to_axes(
 
     Examples
     --------
-    List with automatic colors from palette:
+    List with automatic colors from the qualitative palette. Colors are assigned to the sorted levels:
 
-    .. code-block:: python
+    >>> apt.pl.add_legend_to_axes(ax, levels=["Control", "Treatment", "Recovery"], title="Condition")
+    >>> [text.get_text() for text in ax.get_legend().get_texts()]
+    ['Control', 'Recovery', 'Treatment']
 
-        # Automatic qualitative palette
-        levels = ["Control", "Treatment", "Recovery"]
-        add_legend_to_axes(ax, levels=levels, title="Condition")
+    List with a custom palette. As the colors are assigned to the sorted levels, "Het" is lightblue,
+    "KO" is red and "WT" is blue:
 
-        # Custom palette
-        levels = ["WT", "Het", "KO"]
-        palette = ["blue", "lightblue", "red"]
-        add_legend_to_axes(ax, levels=levels, palette=palette)
+    >>> apt.pl.add_legend_to_axes(ax, levels=["WT", "Het", "KO"], palette=["lightblue", "red", "blue"])
+    >>> [text.get_text() for text in ax.get_legend().get_texts()]
+    ['Het', 'KO', 'WT']
 
-        # Many levels trigger sequential palette
-        levels = [f"Sample_{i}" for i in range(20)]
-        add_legend_to_axes(ax, levels=levels)  # Switches to sequential
+    With more levels than qualitative colors, the sequential colormap is used:
+
+    >>> apt.pl.add_legend_to_axes(ax, levels=[f"Sample_{i}" for i in range(20)])
+    >>> len(ax.get_legend().get_texts())
+    20
 
     Dict with explicit color mapping:
 
-    .. code-block:: python
+    >>> color_dict = {"Significant": "red", "Not significant": "gray", "Borderline": "orange"}
+    >>> apt.pl.add_legend_to_axes(ax, levels=color_dict, title="Status")
+    >>> [text.get_text() for text in ax.get_legend().get_texts()]
+    ['Significant', 'Not significant', 'Borderline']
 
-        # Direct color specification
-        color_dict = {"Significant": "red", "Not significant": "gray", "Borderline": "orange"}
-        add_legend_to_axes(ax, levels=color_dict, title="Status")
+    Using an existing matplotlib legend:
 
-    Using existing matplotlib legend:
-
-    .. code-block:: python
-
-        # Pass pre-created legend
-        existing_legend = ax.legend(["A", "B"], loc="upper left")
-        add_legend_to_axes(other_ax, legend=existing_legend)
+    >>> _ = ax.plot([1, 2], label="A")
+    >>> existing_legend = ax.legend(loc="upper left")
+    >>> apt.pl.add_legend_to_axes(ax, legend=existing_legend)
     """
     if isinstance(legend, Legend):
         ax.add_artist(legend)
@@ -450,10 +447,12 @@ def add_legend_to_axes(
         elif isinstance(levels, list):
             unique_levels = np.unique(levels)
             if palette is None:
-                palette = BasePalettes.get("qualitative")
-                if len(unique_levels) > len(palette):
-                    palette = BasePalettes.get("sequential")
-            color_dict = get_color_mapping(unique_levels, palette)
+                qualitative_palette = BasePalettes.get("qualitative")
+                has_enough_colors = len(unique_levels) <= len(qualitative_palette)
+                level_palette = qualitative_palette if has_enough_colors else BaseColormaps.get("sequential")
+            else:
+                level_palette = palette
+            color_dict = get_color_mapping(unique_levels, level_palette)
             patches = make_legend_patches(color_dict)
             add_legend_to_axes_from_patches(ax, patches, **legend_kwargs)
         else:
@@ -586,14 +585,13 @@ def _assign_nearest_anchor_position_to_values(
     :class:`numpy.ndarray`
         Values snapped to nearest anchors
 
-    Example
-    -------
-    .. code-block:: python
+    Examples
+    --------
+    Each value is snapped to its nearest anchor:
 
-        values = np.array([1.2, 2.7, 5.1])
-        anchors = [1, 3, 5]
-        result = _assign_nearest_anchor_position_to_values(values, anchors)
-        # Returns: [1, 3, 5] - each value snapped to nearest anchor
+    >>> values = np.array([1.2, 2.7, 5.1])
+    >>> _assign_nearest_anchor_position_to_values(values, [1, 3, 5])
+    array([1, 3, 5])
     """
     if anchors is None:
         return values
@@ -661,29 +659,31 @@ def label_plot(
     --------
     Basic scatter plot with labels:
 
-    .. code-block:: python
-
-        import pandas as pd
-        from alphapepttools.pl.figure import create_figure
-        import alphapepttools as apt
-        from alphapepttools.pl import label_plot
-
-        # Sample data
-        df = pd.DataFrame({"x": [-2, -1, 0, 1, 2], "y": [3, 5, 2, 6, 4], "label": ["A", "B", "C", "D", "E"]})
-
-        fig, axm = create_figure(1, 1, figsize=(6, 4))
-        ax = axm.next()
-        apt.pl.scatter(ax=ax, data=df, x_column="x", y_column="y")
-        label_plot(ax, df["x"], df["y"], df["label"])
+    >>> df = pd.DataFrame({"x": [-2, -1, 0, 1, 2], "y": [3, 5, 2, 6, 4], "label": ["A", "B", "C", "D", "E"]})
+    >>> fig, axm = apt.pl.create_figure(1, 1, figsize=(6, 4))
+    >>> ax = axm.next()
+    >>> apt.pl.scatter(ax=ax, data=df, x_column="x", y_column="y")
+    >>> apt.pl.label_plot(ax, df, x_column="x", y_column="y", label_column="label")
+    >>> [text.get_text() for text in ax.texts]
+    ['D', 'B', 'E', 'A', 'C']
 
     With anchored labels on left and right sides:
 
-    .. code-block:: python
-
-        fig, axm = create_figure(1, 1, figsize=(6, 4))
-        ax = axm.next()
-        apt.pl.scatter(ax=ax, data=df, x_column="x", y_column="y")
-        label_plot(ax, df["x"], df["y"], df["label"], x_anchors=[-2.5, 2.5], y_display_start=4, y_padding_factor=10)
+    >>> fig, axm = apt.pl.create_figure(1, 1, figsize=(6, 4))
+    >>> ax = axm.next()
+    >>> apt.pl.scatter(ax=ax, data=df, x_column="x", y_column="y")
+    >>> apt.pl.label_plot(
+    ...     ax,
+    ...     df,
+    ...     x_column="x",
+    ...     y_column="y",
+    ...     label_column="label",
+    ...     x_anchors=[-2.5, 2.5],
+    ...     y_display_start=4,
+    ...     y_padding_factor=10,
+    ... )
+    >>> sorted({float(text.get_position()[0]) for text in ax.texts})
+    [-2.5, 2.5]
 
     """
     label_kwargs = {"fontsize": config["font_sizes"]["medium"], **(label_kwargs or {})}
