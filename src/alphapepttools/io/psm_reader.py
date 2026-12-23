@@ -40,6 +40,7 @@ def read_psm_table(
         - DIANN (`diann`)
         - MaxQuant (`maxquant`)
         - Spectronaut (`spectronaut`, parquet + tsv)
+        - FragPipe (`msfragger_psm_tsv`)
 
     Get supported search engines with `alphapepttools.io.list_available_reader(kind="psm_reader")`
 
@@ -85,8 +86,8 @@ def read_psm_table(
         - adata.var
             Stores features and feature metadata with standardized alphabase names and additional `var_columns`.
 
-    Example
-    -------
+    Examples
+    --------
 
     .. code-block:: python
 
@@ -101,6 +102,25 @@ def read_psm_table(
         # Read a non-default intensity column
         adata = at.io.read_psm_table(
             diann_path, search_engine="alphadia", level="precursors", intensity_column="Precursors.Quantity"
+        )
+
+    Read FragPipe PSM tables, one `psm.tsv` per experiment folder, into a single AnnData object:
+
+    .. code-block:: python
+
+        from pathlib import Path
+
+        import alphapepttools as at
+
+        fragpipe_dir = Path("path/to/fragpipe_output")
+        psm_files = [str(path) for path in sorted(fragpipe_dir.glob("*/psm.tsv"))]
+
+        # FragPipe PSM tables hold a single PSM-level intensity column
+        adata_peptides = at.io.read_psm_table(
+            psm_files,
+            search_engine="msfragger_psm_tsv",
+            level="peptides",
+            intensity_column="intensity",
         )
 
 

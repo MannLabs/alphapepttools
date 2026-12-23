@@ -29,6 +29,7 @@ def read_pg_table(
         - DIANN (`diann`)
         - MaxQuant (`maxquant`)
         - Spectronaut (`spectronaut`, parquet + tsv)
+        - FragPipe (`fragpipe`)
 
     See `alphabase.pg_reader` module for more information
 
@@ -90,6 +91,29 @@ def read_pg_table(
             spectronaut_path, search_engine="spectronaut", additional_column_mapping={"new_name": "name_in_pg_table"}
         )
 
+    Read Protein groups MaxLFQ intensities from a FragPipe protein table:
+
+    .. code-block:: python
+
+        fragpipe_path = "path/to/combined_protein.tsv"
+        adata = at.io.read_pg_table(fragpipe_path, search_engine="fragpipe", measurement_regex="lfq")
+
+    Read other FragPipe feature tables, such as `combined_peptide.tsv`, by passing a custom `column_mapping`.
+    The first column in the mapping is used as the feature index (`adata.var_names`) if its values are unique:
+
+    .. code-block:: python
+
+        fragpipe_peptide_path = "path/to/combined_peptide.tsv"
+        adata_peptides = at.io.read_pg_table(
+            fragpipe_peptide_path,
+            search_engine="fragpipe",
+            measurement_regex="lfq",
+            column_mapping={
+                "peptide": "Peptide Sequence",
+                "proteins": "Entry Name",
+                "uniprot_ids": "Protein ID",
+            },
+        )
 
     Get available regular expressions
 
