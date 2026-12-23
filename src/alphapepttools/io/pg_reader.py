@@ -70,6 +70,8 @@ def read_pg_table(
     --------
     The examples reading files are not executed, as they require search engine output on disk.
 
+    Read an AlphaDIA protein group matrix:
+
     >>> alphadia_path = "pg.matrix.tsv"
     >>> adata = apt.io.read_pg_table(alphadia_path, search_engine="alphadia")  # doctest: +SKIP
 
