@@ -161,12 +161,17 @@ class AnnDataFactory:
         ...     var_columns=["gene_names"],
         ...     obs_columns=["condition"],
         ... )
-        >>> adata.shape
-        (2, 3)
-        >>> adata.var["gene_names"].tolist()
-        ['GENE1', 'GENE2', 'GENE3']
-        >>> adata.obs["condition"].tolist()
-        ['control', 'treated']
+        >>> adata.var
+                      gene_names
+        protein_group
+        PROT1              GENE1
+        PROT2              GENE2
+        PROT3              GENE3
+        >>> adata.obs
+                 condition
+        raw_name
+        sample1    control
+        sample2    treated
 
         """
         # Get defaults for this reader/level, user input overrides
