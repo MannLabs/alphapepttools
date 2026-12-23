@@ -1,4 +1,5 @@
 import warnings
+from collections.abc import Callable
 
 import anndata as ad
 import numpy as np
@@ -1946,3 +1947,161 @@ def test_filter_data_completeness_unknown_group(data_test_completeness_filter):
             group_column="batch",
             groups=["nonexistent_batch"],
         )
+
+
+### Test the `inplace` argument of shape-changing functions on actual objects and views ###
+
+
+@pytest.fixture
+def adata_with_missing_values() -> ad.AnnData:
+    """AnnData with missing values in the data and the metadata, and a layer"""
+    X = np.array(
+        [
+            [1.0, np.nan, 3.0, 4.0, np.nan],
+            [2.0, 2.0, np.nan, 5.0, np.nan],
+            [3.0, 3.0, 3.0, np.nan, np.nan],
+            [4.0, 4.0, 4.0, 4.0, 1.0],
+            [5.0, np.nan, 5.0, 5.0, np.nan],
+            [6.0, 6.0, 6.0, 6.0, 2.0],
+        ]
+    )
+    obs = pd.DataFrame(
+        {
+            "batch": ["a", "a", "b", np.nan, np.nan, "c"],
+            "condition": ["ctrl", "treat", "ctrl", np.nan, "treat", "ctrl"],
+        },
+        index=[f"s{i}" for i in range(1, 7)],
+    )
+    var = pd.DataFrame({"score": [0.1, np.nan, 0.7, 0.3, 0.9]}, index=[f"f{i}" for i in range(1, 6)])
+    adata = ad.AnnData(X=X, obs=obs, var=var)
+    adata.layers["raw"] = X * 2
+    return adata
+
+
+def _assert_inplace_false_returns_modified_copy(
+    func: Callable, parent: ad.AnnData, kwargs: dict, *, as_view: bool
+) -> None:
+    """Helper function to assert that function does not return views
+
+    Assert that `inplace=False` returns a modified copy that is not a view
+    and leaves the input and its parent unchanged.
+    """
+    adata = parent[:5] if as_view else parent
+    adata_before = adata.copy()
+    parent_before = parent.copy()
+
+    result = func(adata, **kwargs, inplace=False)
+
+    assert not result.is_view
+    with pytest.raises(AssertionError):
+        assert_adata_equal(result, adata_before)
+    assert adata.is_view == as_view
+    assert_adata_equal(adata, adata_before)
+    assert_adata_equal(parent, parent_before)
+
+
+def _assert_inplace_true_matches_inplace_false(
+    func: Callable, parent: ad.AnnData, kwargs: dict, *, as_view: bool
+) -> None:
+    """Helper function to validate inplace behavior
+
+    Assert that `inplace=True` returns None and modifies the input to match the `inplace=False` result.
+    A view input becomes an actual object and its parent stays unchanged.
+    """
+    adata = parent[:5] if as_view else parent
+    expected = func(adata, **kwargs, inplace=False)
+    parent_before = parent.copy()
+
+    result = func(adata, **kwargs, inplace=True)
+
+    assert result is None
+    assert not adata.is_view
+    assert_adata_equal(adata, expected)
+    if as_view:
+        assert_adata_equal(parent, parent_before)
+
+
+@pytest.mark.parametrize("as_view", [False, True])
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"filter_dict": {"condition": ["ctrl"]}, "axis": 0},
+        {"filter_dict": {"score": (None, 0.5)}, "axis": 1, "action": "drop"},
+    ],
+)
+def test_filter_by_metadata_inplace(adata_with_missing_values, kwargs, as_view):
+    """Test that `filter_by_metadata` respects `inplace` when filtering obs and var of actual objects and views.
+
+    With `inplace=False`, it returns a modified copy that is not a view. With `inplace=True`, it returns None and
+    modifies the input. In both cases, the parent of a view stays unchanged.
+    """
+    _assert_inplace_false_returns_modified_copy(
+        apt.pp.filter_by_metadata, adata_with_missing_values, kwargs, as_view=as_view
+    )
+    _assert_inplace_true_matches_inplace_false(
+        apt.pp.filter_by_metadata, adata_with_missing_values, kwargs, as_view=as_view
+    )
+
+
+# Writing metadata to a view initializes it as an actual object, which anndata reports with a warning
+@pytest.mark.filterwarnings("ignore::anndata.ImplicitModificationWarning")
+@pytest.mark.parametrize("as_view", [False, True])
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"max_missing_fraction": 0.3, "action": "flag"},
+        {"max_missing_fraction": 0.3, "action": "drop"},
+        {"max_missing_count": 0, "group_column": "batch", "keep_strategy": "all", "action": "drop"},
+    ],
+)
+def test_filter_data_completeness_inplace(adata_with_missing_values, kwargs, as_view):
+    """Test that `filter_data_completeness` respects `inplace` when flagging and dropping features of actual objects and views.
+
+    With `inplace=False`, it returns a modified copy that is not a view. With `inplace=True`, it returns None and
+    modifies the input. In both cases, the parent of a view stays unchanged.
+    """
+    _assert_inplace_false_returns_modified_copy(
+        apt.pp.filter_data_completeness, adata_with_missing_values, kwargs, as_view=as_view
+    )
+    _assert_inplace_true_matches_inplace_false(
+        apt.pp.filter_data_completeness, adata_with_missing_values, kwargs, as_view=as_view
+    )
+
+
+# Writing metadata to a view initializes it as an actual object, which anndata reports with a warning
+@pytest.mark.filterwarnings("ignore::anndata.ImplicitModificationWarning")
+@pytest.mark.filterwarnings("ignore:pp.add_metadata:UserWarning")
+@pytest.mark.parametrize("as_view", [False, True])
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {
+            "incoming_metadata": pd.DataFrame({"age": [30, np.nan, 50, 60]}, index=["s1", "s2", "s4", "s6"]),
+            "axis": 0,
+            "keep_existing_metadata": True,
+        },
+        {
+            "incoming_metadata": pd.DataFrame({"gene": ["g1", None, "g4"]}, index=["f1", "f2", "f4"]),
+            "axis": 1,
+            "keep_data_shape": True,
+        },
+    ],
+)
+def test_add_metadata_inplace(adata_with_missing_values, kwargs, as_view):
+    """Test that `add_metadata` respects `inplace` for inner and left joins on actual objects and views.
+
+    With `inplace=False`, it returns a modified copy that is not a view. With `inplace=True`, it returns None and
+    modifies the input. In both cases, the parent of a view stays unchanged.
+    """
+    _assert_inplace_false_returns_modified_copy(apt.pp.add_metadata, adata_with_missing_values, kwargs, as_view=as_view)
+    _assert_inplace_true_matches_inplace_false(apt.pp.add_metadata, adata_with_missing_values, kwargs, as_view=as_view)
+
+
+def test_filter_by_metadata_copy_does_not_write_through(adata_with_missing_values):
+    """Modifying the result of `filter_by_metadata(..., inplace=False)` inplace leaves the original object unchanged."""
+    parent_before = adata_with_missing_values.copy()
+    filtered = apt.pp.filter_by_metadata(adata_with_missing_values, {"condition": "ctrl"}, axis=0, inplace=False)
+
+    apt.pp.nanlog(filtered)
+
+    assert_adata_equal(adata_with_missing_values, parent_before)
