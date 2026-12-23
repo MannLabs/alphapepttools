@@ -250,9 +250,8 @@ class StudyCollection:
         --------
         Load the studies that ship with alphapepttools:
 
-        >>> from pathlib import Path
-        >>> from alphapepttools.data.datasets import StudyCollection
-        >>> collection = StudyCollection.from_yaml(Path(apt.data.__file__).parent / "datasets.yaml")
+        >>> from alphapepttools.data.datasets import STUDY_CONFIG, StudyCollection
+        >>> collection = StudyCollection.from_yaml(STUDY_CONFIG)
         >>> collection.get_study("pelsa_report_diann").search_engine
         'DiaNN'
 
