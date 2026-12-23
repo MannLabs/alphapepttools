@@ -1,3 +1,5 @@
+import warnings
+
 import anndata as ad
 import numpy as np
 import pandas as pd
@@ -81,10 +83,29 @@ def test_principal_component_regression_inplace_false_leaves_adata_unchanged(ada
 def test_principal_component_regression_inplace_true_matches_inplace_false(adata_dummy, kwargs, expected_key):
     returned = principal_component_regression(adata_dummy, covariate="continuous", inplace=False)
 
-    stored_return = principal_component_regression(adata_dummy, covariate="continuous", **kwargs)
+    stored_return = principal_component_regression(adata_dummy, covariate="continuous", inplace=True, **kwargs)
 
     assert stored_return is None
     pd.testing.assert_frame_equal(adata_dummy.uns[expected_key], returned)
+
+
+def test_principal_component_regression__unset_inplace_warns_and_returns_result(adata_dummy):
+    """Until the default changes, omitting `inplace` warns and behaves like `inplace=False`"""
+    expected = principal_component_regression(adata_dummy, covariate="continuous", inplace=False)
+
+    with pytest.warns(FutureWarning, match=r"argument inplace will change.*`True` in version 0\.7\.0\. Pass `inplace`"):
+        result = principal_component_regression(adata_dummy, covariate="continuous")
+
+    pd.testing.assert_frame_equal(result, expected)
+    assert "principal_component_regression" not in adata_dummy.uns
+
+
+@pytest.mark.parametrize("inplace", [True, False])
+def test_principal_component_regression__explicit_inplace_does_not_warn(adata_dummy, *, inplace: bool):
+    """Setting `inplace` explicitly silences the warning about the changing default"""
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", FutureWarning)
+        principal_component_regression(adata_dummy, covariate="continuous", inplace=inplace)
 
 
 def test_principal_component_regression_missing_covariate(adata_dummy):

@@ -5,7 +5,10 @@ from typing import cast
 import anndata as ad
 import numpy as np
 import pandas as pd
+from scverse_misc import Deprecation
 from sklearn.linear_model import LinearRegression
+
+from alphapepttools._decorator import warn_future_default
 
 _PCA_VARIANCE_RATIO = "variance_ratio"
 _PCR_SCORE = "explained_variance"
@@ -71,6 +74,7 @@ def _pcr(principal_component_embeddings: np.ndarray, covariate: np.ndarray, expl
     )
 
 
+@warn_future_default("inplace", Deprecation("0.6.0", "It will change to `True` in version 0.7.0."))
 def principal_component_regression(
     adata: ad.AnnData,
     covariate: str,
@@ -79,7 +83,7 @@ def principal_component_regression(
     pca_key_uns: str = "variance_pca",
     *,
     key_added: str = "principal_component_regression",
-    inplace: bool = False,
+    inplace: bool | None = None,
 ) -> pd.DataFrame | None:
     r"""Compute principal component regression (PCR) score.
 
@@ -112,8 +116,9 @@ def principal_component_regression(
     key_added
         Key in `adata.uns` under which the result is stored if `inplace=True`
     inplace
-        If True (default), stores the result in `adata.uns[key_added]` and returns None.
-        If False, returns the result without modifying `adata`
+        If True, stores the result in `adata.uns[key_added]` and returns None.
+        If False, returns the result without modifying `adata`.
+        If not set, behaves like `False` and emits a `FutureWarning`: the default will change to `True` in version 0.7.0
 
     Returns
     -------
@@ -137,7 +142,7 @@ def principal_component_regression(
         import alphapepttools as at
 
         at.tl.pca(adata)
-        at.metrics.principal_component_regression(adata, covariate="batch")
+        at.metrics.principal_component_regression(adata, covariate="batch", inplace=True)
         adata.uns["principal_component_regression"]
 
         # Return the result instead of storing it
@@ -147,7 +152,11 @@ def principal_component_regression(
         # With custom PCA keys
         at.tl.pca(adata, layer="layer_batch_corrected", embeddings_name="pca_batch_corrected")
         at.metrics.principal_component_regression(
-            adata, covariate="batch", pca_key="pca_batch_corrected", pca_key_uns="pca_batch_corrected"
+            adata,
+            covariate="batch",
+            pca_key="pca_batch_corrected",
+            pca_key_uns="pca_batch_corrected",
+            inplace=True,
         )
 
     Notes
