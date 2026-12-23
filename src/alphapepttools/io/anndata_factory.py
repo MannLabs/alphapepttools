@@ -253,15 +253,14 @@ class AnnDataFactory:
 
         Load DIA-NN data at protein level, assuming a report called "report.tsv" exists in the current directory:
 
-        >>> from alphapepttools.io.anndata_factory import AnnDataFactory
-        >>> factory = AnnDataFactory.from_files("report.tsv", reader_type="diann")  # doctest: +SKIP
+        >>> factory = apt.io.AnnDataFactory.from_files("report.tsv", reader_type="diann")  # doctest: +SKIP
         >>> adata = factory.create_anndata(level="proteins")  # doctest: +SKIP
 
         Load additional columns. Columns that are not standardized by alphabase can be specified via
         `additional_columns`. Here, the non-default intensity column "Precursor.Quantity" is used, and charge and
         stripped sequence are added to `var` via their alphabase-standardized column names:
 
-        >>> factory = AnnDataFactory.from_files(  # doctest: +SKIP
+        >>> factory = apt.io.AnnDataFactory.from_files(  # doctest: +SKIP
         ...     "report.tsv",
         ...     reader_type="diann",
         ...     additional_columns=["Precursor.Quantity"],

@@ -366,9 +366,7 @@ def get_data(study: str, output_dir: str | Path | None = None) -> Path:
 
     Download to a specific project folder:
 
-    >>> from pathlib import Path
-    >>> data_dir = Path("./my_project/data")
-    >>> file_path = apt.data.get_data("bader2020_pg_alphadia", output_dir=data_dir)  # doctest: +SKIP
+    >>> file_path = apt.data.get_data("bader2020_pg_alphadia", output_dir="./my_project/data")  # doctest: +SKIP
 
     See Also
     --------
