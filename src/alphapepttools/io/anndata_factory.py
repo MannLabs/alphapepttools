@@ -267,6 +267,7 @@ class AnnDataFactory:
         ...     additional_columns=["Precursor.Quantity"],
         ... )
         >>> adata = factory.create_anndata(  # doctest: +SKIP
+        ...     level="precursors",
         ...     intensity_column="Precursor.Quantity",
         ...     var_columns=["charge", "sequence"],
         ... )
