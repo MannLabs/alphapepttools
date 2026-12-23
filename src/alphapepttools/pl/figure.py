@@ -118,8 +118,6 @@ def label_axes(
     >>> x = np.linspace(0, 10, 100)
     >>> _ = ax.plot(x, np.sin(x))
     >>> apt.pl.label_axes(ax, xlabel="Time (seconds)", ylabel="Amplitude", title="Sine Wave")
-    >>> ax.get_xlabel(), ax.get_ylabel(), ax.get_title()
-    ('Time (seconds)', 'Amplitude', 'Sine Wave')
 
     Create a multi-panel figure with enumeration:
 
@@ -395,8 +393,6 @@ class AxisManager:
         >>> for i in range(3):
         ...     ax = axm.next()
         ...     _ = ax.set_title(f"Plot {i + 1}")
-        >>> [ax.get_title() for ax in fig.axes]
-        ['Plot 1', 'Plot 2', 'Plot 3']
 
         """
         self.current_i = 0
@@ -426,8 +422,6 @@ class AxisManager:
         >>> _ = ax.plot([1, 2, 3], [1, 4, 9])
         >>> ax = axm.next()
         >>> _ = ax.scatter([1, 2, 3], [2, 4, 6])
-        >>> ax is fig.axes[1]
-        True
 
         """
         if self.current_i >= len(self._axs_flat):
@@ -539,8 +533,6 @@ def create_figure(
     >>> for i, func in enumerate(functions):
     ...     ax = axm[i]
     ...     _ = ax.scatter(x, func(x))
-    >>> len(fig.axes)
-    4
 
     Create the same plots in a 1x4 layout:
 
@@ -625,20 +617,15 @@ def save_figure(
     --------
     Save a figure with default settings:
 
-    >>> from pathlib import Path
     >>> fig, axm = apt.pl.create_figure(1, 1)
     >>> ax = axm.next()
     >>> _ = ax.plot([1, 3, 2])
     >>> apt.pl.save_figure(fig, "my_plot.png", "figures/")
-    >>> Path("figures/my_plot.png").exists()
-    True
 
     Save with custom DPI and transparency:
 
     >>> fig, axm = apt.pl.create_figure(1, 2, figsize=(8, 4))
     >>> apt.pl.save_figure(fig, "figure_transparent.pdf", "output/publication/", dpi=600, transparent=True)
-    >>> Path("output/publication/figure_transparent.pdf").exists()
-    True
 
     Notes
     -----

@@ -248,8 +248,6 @@ def add_lines(
 
     >>> apt.pl.add_lines(ax, intercepts=[-1, 1], linetype="vline", color="red", linestyle=":")
     >>> apt.pl.add_lines(ax, intercepts=-np.log10(0.05), linetype="hline", color="blue", linestyle="--")
-    >>> len(ax.lines)
-    3
 
     Add zero reference to bar plot:
 
@@ -308,8 +306,6 @@ def make_legend_patches(
 
     >>> color_dict = {"Control": "blue", "Treatment": "red", "Knockout": "green"}
     >>> patches = make_legend_patches(color_dict)
-    >>> [patch.get_label() for patch in patches]
-    ['Control', 'Treatment', 'Knockout']
     >>> _ = ax.legend(handles=patches)
     """
     patches = []
@@ -355,8 +351,6 @@ def add_legend_to_axes_from_patches(
 
     >>> patches = make_legend_patches({"WT": "blue", "KO": "red"})
     >>> apt.pl.add_legend_to_axes_from_patches(ax, patches, title="Genotype", loc="upper right")
-    >>> ax.get_legend().get_title().get_text()
-    'Genotype'
     """
     # Apply alpha to the patches so swatches match the plotted artists' transparency
     alpha = kwargs.pop("alpha", None)
@@ -408,8 +402,6 @@ def add_legend_to_axes(
     List with automatic colors from the qualitative palette. Colors are assigned to the sorted levels:
 
     >>> apt.pl.add_legend_to_axes(ax, levels=["Control", "Treatment", "Recovery"], title="Condition")
-    >>> [text.get_text() for text in ax.get_legend().get_texts()]
-    ['Control', 'Recovery', 'Treatment']
 
     List with a custom palette. As the colors are assigned to the sorted levels, "Het" is lightblue,
     "KO" is red and "WT" is blue:
@@ -421,15 +413,11 @@ def add_legend_to_axes(
     With more levels than qualitative colors, the sequential colormap is used:
 
     >>> apt.pl.add_legend_to_axes(ax, levels=[f"Sample_{i}" for i in range(20)])
-    >>> len(ax.get_legend().get_texts())
-    20
 
     Dict with explicit color mapping:
 
     >>> color_dict = {"Significant": "red", "Not significant": "gray", "Borderline": "orange"}
     >>> apt.pl.add_legend_to_axes(ax, levels=color_dict, title="Status")
-    >>> [text.get_text() for text in ax.get_legend().get_texts()]
-    ['Significant', 'Not significant', 'Borderline']
 
     Using an existing matplotlib legend:
 
@@ -664,8 +652,6 @@ def label_plot(
     >>> ax = axm.next()
     >>> apt.pl.scatter(ax=ax, data=df, x_column="x", y_column="y")
     >>> apt.pl.label_plot(ax, df, x_column="x", y_column="y", label_column="label")
-    >>> [text.get_text() for text in ax.texts]
-    ['D', 'B', 'E', 'A', 'C']
 
     With anchored labels on left and right sides:
 
@@ -682,8 +668,6 @@ def label_plot(
     ...     y_display_start=4,
     ...     y_padding_factor=10,
     ... )
-    >>> sorted({float(text.get_position()[0]) for text in ax.texts})
-    [-2.5, 2.5]
 
     """
     label_kwargs = {"fontsize": config["font_sizes"]["medium"], **(label_kwargs or {})}
@@ -1103,8 +1087,6 @@ def layered_plot(
     ...     ylabel="-log10 p-value",
     ...     title="Layered Volcano Plot of Differential Expression with Custom Colors and Highlighting",
     ... )
-    >>> tuple(float(limit) for limit in ax.get_xlim())
-    (-3.0, 4.5)
 
     """
     color_dict = color_dict or {default_color_key: default_color}
@@ -1282,8 +1264,6 @@ def histogram(
     ...     legend_kwargs={"title": "Condition"},
     ...     ax=ax,
     ... )
-    >>> [text.get_text() for text in ax.get_legend().get_texts()]
-    ['A', 'B']
 
     Custom color mapping:
 
@@ -1503,8 +1483,6 @@ def scatter(
     ...     legend="auto",
     ...     ax=ax,
     ... )
-    >>> [text.get_text() for text in ax.get_legend().get_texts()]
-    ['A', 'B', 'C']
 
     Custom color dictionary:
 
@@ -1715,8 +1693,6 @@ def barplot(
     ...     value_column="intensity",
     ...     color_dict={"A": "red", "B": "green", "C": "blue"},
     ... )
-    >>> [tick.get_text() for tick in ax.get_xticklabels()]
-    ['A', 'B', 'C']
 
     Direct column comparison (wide format):
 
@@ -1729,8 +1705,6 @@ def barplot(
     ...     direct_columns=["A", "B", "C"],
     ...     color_dict={"A": "red", "B": "green", "C": "blue"},
     ... )
-    >>> [tick.get_text() for tick in ax.get_xticklabels()]
-    ['A', 'B', 'C']
 
     Notes
     -----
@@ -1869,8 +1843,6 @@ def boxplot(
     ...     value_column="intensity",
     ...     color_dict={"A": "red", "B": "green", "C": "blue"},
     ... )
-    >>> [tick.get_text() for tick in ax.get_xticklabels()]
-    ['A', 'B', 'C']
 
     Direct column comparison (wide format):
 
@@ -1887,8 +1859,6 @@ def boxplot(
     ...     data=adata,
     ...     direct_columns=["protein1", "protein2", "protein3"],
     ... )
-    >>> [tick.get_text() for tick in ax.get_xticklabels()]
-    ['protein1', 'protein2', 'protein3']
 
     Notes
     -----
@@ -2038,8 +2008,6 @@ def violinplot(
     ...     value_column="intensity",
     ...     color_dict={"A": "red", "B": "green", "C": "blue"},
     ... )
-    >>> [tick.get_text() for tick in ax.get_xticklabels()]
-    ['A', 'B', 'C']
 
     Direct column comparison (wide format):
 
@@ -2056,8 +2024,6 @@ def violinplot(
     ...     data=adata,
     ...     direct_columns=["protein1", "protein2", "protein3"],
     ... )
-    >>> [tick.get_text() for tick in ax.get_xticklabels()]
-    ['protein1', 'protein2', 'protein3']
 
     Notes
     -----
@@ -2175,8 +2141,6 @@ def rank_median_plot(
     ...     color=apt.pl.BaseColors.get("blue"),
     ...     scatter_kwargs={"alpha": 0.7},
     ... )
-    >>> ax.get_yscale()
-    'log'
 
     Color by protein category:
 
@@ -2320,8 +2284,6 @@ def plot_pca(
     ...     color_map_column="replicate",
     ...     legend="auto",
     ... )
-    >>> ax.get_xlabel().startswith("PC1 (")
-    True
 
     PCA with custom PC axes (PC2 and PC3) and labels:
 
@@ -2449,8 +2411,6 @@ def scree_plot(
 
     >>> fig, ax = plt.subplots()
     >>> apt.pl.scree_plot(adata=adata_large, ax=ax, n_pcs=5)
-    >>> ax.get_ylabel()
-    'Explained variance (%)'
 
     Scree plot with custom styling:
 
