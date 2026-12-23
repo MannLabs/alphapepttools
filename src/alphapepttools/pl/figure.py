@@ -137,8 +137,6 @@ def label_axes(
     Use a label parser to format computational names, here converting underscore notation to title case:
 
     >>> def format_label(label):
-    ...     if label is None:
-    ...         return None
     ...     return label.replace("_", " ").title()
     >>> fig, ax = plt.subplots(figsize=(6, 4))
     >>> _ = ax.scatter([1, 2, 3], [4, 5, 6])
