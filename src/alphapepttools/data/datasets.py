@@ -1,5 +1,6 @@
 """Example datasets"""
 
+import os
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal, cast
@@ -9,6 +10,8 @@ import yaml
 from alphabase.tools.data_downloader import DataShareDownloader
 
 STUDY_CONFIG = Path(__file__).parent / "datasets.yaml"
+
+DATA_DIR_ENV_VAR = "ALPHAPEPTTOOLS_DATA_DIR"
 
 
 @dataclass
@@ -349,7 +352,9 @@ def get_data(study: str, output_dir: str | Path | None = None) -> Path:
     study
         Name of the study to download. Use `available_data()` to see all available studies
     output_dir
-        Directory where the data should be downloaded. If None, uses current working directory
+        Directory where the data should be downloaded. If None, uses a subdirectory named after the study,
+        located in the directory given by the environment variable ``ALPHAPEPTTOOLS_DATA_DIR`` if set,
+        else in the current working directory
 
     Returns
     -------
@@ -405,4 +410,7 @@ def get_data(study: str, output_dir: str | Path | None = None) -> Path:
 
     """
     study_data = study_collection.get_study(study)
+    if output_dir is None:
+        # files of different studies can have the same name, so each study gets its own directory
+        output_dir = Path(os.environ.get(DATA_DIR_ENV_VAR, Path.cwd())) / study
     return Path(study_data.download(output_dir))
