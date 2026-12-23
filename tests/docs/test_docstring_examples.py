@@ -22,7 +22,6 @@ ALLOWED_SKIPS_PER_MODULE = {
     "io/pg_reader.py": 3,
     "io/psm_reader.py": 3,
     "tl/diff_exp/alphaquant_wrapper.py": 4,
-    "tl/embeddings.py": 5,
 }
 
 
