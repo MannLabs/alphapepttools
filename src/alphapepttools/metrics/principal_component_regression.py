@@ -5,9 +5,13 @@ from typing import cast
 import anndata as ad
 import numpy as np
 import pandas as pd
+from scverse_misc import Deprecation
 from sklearn.linear_model import LinearRegression
 
+from alphapepttools._decorator import warn_future_default
+
 _PCA_VARIANCE_RATIO = "variance_ratio"
+_PCR_SCORE = "explained_variance"
 
 
 def _verify_keys__principal_component_regression(
@@ -52,13 +56,13 @@ def _pcr(principal_component_embeddings: np.ndarray, covariate: np.ndarray, expl
 
     Notes
     -----
-    The R2 per component is clamped at a minimum of 0 as done in the reference implementation (Luecken, 2022),
+    The R2 per component is clamped at a minimum of 0 as done in the reference implementation :cite:p:`Luecken.2022`,
     since a negative explained variance is non-sensical. It follows that the implementation
     tends to overestimate the explained variance by a covariate.
 
     References
     ----------
-    - Luecken, M.D., Büttner, M., Chaichoompu, K. et al. Benchmarking atlas-level data integration in single-cell genomics. Nat Methods 19, 41-50 (2022). https://doi.org/10.1038/s41592-021-01336-8
+    - :cite:p:`Luecken.2022` Luecken, M.D., Büttner, M., Chaichoompu, K. et al. Benchmarking atlas-level data integration in single-cell genomics. Nat Methods 19, 41-50 (2022). https://doi.org/10.1038/s41592-021-01336-8
 
     """
     # Transpose from (samples, PCs) to (PCs, samples) to easily iterate through PCs
@@ -70,13 +74,17 @@ def _pcr(principal_component_embeddings: np.ndarray, covariate: np.ndarray, expl
     )
 
 
+@warn_future_default("inplace", Deprecation("0.6.0", "It will change to `True` in version 0.7.0."))
 def principal_component_regression(
     adata: ad.AnnData,
     covariate: str,
     n_components: int | None = None,
-    pca_key: str = "X_pca_obs",
-    pca_key_uns: str = "variance_pca_obs",
-) -> float:
+    pca_key: str = "X_pca",
+    pca_key_uns: str = "variance_pca",
+    *,
+    key_added: str = "principal_component_regression",
+    inplace: bool | None = None,
+) -> pd.DataFrame | None:
     r"""Compute principal component regression (PCR) score.
 
     Estimates how much of the variation in a given covariate is captured in PCA space,
@@ -105,11 +113,18 @@ def principal_component_regression(
         Key in `adata.obsm` that stores PCA embeddings
     pca_key_uns
         Key in `adata.uns` that stores information on the PCA
+    key_added
+        Key in `adata.uns` under which the result is stored if `inplace=True`
+    inplace
+        If True, stores the result in `adata.uns[key_added]` and returns None.
+        If False, returns the result without modifying `adata`.
+        If not set, behaves like `False` and emits a `FutureWarning`: the default will change to `True` in version 0.7.0
 
     Returns
     -------
-    Principal component regression score: an estimate of how much variance in the covariate
-    is explained by the principal components
+    None if `inplace=True`. Otherwise, a one-row :class:`pandas.DataFrame` indexed by the name of the covariate
+    with the column `explained_variance`: the principal component regression score, i.e. an estimate of how much
+    variance in PCA space is explained by the covariate
 
     Raises
     ------
@@ -127,25 +142,34 @@ def principal_component_regression(
         import alphapepttools as at
 
         at.tl.pca(adata)
-        at.metrics.principal_component_regression(adata, covariate="batch")
+        at.metrics.principal_component_regression(adata, covariate="batch", inplace=True)
+        adata.uns["principal_component_regression"]
+
+        # Return the result instead of storing it
+        pcr = at.metrics.principal_component_regression(adata, covariate="batch", inplace=False)
+        pcr.loc["batch", "explained_variance"]
 
         # With custom PCA keys
-        at.tl.pca(adata, layer="layer_batch_corrected", key_added="pca_batch_corrected")
+        at.tl.pca(adata, layer="layer_batch_corrected", embeddings_name="pca_batch_corrected")
         at.metrics.principal_component_regression(
-            adata, covariate="batch", pca_key="pca_batch_corrected", pca_uns_key="pca_batch_corrected"
+            adata,
+            covariate="batch",
+            pca_key="pca_batch_corrected",
+            pca_key_uns="pca_batch_corrected",
+            inplace=True,
         )
 
     Notes
     -----
-    As originally discussed in Büttner et al. (2019), principal component regression assumes
+    As originally discussed in Büttner et al. :cite:p:`Buttner.2019`, principal component regression assumes
     a linear relationship between the covariate and the principal components. This assumption may not hold in all cases.
     Furthermore, because this method captures both true and spurious correlations, it can potentially overestimate
     the contribution of the covariate to variation in PCA space.
 
     References
     ----------
-    - Luecken, M.D., Büttner, M., Chaichoompu, K. et al. Benchmarking atlas-level data integration in single-cell genomics. Nat Methods 19, 41-50 (2022). https://doi.org/10.1038/s41592-021-01336-8
-    - Büttner, M., Miao, Z., Wolf, F.A. et al. A test metric for assessing single-cell RNA-seq batch correction. Nat Methods 16, 43-49 (2019). https://doi.org/10.1038/s41592-018-0254-1
+    - :cite:p:`Luecken.2022` Luecken, M.D., Büttner, M., Chaichoompu, K. et al. Benchmarking atlas-level data integration in single-cell genomics. Nat Methods 19, 41-50 (2022). https://doi.org/10.1038/s41592-021-01336-8
+    - :cite:p:`Buttner.2019` Büttner, M., Miao, Z., Wolf, F.A. et al. A test metric for assessing single-cell RNA-seq batch correction. Nat Methods 16, 43-49 (2019). https://doi.org/10.1038/s41592-018-0254-1
     """
     _verify_keys__principal_component_regression(adata, covariate=covariate, pca_key=pca_key, pca_uns_key=pca_key_uns)
 
@@ -164,4 +188,10 @@ def principal_component_regression(
     else:
         raise TypeError(f"Dtype of column {y.dtype} not supported. Must be numeric or categorical")
 
-    return _pcr(pca_embeddings, y, explained_variance)
+    score = _pcr(pca_embeddings, y, explained_variance)
+    result = pd.DataFrame({_PCR_SCORE: [score]}, index=pd.Index([covariate], name="covariate"))
+
+    if inplace:
+        adata.uns[key_added] = result
+        return None
+    return result

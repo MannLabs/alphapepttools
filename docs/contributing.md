@@ -7,15 +7,17 @@ Instead, it aims at summarizing the most important information to get you starte
 We assume that you are already familiar with git and with making pull requests on GitHub.
 If not, please refer to the [scanpy developer guide][].
 
-[scanpy developer guide]: https://scanpy.readthedocs.io/en/latest/dev/index.html
+[scanpy developer guide]: https://scanpy.scverse.org/page/dev/
 
 ## Installing dev dependencies
 
 In addition to the packages needed to _use_ this package,
 you need additional python packages to [run tests](#writing-tests) and [build the documentation](#docs-building).
 
-:::::{tabs}
-::::{group-tab} Hatch
+:::::{tab-set}
+::::{tab-item} Hatch
+:sync: hatch
+
 The easiest way is to get familiar with [hatch environments][], with which these tasks are simply:
 
 ```bash
@@ -25,7 +27,27 @@ hatch run docs:build  # defined in the table [tool.hatch.envs.docs]
 
 ::::
 
-::::{group-tab} Pip
+::::{tab-item} uv
+:sync: uv
+
+A popular choice for managing virtual environments is [uv][].
+The main disadvantage compared to hatch is that it supports only a single environment per project at a time,
+which requires you to mix the dependencies for running tests and building docs.
+This can have undesired side-effects,
+such as requiring to install a lower version of a library your project depends on,
+only because an outdated sphinx plugin pins an older version.
+
+To initialize a virtual environment in the `.venv` directory of your project, simply run
+
+```bash
+uv sync --extra dev --extra test --extra doc
+```
+
+::::
+
+::::{tab-item} Pip
+:sync: pip
+
 If you prefer managing environments manually, you can use `pip`:
 
 ```bash
@@ -39,6 +61,7 @@ pip install -e ".[dev,test,doc]"
 :::::
 
 [hatch environments]: https://hatch.pypa.io/latest/tutorials/environment/basic-usage/
+[uv]: https://docs.astral.sh/uv/
 
 ## Handling anndata objects
 
@@ -164,11 +187,11 @@ While the [pre-commit.ci][] is useful, we strongly encourage installing and runn
 -->
 
 Finally, most editors have an _autoformat on save_ feature.
-Consider enabling this option for [ruff][ruff-editors] and [prettier][prettier-editors].
+Consider enabling this option for [ruff][ruff-editors] and [biome][biome-editors].
 
 [pre-commit]: https://pre-commit.com/
 [ruff-editors]: https://docs.astral.sh/ruff/integrations/
-[prettier-editors]: https://prettier.io/docs/en/editors.html
+[biome-editors]: https://biomejs.dev/guides/editors/first-party-extensions/
 
 ## Writing modules
 
@@ -189,8 +212,9 @@ hatch env find hatch-test  # list all possible test environment paths
 
 Alternatively, you can run all tests from the command line by executing
 
-:::::{tabs}
-::::{group-tab} Hatch
+:::::{tab-set}
+::::{tab-item} Hatch
+:sync: hatch
 
 ```bash
 hatch test  # test with the highest supported Python version
@@ -200,7 +224,17 @@ hatch test --all  # test with all supported Python versions
 
 ::::
 
-::::{group-tab} Pip
+::::{tab-item} uv
+:sync: uv
+
+```bash
+uv run pytest
+```
+
+::::
+
+::::{tab-item} Pip
+:sync: pip
 
 ```bash
 source .venv/bin/activate
@@ -227,7 +261,9 @@ gives you time to fix the issue or reach out to the developers of the dependency
 
 ### Updating the version number
 
-Before making a release, you need to update the version number in the `pyproject.toml` file.
+We use [`hatch-vcs`][] to derive the version number dynamically from git tags.
+There is no version number to edit in the code; creating a release corresponds to tagging a commit on the `main` branch.
+
 Please adhere to [Semantic Versioning][semver], in brief
 
 > Given a version number MAJOR.MINOR.PATCH, increment the:
@@ -238,14 +274,38 @@ Please adhere to [Semantic Versioning][semver], in brief
 >
 > Additional labels for pre-release and build metadata are available as extensions to the MAJOR.MINOR.PATCH format.
 
-Once you are done, commit and push your changes and navigate to the "Releases" page of this project on GitHub.
-Specify `vX.X.X` as a tag name and create a release.
+### Creating the release
+
+Create the tag `vMAJOR.MINOR.PATCH` in one of the two following ways, but not both:
+
+1. Navigate to the "Releases" page of this project on GitHub, enter `vMAJOR.MINOR.PATCH` as a new tag name targeting `main`, and publish the release.
+   GitHub creates the tag for you.
+
+2. Tag the commit locally and push only this tag:
+
+    ```shell
+    git checkout main
+    git pull
+    TAG="vMAJOR.MINOR.PATCH"
+    git tag -a "$TAG" -m "$TAG"
+    git push origin "$TAG"
+    ```
+
+    Then navigate to the "Releases" page of this project on GitHub, select the existing tag `vMAJOR.MINOR.PATCH`, and publish the release.
+
+In both cases, publishing the release triggers the `Release` GitHub workflow (`.github/workflows/release.yaml`), which builds the package from the tagged commit and uploads it to [PyPI][].
+Pushing a tag alone does not trigger an upload.
 For more information, see [managing GitHub releases][].
-This will automatically create a git tag and trigger a Github workflow that creates a release on [PyPI][].
+
+```{note}
+In an editable install (`pip install -e .`), `alphapepttools.__version__` is read from the metadata written at install time.
+After creating new commits or tags, reinstall the package to update the reported version.
+```
 
 [semver]: https://semver.org/
 [managing GitHub releases]: https://docs.github.com/en/repositories/releasing-projects-on-github/managing-releases-in-a-repository
 [pypi]: https://pypi.org/
+[`hatch-vcs`]: https://github.com/ofek/hatch-vcs
 
 ## Writing documentation
 
@@ -259,15 +319,15 @@ This project uses [sphinx][] with the following features:
 - Docstrings should contain examples written as Python code blocks in restructured-text format (https://www.sphinx-doc.org/en/master/usage/restructuredtext/basics.html)
 - Jupyter notebooks as tutorials through [myst-nb][] (See [Tutorials with myst-nb](#tutorials-with-myst-nb-and-jupyter-notebooks))
 - [sphinx-autodoc-typehints][], to automatically reference annotated input and output types
-- Citations (like {cite:p}`Virshup_2023`) can be included with [sphinxcontrib-bibtex](https://sphinxcontrib-bibtex.readthedocs.io/)
+- Citations (like {cite:p}`Virshup.2023`) can be included with [sphinxcontrib-bibtex](https://sphinxcontrib-bibtex.readthedocs.io/)
 
 See scanpy’s {doc}`scanpy:dev/documentation` for more information on how to write your own.
 
-[sphinx]: https://www.sphinx-doc.org/en/master/
-[myst]: https://myst-parser.readthedocs.io/en/latest/intro.html
-[myst-nb]: https://myst-nb.readthedocs.io/en/latest/
-[numpydoc-napoleon]: https://www.sphinx-doc.org/en/master/usage/extensions/napoleon.html
-[numpydoc]: https://numpydoc.readthedocs.io/en/latest/format.html
+[sphinx]: https://www.sphinx-doc.org/
+[myst]: https://myst-parser.readthedocs.io/page/intro.html
+[myst-nb]: https://myst-nb.readthedocs.io/
+[numpydoc-napoleon]: https://www.sphinx-doc.org/page/usage/extensions/napoleon.html
+[numpydoc]: https://numpydoc.readthedocs.io/page/format.html
 [sphinx-autodoc-typehints]: https://github.com/tox-dev/sphinx-autodoc-typehints
 
 ### Tutorials with myst-nb and jupyter notebooks
@@ -292,8 +352,9 @@ please check out [this feature request][issue-render-notebooks] in the `cookiecu
 
 #### Building the docs locally
 
-:::::{tabs}
-::::{group-tab} Hatch
+:::::{tab-set}
+::::{tab-item} Hatch
+:sync: hatch
 
 ```bash
 hatch run docs:build
@@ -302,7 +363,19 @@ hatch run docs:open
 
 ::::
 
-::::{group-tab} Pip
+::::{tab-item} uv
+:sync: uv
+
+```bash
+cd docs
+uv run sphinx-build -M html . _build
+(xdg-)open _build/html/index.html
+```
+
+::::
+
+::::{tab-item} Pip
+:sync: pip
 
 ```bash
 source .venv/bin/activate

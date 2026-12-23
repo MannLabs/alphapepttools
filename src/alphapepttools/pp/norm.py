@@ -6,9 +6,10 @@ import numpy as np
 import pandas as pd
 from scipy.stats import gmean
 
-from alphapepttools._utils import get_matrix
+from alphapepttools._decorator import deprecated_copy
+from alphapepttools._layers import get_matrix
 
-from ._utils import _raise_on_missing_value, _raise_on_nan_values
+from ._validation import _raise_on_missing_value, _raise_on_nan_values
 
 STRATEGIES = ["total_mean", "total_median"]
 
@@ -121,6 +122,7 @@ def _total_median_normalization(data: np.ndarray) -> tuple[np.ndarray, np.ndarra
     return data * norm_factors.reshape(-1, 1), norm_factors
 
 
+@deprecated_copy(since="0.5.0", removed_in="0.6.0")
 def normalize(
     adata: ad.AnnData,
     layer: str | None = None,
@@ -128,7 +130,7 @@ def normalize(
     group_column: str | None = None,
     key_added: str | None = None,
     *,
-    copy: bool = False,
+    inplace: bool = True,
 ) -> ad.AnnData | None:
     """Normalize measured counts per sample
 
@@ -142,9 +144,9 @@ def normalize(
         Normalization strategy
 
             - *total_mean* The intensity of each feature is adjusted by a normalizing factor so that the
-            total sample intensity is equal to the mean of the total sample intensities across all samples
+              total sample intensity is equal to the mean of the total sample intensities across all samples
             - *total_median* The intensity of each feature is adjusted by a normalizing factor so that the
-            total sample intensity is equal to the median of the total sample intensities across all samples
+              total sample intensity is equal to the median of the total sample intensities across all samples
     group_column
         Column name in `adata.obs` defining groups for group-wise normalization.
         If `None` (default), computes statistics across all samples.
@@ -152,16 +154,15 @@ def normalize(
         This is useful when working with data from different batches with different intensity distributions.
     key_added
         If not None, adds normalization factors to column in `adata.obs`
-    copy
-        Whether to return a modified copy (True) of the anndata object. If False (default)
-        modifies the object inplace
+    inplace
+        If `True` (default), modifies `adata` inplace and returns `None`. If `False`, returns a modified copy
+        of `adata`.
 
     Returns
     -------
-    None | anndata.AnnData
-        AnnData object with normalized measurement layer.
-        If `copy=False` modifies the anndata object at layer inplace and returns None. If `copy=True`,
-        returns a modified copy.
+    AnnData object with normalized measurement layer.
+    If `inplace=True` modifies the anndata object at layer inplace and returns None.
+    If `inplace=False`, returns a modified copy.
 
     Examples
     --------
@@ -200,15 +201,15 @@ def normalize(
                 [1.93333333, 0.        ],
                 [0.        , 1.93333333]])
 
-    Or we return a copy of the object:
+    Or, with `inplace=False`, we leave `adata` unchanged and return a normalized object:
 
     .. code-block:: python
 
-        new_adata = normalize(adata, copy=True)
+        new_adata = normalize(adata, inplace=False)
     """
     _validate_strategies(strategy=strategy)
 
-    adata = adata.copy() if copy else adata
+    adata = adata if inplace else adata.copy()
 
     data = get_matrix(adata, layer)
 
@@ -240,9 +241,10 @@ def normalize(
     if key_added is not None:
         adata.obs[key_added] = norm_factors
 
-    return adata if copy else None
+    return None if inplace else adata
 
 
+@deprecated_copy(since="0.5.0", removed_in="0.6.0")
 def irs(
     adata: ad.AnnData,
     group_column: str,
@@ -250,13 +252,13 @@ def irs(
     reference_value: object | None = None,
     *,
     layer: str | None = None,
-    copy: bool = False,
-) -> None | ad.AnnData:
+    inplace: bool = True,
+) -> ad.AnnData | None:
     """Internal Reference Scaling (IRS) normalization.
 
     Normalize features across multiple runs (e.g. TMT plexes) using a shared
     internal reference, as commonly performed in isobaric labelling experiments
-    :cite:`Plubell.2017`. For each run defined by `group_column`, a per-feature
+    :cite:p:`Plubell.2017`. For each run defined by `group_column`, a per-feature
     reference profile is computed from the samples where
     `reference_column == reference_value`. Every sample in that run is then
     rescaled so its reference profile matches the geometric mean of reference
@@ -280,14 +282,20 @@ def irs(
         each run. Ignored when `reference_column` is `None`.
     layer
         Layer in `adata` to normalize. If `None`, uses `adata.X`.
-    copy
-        Whether to return a modified copy (True) of the anndata object. If False (default)
-        modifies the object inplace
+    inplace
+        If `True` (default), modifies `adata` inplace and returns `None`. If `False`, returns a modified copy
+        of `adata`.
 
-    Reference
-    ---------
-    - Plubell, D. L. et al. Extended Multiplexing of Tandem Mass Tags (TMT) Labeling Reveals Age and High Fat Diet Specific Proteome Changes in Mouse Epididymal Adipose Tissue. Mol Cell Proteomics 16, 873-890 (2017).
-    - Phillip Wilmarth. Thorough Testing of Internal Reference Scaling (IRS) [Website]. https://pwilmart.github.io/TMT_analysis_examples/IRS_validation.html. (2019)
+    Returns
+    -------
+    AnnData object with IRS-normalized layer.
+    If `inplace=True` modifies the anndata object at layer inplace and returns None.
+    If `inplace=False`, returns a modified copy.
+
+    References
+    ----------
+    - :cite:p:`Plubell.2017` Plubell, D. L. et al. Extended Multiplexing of Tandem Mass Tags (TMT) Labeling Reveals Age and High Fat Diet Specific Proteome Changes in Mouse Epididymal Adipose Tissue. Mol Cell Proteomics 16, 873-890 (2017).
+    - :cite:p:`Wilmarth.2019` Phillip Wilmarth. Thorough Testing of Internal Reference Scaling (IRS) [Website]. https://pwilmart.github.io/TMT_analysis_examples/IRS_validation.html. (2019)
     """
     if (reference_column is not None) and (reference_value is None):
         warnings.warn(
@@ -300,7 +308,7 @@ def irs(
             stacklevel=2,
         )
 
-    adata = adata.copy() if copy else adata
+    adata = adata if inplace else adata.copy()
 
     data = adata.layers[layer].copy() if layer is not None else adata.X.copy()
 
@@ -348,4 +356,4 @@ def irs(
     else:
         adata.layers[layer] = data
 
-    return adata if copy else None
+    return None if inplace else adata

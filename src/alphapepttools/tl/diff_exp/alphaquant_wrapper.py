@@ -1,8 +1,9 @@
-import logging
+import contextlib
 import tempfile
 from pathlib import Path
 
 import anndata as ad
+import matplotlib.pyplot as plt
 import pandas as pd
 
 try:
@@ -12,11 +13,11 @@ try:
 except ModuleNotFoundError:  # pragma: no cover - optional dep, env-dependent
     _HAS_ALPHAQUANT = False
 
+from alphapepttools._logging import get_logger
 from alphapepttools.tl import tl_defaults
-from alphapepttools.tl.utils import _suppress_plots, determine_max_replicates, negative_log10_pvalue
+from alphapepttools.tl.diff_exp._output import determine_max_replicates, negative_log10_pvalue
 
-logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger(__name__)
+logger = get_logger()
 
 # Column holding each row's own identifier, per analysis level
 _FEATURE_COLUMN_PER_LEVEL = {"protein": "protein", "proteoform": "proteoform_id", "peptide": "sequence"}
@@ -33,6 +34,18 @@ _STACKED_COLS = [
     "num_peptides",  # proteoform only
     "sequence",  # peptide only
 ]
+
+
+@contextlib.contextmanager
+def _suppress_plots():  # noqa: ANN202 # avoid generator return type annotation
+    """Context manager to suppress matplotlib plot display."""
+    original_show = plt.show
+    plt.show = lambda *a, **k: None  # NOQA: ARG005
+    try:
+        yield
+        plt.close("all")
+    finally:
+        plt.show = original_show
 
 
 def _standardize_alphaquant_results(

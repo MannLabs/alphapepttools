@@ -1,19 +1,20 @@
 # Data transformations
 
 
-import logging
+import warnings
 
 import anndata as ad
 import numpy as np
 import pandas as pd
 
-from alphapepttools._utils import get_matrix
+from alphapepttools._decorator import deprecated_copy
+from alphapepttools._layers import get_matrix, validate_layer
+from alphapepttools._logging import get_logger
 
-logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger(__name__)
+logger = get_logger()
 
 
-def detect_special_values(
+def _detect_special_values(
     data: np.ndarray,
     verbosity: int = 0,
 ) -> np.ndarray:
@@ -53,16 +54,16 @@ def detect_special_values(
     .. code-block:: python
 
         import numpy as np
-        from alphapepttools.pp.transform import detect_special_values
+        from alphapepttools.pp.transform import _detect_special_values
 
         # Create array with various special values
         data = np.array([[1.0, 0.0, -2.0], [np.nan, 5.0, np.inf], [3.0, -np.inf, 10.0]])
 
         # Get mask of special values
-        mask = detect_special_values(data, verbosity=0)
+        mask = _detect_special_values(data, verbosity=0)
 
         # With verbosity to see counts
-        mask = detect_special_values(data, verbosity=1)
+        mask = _detect_special_values(data, verbosity=1)
         # Logs warnings about found special values
 
     """
@@ -87,8 +88,148 @@ def detect_special_values(
     return special_values_mask
 
 
+# TODO: Drop with 0.7.0
+def detect_special_values(
+    data: np.ndarray,
+    verbosity: int = 0,
+) -> np.ndarray:
+    """Detect special values such as NaN, zero, negative, and infinite values in the data.
+
+    .. deprecated:: 0.6.0
+        `detect_special_values` will be removed in version 0.7.0. Use
+        :func:`alphapepttools.pp.drop_special_values` to replace special values in an
+        :class:`anndata.AnnData` object with NaN
+
+    Current nonstandard values include:
+    - NaN values
+    - Zero values
+    - Negative values
+    - Positive infinity
+    - Negative infinity
+
+    Parameters
+    ----------
+    data
+        Input data to check for nonstandard values.
+    verbosity
+        If 1, log warnings for nonstandard values found in the data.
+
+    Returns
+    -------
+    np.ndarray
+        A boolean mask indicating the positions of nonstandard values in the data.
+        True indicates a nonstandard value
+
+    Raises
+    ------
+    TypeError
+        If `data` is not a `numpy.ndarray`
+
+    Examples
+    --------
+    .. code-block:: python
+
+        import numpy as np
+        import alphapepttools as apt
+
+        data = np.array([[1.0, 0.0, -2.0], [np.nan, 5.0, np.inf], [3.0, -np.inf, 10.0]])
+        mask = apt.pp.detect_special_values(data, verbosity=1)
+
+    """
+    warnings.warn(
+        "`detect_special_values` is deprecated since version 0.6.0 and will be removed in version 0.7.0. "
+        "Use `alphapepttools.pp.drop_special_values` instead.",
+        FutureWarning,
+        stacklevel=2,
+    )
+    return _detect_special_values(data, verbosity=verbosity)
+
+
+def drop_special_values(
+    adata: ad.AnnData,
+    *,
+    layer: str | None = None,
+    inplace: bool = True,
+) -> ad.AnnData | None:
+    """Replace special values in a data matrix with NaN.
+
+    Special values are values that are not valid abundance measurements:
+
+    - NaN values
+    - Zero values
+    - Negative values
+    - Positive infinity
+    - Negative infinity
+
+    The modified matrix is always a dense, floating point `numpy.ndarray`. Floating point matrices keep
+    their precision, while integer and boolean matrices are cast to `float64` as they cannot represent NaN.
+    Sparse matrices are densified, since their implicit zeros are special values themselves.
+
+    Parameters
+    ----------
+    adata
+        Annotated data matrix.
+    layer
+        Name of the layer to modify. If None (default), `adata.X` is modified.
+    inplace
+        If `True` (default), modifies `adata` inplace and returns `None`. If `False`, returns a modified copy
+        of `adata` and leaves `adata` unchanged.
+
+    Returns
+    -------
+    If `inplace=False`, a copy of `adata` in which special values in `adata.X` or `adata.layers[layer]`
+    are replaced with NaN. If `inplace=True`, `None`
+
+    Raises
+    ------
+    ValueError
+        If `layer` is not in `adata.layers`
+
+    Examples
+    --------
+    .. code-block:: python
+
+        import anndata as ad
+        import numpy as np
+        import alphapepttools as apt
+
+        adata = ad.AnnData(X=np.array([[100.0, 0.0, 10.0], [50.0, -5.0, np.inf]]))
+
+        # Replace special values in adata.X inplace
+        apt.pp.drop_special_values(adata)
+
+        # Replace special values in a layer and return a modified copy
+        adata.layers["raw"] = np.array([[1.0, -np.inf, 3.0], [4.0, 5.0, 0.0]])
+        adata_clean = apt.pp.drop_special_values(adata, layer="raw", inplace=False)
+
+    """
+    validate_layer(adata, layer)
+
+    adata = adata if inplace else adata.copy()
+
+    data = get_matrix(adata, layer)
+    special_values_mask = _detect_special_values(data)
+
+    # Integer and boolean dtypes cannot hold NaN; floating dtypes are kept to preserve precision and memory
+    target_dtype = data.dtype if np.issubdtype(data.dtype, np.floating) else np.float64
+    cleaned = np.where(special_values_mask, np.nan, data).astype(target_dtype, copy=False)
+
+    if layer is None:
+        adata.X = cleaned
+    else:
+        adata.layers[layer] = cleaned
+
+    return None if inplace else adata
+
+
+@deprecated_copy(since="0.5.0", removed_in="0.6.0")
 def nanlog(
-    adata: ad.AnnData, base: int = 2, verbosity: int = 1, layer: str | None = None, *, copy: bool = False
+    adata: ad.AnnData,
+    base: int = 2,
+    verbosity: int = 1,
+    layer: str | None = None,
+    *,
+    inplace: bool = True,
 ) -> ad.AnnData | None:
     """Logarithmize a data matrix.
 
@@ -113,14 +254,14 @@ def nanlog(
         If 1, log warnings for invalid values found in the data.
     layer
         Name of the layer to transform. If None (default), the data matrix X is used.
-    copy
-        Whether to return a modified copy (True) of the anndata object. If False (default)
-        modifies the object inplace
+    inplace
+        If `True` (default), modifies `adata` inplace and returns `None`. If `False`, returns a modified copy
+        of `adata`.
 
     Returns
     -------
     Log-transformed data with invalid values replaced by np.nan.
-    If `copy=False` modifies the anndata object at layer inplace and returns None. If `copy=True`,
+    If `inplace=True` modifies the anndata object at layer inplace and returns None. If `inplace=False`,
     returns a modified copy.
 
     Examples
@@ -149,8 +290,8 @@ def nanlog(
         adata.layers["raw"] = adata.X.copy()
         nanlog(adata, base=10, layer="raw")
 
-        # Return a copy instead of modifying inplace
-        adata_log = nanlog(adata, base=2, copy=True)
+        # With `inplace=False`, leave `adata` unchanged and return a transformed object
+        adata_log = nanlog(adata, base=2, inplace=False)
 
     """
     if not isinstance(adata, ad.AnnData):
@@ -159,7 +300,7 @@ def nanlog(
     if base in {0, 1} or base < 0:
         raise ValueError("Base cannot be 0 (divide by -Inf) or 1 (divide by 0) or negative (invalid log).")
 
-    adata = adata.copy() if copy else adata
+    adata = adata if inplace else adata.copy()
 
     def _log_func(
         x: np.ndarray | pd.DataFrame | pd.Series,
@@ -175,11 +316,11 @@ def nanlog(
     input_data = get_matrix(adata, layer)
 
     # Handle subtleties with filtering and assignment of different datatypes
-    special_values_mask = detect_special_values(input_data, verbosity)
+    special_values_mask = _detect_special_values(input_data, verbosity)
 
     if layer is None:
         adata.X = _log_func(np.where(~special_values_mask, input_data, np.nan), base)
     else:
         adata.layers[layer] = _log_func(np.where(~special_values_mask, input_data, np.nan), base)
 
-    return adata if copy else None
+    return None if inplace else adata

@@ -18,7 +18,7 @@ def pycombat_test_data_simple():
             index=list("ABCDEFGHI"),
             dtype=np.float64,
         )
-        md = pd.DataFrame({"batch": list("xxxxxyyyy")}, index=list("ABCDEFGHI"))
+        md = pd.DataFrame({"batch": list("xxxxxyyyy"), "condition": list("ababaabab")}, index=list("ABCDEFGHI"))
         return df, md
 
     return make_dummy_data()
@@ -32,7 +32,10 @@ def pycombat_test_data_complex():
             index=list("ABCDEFGHIJ"),
             dtype=np.float64,
         )
-        md = pd.DataFrame({"batch": [*list("xxx"), np.nan, np.nan, *list("yyyyz")]}, index=list("ABCDEFGHIJ"))
+        md = pd.DataFrame(
+            {"batch": [*list("xxx"), np.nan, np.nan, *list("yyyyz")], "condition": list("ababababab")},
+            index=list("ABCDEFGHIJ"),
+        )
         return df, md
 
     return make_dummy_data()
@@ -74,9 +77,9 @@ def _expected_combat(adata: ad.AnnData, batch: str, covariates: list[str] | None
     return expected
 
 
-@pytest.mark.parametrize("copy", [False, True])
+@pytest.mark.parametrize("inplace", [True, False])
 @pytest.mark.parametrize("layer", [None, "new_layer"])
-@pytest.mark.parametrize("covariates", [None])
+@pytest.mark.parametrize("covariates", [None, ["condition"]])
 @pytest.mark.parametrize(
     ("datatype"),
     [
@@ -87,7 +90,7 @@ def _expected_combat(adata: ad.AnnData, batch: str, covariates: list[str] | None
     ],
 )
 def test_scanpy_pycombat(
-    datatype, pycombat_test_data_simple, pycombat_test_data_complex, covariates, layer: str | None, *, copy: bool
+    datatype, pycombat_test_data_simple, pycombat_test_data_complex, covariates, layer: str, *, inplace: bool
 ):
     """
     Test the scanpy_pycombat function with various scenarios.
@@ -99,7 +102,7 @@ def test_scanpy_pycombat(
         df, md = pycombat_test_data_complex
 
     adata = ad.AnnData(df, obs=md)
-    adata = impute_gaussian(adata, copy=True)
+    adata = impute_gaussian(adata, inplace=False)
     adata = drop_singleton_batches(adata, batch="batch")
     # Layer must differ from X, otherwise correcting the wrong matrix goes unnoticed
     adata.layers["new_layer"] = adata.X * 2 + 3
@@ -107,9 +110,9 @@ def test_scanpy_pycombat(
 
     expected = _expected_combat(original, batch="batch", covariates=covariates, layer=layer)
 
-    result = scanpy_pycombat(adata, batch="batch", covariates=covariates, layer=layer, copy=copy)
+    result = scanpy_pycombat(adata, batch="batch", covariates=covariates, layer=layer, inplace=inplace)
 
-    if copy:
+    if not inplace:
         assert isinstance(result, ad.AnnData)
         assert_adata_equal(adata, original)
         adata = result
@@ -120,8 +123,8 @@ def test_scanpy_pycombat(
 
 
 @pytest.mark.parametrize("batch_dtype", [object, "category"])
-@pytest.mark.parametrize("copy", [False, True])
-def test_scanpy_pycombat_nan_batch(pycombat_test_data_simple, batch_dtype, *, copy: bool):
+@pytest.mark.parametrize("inplace", [False, True])
+def test_scanpy_pycombat_nan_batch(pycombat_test_data_simple, batch_dtype, *, inplace: bool):
     """NaNs in the batch column are corrected as a single 'NA' batch, also when modifying inplace."""
     df, _ = pycombat_test_data_simple
     md = pd.DataFrame({"batch": ["x", "x", "x", np.nan, np.nan, "y", "y", "y", "y"]}, index=df.index).astype(
@@ -132,7 +135,31 @@ def test_scanpy_pycombat_nan_batch(pycombat_test_data_simple, batch_dtype, *, co
 
     expected = _expected_combat(original, batch="batch", covariates=None, layer=None)
 
-    result = scanpy_pycombat(adata, batch="batch", copy=copy)
-    adata = result if copy else adata
+    result = scanpy_pycombat(adata, batch="batch", inplace=inplace)
+    adata = adata if inplace else result
 
     assert_adata_equal(adata, expected)
+
+
+def test_scanpy_pycombat_raises_on_nan_data(pycombat_test_data_simple):
+    """If adata.X contains NaNs, scanpy_pycombat raises ValueError."""
+    df, md = pycombat_test_data_simple
+    df_with_nan = df.copy()
+    df_with_nan.iloc[0, 0] = np.nan
+    adata = ad.AnnData(df_with_nan, obs=md)
+
+    with pytest.raises(ValueError, match="contains NaN"):
+        scanpy_pycombat(adata, batch="batch")
+
+
+def test_scanpy_pycombat_raises_on_singleton_batch():
+    """If a batch contains only one sample, scanpy_pycombat raises ValueError."""
+    df = pd.DataFrame(
+        {"A": [1.0, 2.0, 3.0, 4.0, 5.0], "B": [1.0, 2.0, 3.0, 4.0, 5.0]},
+        index=list("ABCDE"),
+    )
+    md = pd.DataFrame({"batch": ["x", "x", "y", "y", "z"]}, index=list("ABCDE"))  # z is singleton
+    adata = ad.AnnData(df, obs=md)
+
+    with pytest.raises(ValueError, match="only one single sample"):
+        scanpy_pycombat(adata, batch="batch")
