@@ -432,7 +432,7 @@ def test_add_metadata_warns_when_dropping_entries(
 def test_add_metadata_without_x(example_sample_metadata):
     adata = ad.AnnData(obs=pd.DataFrame(index=["cell1", "cell2", "cell3"]), var=pd.DataFrame(index=["G1", "G2", "G3"]))
 
-    apt.pp.add_metadata(adata=adata, incoming_metadata=example_sample_metadata, axis="obs")
+    apt.pp.add_metadata(adata=adata, incoming_metadata=example_sample_metadata, axis="obs", inplace=True)
 
     assert adata.X is None
     assert adata.obs.equals(example_sample_metadata.loc[["cell1", "cell2", "cell3"]])
@@ -450,6 +450,7 @@ def test_add_metadata_removes_categories_of_dropped_entries(example_data, exampl
             incoming_metadata=example_sample_metadata.iloc[:2],
             axis="obs",
             keep_existing_metadata=True,
+            inplace=True,
         )
 
     assert adata.obs["batch_new"].cat.categories.tolist() == ["11", "33"]
@@ -461,7 +462,7 @@ def test_add_metadata_invalid_axis(example_data, example_sample_metadata, bad_ax
     adata = _to_anndata(example_data.copy())
 
     with pytest.raises(ValueError, match="axis must be 'obs', 'var', 0, or 1"):
-        apt.pp.add_metadata(adata, example_sample_metadata, axis=bad_axis)
+        apt.pp.add_metadata(adata, example_sample_metadata, axis=bad_axis, inplace=True)
 
 
 # Test handling of incoming columns that overlap with existing metadata
@@ -539,8 +540,8 @@ def adata_for_filtering():
             index=df.columns,
         )
         adata = apt.pp.data._to_anndata(df)
-        apt.pp.add_metadata(adata, sample_md, axis=0)
-        apt.pp.add_metadata(adata, feature_md, axis=1)
+        apt.pp.add_metadata(adata, sample_md, axis=0, inplace=True)
+        apt.pp.add_metadata(adata, feature_md, axis=1, inplace=True)
         return adata
 
     return make_dummy_data()
@@ -825,7 +826,7 @@ def test_filter_by_metadata(adata_for_filtering, expected_adata_index, filter_di
     """Evaluate parametrized filtering of metadata"""
     adata = adata_for_filtering.copy()
     # when
-    adata = apt.pp.filter_by_metadata(adata, filter_dict, axis=axis, logic=logic, action=action)
+    adata = apt.pp.filter_by_metadata(adata, filter_dict, axis=axis, logic=logic, action=action, inplace=False)
     # then
     if len(expected_adata_index) == 0:
         assert adata.n_obs == 0 if axis == 0 else adata.n_vars == 0
@@ -1325,6 +1326,7 @@ def test_filter_data_completeness(
         groups=groups,
         action=action,
         keep_strategy=keep_strategy,
+        inplace=False,
     )
 
     # then
@@ -1345,44 +1347,49 @@ def test_filter_data_completeness_invalid_keep_strategy(data_test_completeness_f
             max_missing_fraction=0.5,
             group_column="batch",
             keep_strategy="invalid",
+            inplace=False,
         )
 
 
 def test_filter_data_completeness_fraction_out_of_range(data_test_completeness_filter):
     """Test that a max_missing_fraction outside the range [0, 1] raises a ValueError"""
     with pytest.raises(ValueError, match="between 0 and 1"):
-        apt.pp.filter_data_completeness(data_test_completeness_filter, max_missing_fraction=1.5)
+        apt.pp.filter_data_completeness(data_test_completeness_filter, max_missing_fraction=1.5, inplace=False)
 
 
 def test_filter_data_completeness_negative_count(data_test_completeness_filter):
     """Test that a max_missing_count that is negative raises a ValueError"""
     with pytest.raises(ValueError, match="non-negative"):
-        apt.pp.filter_data_completeness(data_test_completeness_filter, max_missing_count=-1)
+        apt.pp.filter_data_completeness(data_test_completeness_filter, max_missing_count=-1, inplace=False)
 
 
 def test_filter_data_completeness_both_thresholds(data_test_completeness_filter):
     """Test that specifying both max_missing_fraction and max_missing_count raises a ValueError"""
     # the two thresholds are contradictory, so passing both is an error rather than a silent preference
     with pytest.raises(ValueError, match="Exactly one of"):
-        apt.pp.filter_data_completeness(data_test_completeness_filter, max_missing_fraction=0.5, max_missing_count=1)
+        apt.pp.filter_data_completeness(
+            data_test_completeness_filter, max_missing_fraction=0.5, max_missing_count=1, inplace=False
+        )
 
 
 def test_filter_data_completeness_no_threshold(data_test_completeness_filter):
     """Test that not specifying any threshold raises a ValueError"""
     with pytest.raises(ValueError, match="Exactly one of"):
-        apt.pp.filter_data_completeness(data_test_completeness_filter)
+        apt.pp.filter_data_completeness(data_test_completeness_filter, inplace=False)
 
 
 def test_filter_data_completeness_removed_max_missing(data_test_completeness_filter):
     """Test that using the removed max_missing argument raises a TypeError with a migration hint"""
     with pytest.raises(TypeError, match="`max_missing` has been replaced"):
-        apt.pp.filter_data_completeness(data_test_completeness_filter, max_missing=0.5, action="drop")
+        apt.pp.filter_data_completeness(data_test_completeness_filter, max_missing=0.5, action="drop", inplace=False)
 
 
 def test_filter_data_completeness_unknown_kwarg(data_test_completeness_filter):
     """Test that passing an unexpected keyword argument raises a TypeError"""
     with pytest.raises(TypeError, match="Unexpected keyword argument"):
-        apt.pp.filter_data_completeness(data_test_completeness_filter, max_missing_fraction=0.5, actoin="drop")
+        apt.pp.filter_data_completeness(
+            data_test_completeness_filter, max_missing_fraction=0.5, actoin="drop", inplace=False
+        )
 
 
 # the mode follows the argument that was passed, never the runtime type of its value
@@ -1401,7 +1408,9 @@ def test_filter_data_completeness_threshold_type_does_not_select_mode(
     data_test_completeness_filter, expected_columns, max_missing_kwargs
 ):
     """Test that the type of the threshold argument does not affect the selection mode"""
-    adata_filtered = apt.pp.filter_data_completeness(data_test_completeness_filter, **max_missing_kwargs, action="drop")
+    adata_filtered = apt.pp.filter_data_completeness(
+        data_test_completeness_filter, **max_missing_kwargs, action="drop", inplace=False
+    )
     assert adata_filtered.var.index.to_list() == expected_columns
 
 
@@ -1415,7 +1424,12 @@ def test_filter_data_completeness_unused_categories_ignored(data_test_completene
     for max_missing_kwargs in ({"max_missing_fraction": 0.5}, {"max_missing_count": 1}):
         for keep_strategy in ("all", "any"):
             with_unused = apt.pp.filter_data_completeness(
-                adata, **max_missing_kwargs, group_column="batch", keep_strategy=keep_strategy, action="drop"
+                adata,
+                **max_missing_kwargs,
+                group_column="batch",
+                keep_strategy=keep_strategy,
+                action="drop",
+                inplace=False,
             )
             without_unused = apt.pp.filter_data_completeness(
                 data_test_completeness_filter,
@@ -1423,6 +1437,7 @@ def test_filter_data_completeness_unused_categories_ignored(data_test_completene
                 group_column="batch",
                 keep_strategy=keep_strategy,
                 action="drop",
+                inplace=False,
             )
             assert with_unused.var.index.to_list() == without_unused.var.index.to_list()
 
@@ -1522,8 +1537,8 @@ def test_data_column_to_array(
     """Test that the data_column_to_array function correctly extracts columns from both anndata and dataframe inputs, with optional transposition since it should work on obs and var dimensions."""
     # given
     adata = _to_anndata(example_data)
-    apt.pp.add_metadata(adata, example_sample_metadata, axis=0)
-    apt.pp.add_metadata(adata, example_feature_metadata, axis=1)
+    apt.pp.add_metadata(adata, example_sample_metadata, axis=0, inplace=True)
+    apt.pp.add_metadata(adata, example_feature_metadata, axis=1, inplace=True)
 
     # when
     array = data_column_to_array(adata, column) if not transpose else data_column_to_array(adata.transpose(), column)
@@ -1703,7 +1718,7 @@ def test_add_metadata_empty_adata():
     md = pd.DataFrame({"x": []})
 
     # when
-    result = apt.pp.add_metadata(adata, md, axis=0)
+    result = apt.pp.add_metadata(adata, md, axis=0, inplace=True)
 
     # then
     assert result is None
@@ -1726,7 +1741,7 @@ def test_add_metadata_bad_metadata_type(example_data, bad_md):
     """Test that add_metadata raises a TypeError when the metadata is not a valid DataFrame."""
     adata = _to_anndata(example_data)
     with pytest.raises(TypeError, match="metadata must be a pd.DataFrame"):
-        apt.pp.add_metadata(adata, bad_md, axis=0)
+        apt.pp.add_metadata(adata, bad_md, axis=0, inplace=True)
 
 
 def test_add_metadata_duplicated_metadata_index(example_data):
@@ -1737,7 +1752,7 @@ def test_add_metadata_duplicated_metadata_index(example_data):
         index=["cell1", "cell1", "cell3"],  # duplicate
     )
     with pytest.raises(ValueError, match="Duplicated metadata indices"):
-        apt.pp.add_metadata(adata, md, axis=0)
+        apt.pp.add_metadata(adata, md, axis=0, inplace=True)
 
 
 ### Test _filter_by_dict / _tuple_based_filter / _verify_filter_dict ###
@@ -1802,7 +1817,7 @@ def test_filter_by_metadata_invalid_axis():
     """Test that filter_by_metadata raises a ValueError when an invalid axis is provided."""
     adata = _to_anndata(pd.DataFrame({"G1": [1.0, 2.0]}, index=["c1", "c2"]))
     with pytest.raises(ValueError, match="Invalid 'axis'"):
-        apt.pp.filter_by_metadata(adata, {}, axis=2)
+        apt.pp.filter_by_metadata(adata, {}, axis=2, inplace=False)
 
 
 ### Test data_column_to_array error branches ###
@@ -1818,7 +1833,7 @@ def test_data_column_to_array_anndata_from_var_columns(example_data, example_fea
     """Test that data_column_to_array correctly retrieves a column from adata.var.columns."""
     # given — `gene_name` lives only in adata.var.columns (not in var_names or obs.columns)
     adata = _to_anndata(example_data)
-    apt.pp.add_metadata(adata, example_feature_metadata, axis=1)
+    apt.pp.add_metadata(adata, example_feature_metadata, axis=1, inplace=True)
 
     # when
     arr = data_column_to_array(adata, "gene_name")
@@ -1946,6 +1961,7 @@ def test_filter_data_completeness_unknown_group(data_test_completeness_filter):
             max_missing_fraction=0.5,
             group_column="batch",
             groups=["nonexistent_batch"],
+            inplace=False,
         )
 
 
