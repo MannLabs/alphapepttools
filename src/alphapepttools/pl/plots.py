@@ -618,12 +618,14 @@ def label_plot(
     ----------
     ax
         Matplotlib axes object to add the labels to.
-    x_values
-        x-coordinates of the labels.
-    y_values
-        y-coordinates of the labels.
-    labels
-        Labels to add to the plot.
+    data
+        Data containing the coordinates and labels.
+    x_column
+        Column in `data` with the x-coordinates of the labels.
+    y_column
+        Column in `data` with the y-coordinates of the labels.
+    label_column
+        Column in `data` with the labels to add to the plot.
     x_anchors
         x-coordinates of the anchors to use for the labels. If None, labels are placed at the x-coordinates of the data points. By default None.
     label_kwargs
