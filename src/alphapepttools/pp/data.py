@@ -9,9 +9,10 @@ import numpy as np
 import numpy.typing as npt
 import pandas as pd
 from pandas.api.types import is_numeric_dtype
+from scverse_misc import Deprecation
 from sklearn.preprocessing import RobustScaler, StandardScaler
 
-from alphapepttools._decorator import deprecated_copy
+from alphapepttools._decorator import deprecated_copy, warn_future_default
 from alphapepttools._layers import _resolve_axis, get_matrix
 from alphapepttools._logging import get_logger
 
@@ -422,6 +423,7 @@ def _verify_filter_dict(
         raise ValueError("Errors found in filter_dict:\n" + "\n".join(errors))
 
 
+@warn_future_default("inplace", Deprecation("0.6.0", "It will change to `True` in version 0.7.0."))
 def filter_by_metadata(
     adata: ad.AnnData,
     filter_dict: dict,
@@ -464,6 +466,9 @@ def filter_by_metadata(
         If `True`, subsets `adata` inplace and returns `None`. If `False`, returns a filtered copy
         of `adata` and leaves `adata` unchanged.
 
+        .. versionchanged:: 0.7.0
+            The default will change to `True`.
+
     Returns
     -------
     If `inplace=True`, `None`. If `inplace=False`, a filtered copy of `adata`
@@ -489,9 +494,14 @@ def filter_by_metadata(
 
         # Filter: keep cells with column1 in ["A", "B", "C"] OR column2 between 20-100
         adata_filtered = at.pp.filter_by_metadata(
-            test_adata, {"column1": ["A", "B", "C"], "column2": (20, 100)}, axis=0, logic="or", action="keep"
+            test_adata,
+            {"column1": ["A", "B", "C"], "column2": (20, 100)},
+            axis=0,
+            logic="or",
+            action="keep",
+            inplace=False,
         )
-        print(adata_filtered.shape)  # (5, 5) - cells 0,1,2,4 match the criteria
+        print(adata_filtered.shape)  # (4, 5) - cells 0,1,2,4 match the criteria
 
     """
     if axis not in (0, 1):
@@ -1109,6 +1119,7 @@ def _count_or_fraction_missing(
     return nan.sum(axis=0) if is_count_mode else nan.mean(axis=0)
 
 
+@warn_future_default("inplace", Deprecation("0.6.0", "It will change to `True` in version 0.7.0."))
 def filter_data_completeness(
     adata: ad.AnnData,
     max_missing_fraction: float | None = None,
@@ -1175,6 +1186,9 @@ def filter_data_completeness(
         of `adata` and leaves `adata` unchanged. If `None` (default), `flag` adds the column to `adata`
         and returns `adata`, whereas `drop` leaves `adata` unchanged and returns a filtered copy.
 
+        .. versionchanged:: 0.7.0
+            The default will change to `True`.
+
     Returns
     -------
     If `inplace=True`, `None`. Otherwise, an AnnData object with either a new `adata.var` column added
@@ -1216,15 +1230,15 @@ def filter_data_completeness(
 
         # Mark which features have <=30% missing values in `adata.var`, without dropping any:
         # prot2 (50% missing) is marked False, the rest True
-        adata = apt.pp.filter_data_completeness(adata, max_missing_fraction=0.3, action="flag")
+        adata = apt.pp.filter_data_completeness(adata, max_missing_fraction=0.3, action="flag", inplace=False)
 
         # Drop features with more than 1 missing value: removes prot2
-        adata = apt.pp.filter_data_completeness(adata, max_missing_count=1, action="drop")
+        adata = apt.pp.filter_data_completeness(adata, max_missing_count=1, action="drop", inplace=False)
 
         # Consider missingness in group B only: removes prot3, which is missing in 1 of the 2
         # group-B samples (50%) even though it is only 25% missing overall
         adata = apt.pp.filter_data_completeness(
-            adata, max_missing_fraction=0.3, group_column="group", groups=["B"], action="drop"
+            adata, max_missing_fraction=0.3, group_column="group", groups=["B"], action="drop", inplace=False
         )
 
     Groupwise filtering — `keep_strategy` controls how per-group results are combined:
@@ -1232,17 +1246,21 @@ def filter_data_completeness(
     .. code-block:: python
 
         # No grouping: keep features with ≤50% missingness across the whole study
-        apt.pp.filter_data_completeness(adata, max_missing_fraction=0.5)
+        apt.pp.filter_data_completeness(adata, max_missing_fraction=0.5, inplace=True)
 
         # Logical AND (default): keep features with ≤50% missingness in *every* condition.
         # A feature with 5/5 missing in condition A and 0/995 missing in condition B is removed
         # despite being 99.5% complete overall.
-        apt.pp.filter_data_completeness(adata, max_missing_fraction=0.5, group_column="condition", keep_strategy="all")
+        apt.pp.filter_data_completeness(
+            adata, max_missing_fraction=0.5, group_column="condition", keep_strategy="all", inplace=True
+        )
 
         # Logical OR: keep features with ≤50% missingness in *at least one* condition.
         # Retains condition-specific features, which are often the most interesting
         # candidates in clinical studies.
-        apt.pp.filter_data_completeness(adata, max_missing_fraction=0.5, group_column="condition", keep_strategy="any")
+        apt.pp.filter_data_completeness(
+            adata, max_missing_fraction=0.5, group_column="condition", keep_strategy="any", inplace=True
+        )
     """
     # Checked first so that a stale `max_missing=...` call gets the migration hint rather than
     # the unrelated "exactly one threshold" error below.
