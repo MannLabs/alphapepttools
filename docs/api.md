@@ -69,6 +69,7 @@
     metrics.number_detected
     metrics.special_values
     metrics.total_intensity
+    metrics.neighborhood_preservation
 
 ```
 
