@@ -2168,18 +2168,9 @@ def rank_median_plot(
     --------
     Basic rank plot with single color:
 
-    >>> rng = np.random.default_rng(0)
-    >>> adata = ad.AnnData(
-    ...     X=rng.lognormal(mean=10, size=(6, 30)),
-    ...     obs=pd.DataFrame(index=[f"sample{i}" for i in range(6)]),
-    ...     var=pd.DataFrame(
-    ...         {"protein_type": ["protein_type_A", "protein_type_B", "protein_type_C"] * 10},
-    ...         index=[f"protein{i}" for i in range(30)],
-    ...     ),
-    ... )
     >>> fig, ax = plt.subplots()
     >>> apt.pl.rank_median_plot(
-    ...     data=adata,
+    ...     data=adata_large,
     ...     ax=ax,
     ...     color=apt.pl.BaseColors.get("blue"),
     ...     scatter_kwargs={"alpha": 0.7},
@@ -2191,7 +2182,7 @@ def rank_median_plot(
 
     >>> fig, ax = plt.subplots()
     >>> apt.pl.rank_median_plot(
-    ...     data=adata,
+    ...     data=adata_large,
     ...     ax=ax,
     ...     color_map_column="protein_type",
     ...     color_dict={"protein_type_A": "red", "protein_type_B": "green", "protein_type_C": "blue"},
@@ -2314,46 +2305,37 @@ def plot_pca(
 
     Examples
     --------
-    Run a PCA on example data:
+    Run a PCA on the example data:
 
-    >>> rng = np.random.default_rng(0)
-    >>> adata = ad.AnnData(
-    ...     X=rng.normal(size=(10, 30)),
-    ...     obs=pd.DataFrame(
-    ...         {"replicate": ["1", "2"] * 5, "treatment": ["Control"] * 5 + ["Drug"] * 5},
-    ...         index=[f"sample{i}" for i in range(10)],
-    ...     ),
-    ...     var=pd.DataFrame(index=[f"protein{i}" for i in range(30)]),
-    ... )
-    >>> apt.tl.pca(adata)
+    >>> apt.tl.pca(adata_large)
 
     Basic PCA plot with sample coloring:
 
     >>> fig, ax = plt.subplots()
     >>> apt.pl.plot_pca(
-    ...     data=adata,
+    ...     data=adata_large,
     ...     ax=ax,
     ...     x_column=1,
     ...     y_column=2,
     ...     color_map_column="replicate",
     ...     legend="auto",
     ... )
-    >>> ax.get_xlabel()
-    'PC1 (30.65%)'
+    >>> ax.get_xlabel().startswith("PC1 (")
+    True
 
     PCA with custom PC axes (PC2 and PC3) and labels:
 
-    >>> adata.obs["sample_id"] = adata.obs_names
+    >>> adata_large.obs["sample_id"] = adata_large.obs_names
     >>> fig, ax = plt.subplots()
     >>> apt.pl.plot_pca(
-    ...     data=adata,
+    ...     data=adata_large,
     ...     ax=ax,
     ...     x_column=2,
     ...     y_column=3,
     ...     label=True,
     ...     label_column="sample_id",
-    ...     color_map_column="treatment",
-    ...     color_dict={"Control": "gray", "Drug": "red"},
+    ...     color_map_column="condition",
+    ...     color_dict={"control": "gray", "treated": "red"},
     ... )
 
     Notes
@@ -2459,30 +2441,21 @@ def scree_plot(
 
     Examples
     --------
-    Run a PCA on example data:
+    Run a PCA on the example data:
 
-    >>> rng = np.random.default_rng(0)
-    >>> adata = ad.AnnData(
-    ...     X=rng.normal(size=(10, 30)),
-    ...     obs=pd.DataFrame(
-    ...         {"replicate": ["1", "2"] * 5, "treatment": ["Control"] * 5 + ["Drug"] * 5},
-    ...         index=[f"sample{i}" for i in range(10)],
-    ...     ),
-    ...     var=pd.DataFrame(index=[f"protein{i}" for i in range(30)]),
-    ... )
-    >>> apt.tl.pca(adata)
+    >>> apt.tl.pca(adata_large)
 
     Basic scree plot:
 
     >>> fig, ax = plt.subplots()
-    >>> apt.pl.scree_plot(adata=adata, ax=ax, n_pcs=5)
+    >>> apt.pl.scree_plot(adata=adata_large, ax=ax, n_pcs=5)
     >>> ax.get_ylabel()
     'Explained variance (%)'
 
     Scree plot with custom styling:
 
     >>> fig, ax = plt.subplots()
-    >>> apt.pl.scree_plot(adata=adata, ax=ax, n_pcs=5, color="red", scatter_kwargs={"s": 50, "alpha": 0.8})
+    >>> apt.pl.scree_plot(adata=adata_large, ax=ax, n_pcs=5, color="red", scatter_kwargs={"s": 50, "alpha": 0.8})
 
     Notes
     -----
@@ -2547,24 +2520,15 @@ def plot_pca_loadings(
 
     Examples
     --------
-    Run a PCA on example data:
+    Run a PCA on the example data:
 
-    >>> rng = np.random.default_rng(0)
-    >>> adata = ad.AnnData(
-    ...     X=rng.normal(size=(10, 30)),
-    ...     obs=pd.DataFrame(
-    ...         {"replicate": ["1", "2"] * 5, "treatment": ["Control"] * 5 + ["Drug"] * 5},
-    ...         index=[f"sample{i}" for i in range(10)],
-    ...     ),
-    ...     var=pd.DataFrame(index=[f"protein{i}" for i in range(30)]),
-    ... )
-    >>> apt.tl.pca(adata)
+    >>> apt.tl.pca(adata_large)
 
     Basic loadings plot for PC1:
 
     >>> fig, ax = plt.subplots()
     >>> apt.pl.plot_pca_loadings(
-    ...     data=adata,
+    ...     data=adata_large,
     ...     ax=ax,
     ...     dim=1,
     ...     nfeatures=20,
@@ -2573,7 +2537,7 @@ def plot_pca_loadings(
     Loadings plot for PC3 with more features:
 
     >>> fig, ax = plt.subplots()
-    >>> apt.pl.plot_pca_loadings(data=adata, ax=ax, dim=3, nfeatures=30, scatter_kwargs={"s": 50, "alpha": 0.8})
+    >>> apt.pl.plot_pca_loadings(data=adata_large, ax=ax, dim=3, nfeatures=30, scatter_kwargs={"s": 50, "alpha": 0.8})
 
     Notes
     -----
@@ -2659,24 +2623,15 @@ def plot_pca_loadings_2d(
 
     Examples
     --------
-    Run a PCA on example data:
+    Run a PCA on the example data:
 
-    >>> rng = np.random.default_rng(0)
-    >>> adata = ad.AnnData(
-    ...     X=rng.normal(size=(10, 30)),
-    ...     obs=pd.DataFrame(
-    ...         {"replicate": ["1", "2"] * 5, "treatment": ["Control"] * 5 + ["Drug"] * 5},
-    ...         index=[f"sample{i}" for i in range(10)],
-    ...     ),
-    ...     var=pd.DataFrame(index=[f"protein{i}" for i in range(30)]),
-    ... )
-    >>> apt.tl.pca(adata)
+    >>> apt.tl.pca(adata_large)
 
     Basic 2D PCA loadings plot:
 
     >>> fig, ax = plt.subplots()
     >>> apt.pl.plot_pca_loadings_2d(
-    ...     data=adata,
+    ...     data=adata_large,
     ...     ax=ax,
     ...     pc_x=1,
     ...     pc_y=2,

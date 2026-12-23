@@ -35,6 +35,27 @@ def _example_adata() -> ad.AnnData:
     )
 
 
+def _example_adata_large() -> ad.AnnData:
+    """Create the complete dataset that docstring examples use as `adata_large`, e.g. for PCA."""
+    n_samples, n_features = 12, 30
+    rng = np.random.default_rng(0)
+    return ad.AnnData(
+        X=rng.lognormal(mean=10, size=(n_samples, n_features)),
+        obs=pd.DataFrame(
+            {
+                "condition": ["control"] * 6 + ["treated"] * 6,
+                "batch": ["A", "B"] * 6,
+                "replicate": ["1", "2", "3"] * 4,
+            },
+            index=[f"sample{i}" for i in range(1, n_samples + 1)],
+        ),
+        var=pd.DataFrame(
+            {"protein_type": ["protein_type_A", "protein_type_B", "protein_type_C"] * 10},
+            index=[f"protein{i}" for i in range(1, n_features + 1)],
+        ),
+    )
+
+
 @pytest.fixture(autouse=True)
 def _docstring_example_setup(
     request: pytest.FixtureRequest, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
@@ -47,7 +68,16 @@ def _docstring_example_setup(
     doctest_namespace = request.getfixturevalue("doctest_namespace")
     _, ax = plt.subplots()
     doctest_namespace.update(
-        {"np": np, "pd": pd, "ad": ad, "plt": plt, "apt": apt, "adata": _example_adata(), "ax": ax}
+        {
+            "np": np,
+            "pd": pd,
+            "ad": ad,
+            "plt": plt,
+            "apt": apt,
+            "adata": _example_adata(),
+            "adata_large": _example_adata_large(),
+            "ax": ax,
+        }
     )
     # Examples may write files, keep them out of the repository
     monkeypatch.chdir(tmp_path)

@@ -289,6 +289,7 @@ This project uses [sphinx][] with the following features:
 - Docstrings should contain examples in [doctest](https://docs.python.org/3/library/doctest.html) format (`>>>`) in an `Examples` section. They are executed by `pytest`, so they must run and their shown output must match.
     - `np`, `pd`, `ad`, `plt` and `apt` (`alphapepttools`) are available in every example without import (see `conftest.py`)
     - `adata` (6 samples x 4 features with 3 missing values, `obs` columns `condition` and `batch`, layer `raw` equal to `.X`) and a matplotlib `ax` are available as well. Each docstring gets a fresh copy. An example that needs differently structured data creates its own
+    - `adata_large` (12 samples x 30 features without missing values, `obs` columns `condition`, `batch` and `replicate`, `var` column `protein_type`) is available for examples that need more data, e.g. a PCA
     - Examples that need a download or a local file are marked with `# doctest: +SKIP`
 - Jupyter notebooks as tutorials through [myst-nb][] (See [Tutorials with myst-nb](#tutorials-with-myst-nb-and-jupyter-notebooks))
 - [sphinx-autodoc-typehints][], to automatically reference annotated input and output types
