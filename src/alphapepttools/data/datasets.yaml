@@ -214,16 +214,16 @@
   citation: "Lehtiö, J. et al. Proteogenomics of non-small cell lung cancer reveals molecular subtypes associated with specific therapeutic targets and immune-evasion mechanisms. Nat Cancer 2, 1224-1242 (2021)"
   description: "DDA TMT RNA data of 118 NSLC samples, partially matched with `lehtio2021_pg`."
 
-- name: mixed_species_DDA_FragPipe
-  url: "https://datashare.biochem.mpg.de/s/z5wbdyeAbf8MY3W"
-  search_engine: fragpipe
-  data_type: pg
+- name: mixed_species_DIA_DIANN_anndata
+  url: "https://datashare.biochem.mpg.de/s/twBHjnS6wbi9yg8"
+  search_engine: none
+  data_type: anndata
   citation: null
-  description: "FragPipe combined_protein.tsv table from DDA data of 4 mixtures (Human + Yeast + E.Coli), 6 reps each."
+  description: "AnnData from DIANN's pg_matrix.tsv table from DIA data of 4 mixtures (Human + Yeast + E.Coli), 6 reps each, with metadata"
 
-- name: mixed_species_DIA_DIANN
-  url: "https://datashare.biochem.mpg.de/s/o8PsJtEqSi5HRiW"
-  search_engine: diann
-  data_type: pg
+- name: mixed_species_DDA_FragPipe_anndata
+  url: "https://datashare.biochem.mpg.de/s/azNnwbonR7Loe5j"
+  search_engine: none
+  data_type: anndata
   citation: null
-  description: "DIANN's pg_matrix.tsv table from DIA data of 4 mixtures (Human + Yeast + E.Coli), 6 reps each."
+  description: "AnnData from FragPipes's combined_protein.tsv table from DDA data of 4 mixtures (Human + Yeast + E.Coli), 6 reps each, with metadata"
