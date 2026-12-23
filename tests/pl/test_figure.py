@@ -133,10 +133,9 @@ class TestAxisManagerIndexing:
         assert axm_2x3[1, 2] is axm_2x3.axs[1, 2]
 
     def test_tuple_key_updates_current_index_row_major(self, axm_2x3):
-        """Tuple indexing should set `current_i` to the row-major offset."""
-        # 2 rows x 3 cols; (1, 2) is the bottom-right -> row-major offset 5
-        _ = axm_2x3[1, 2]
-        assert axm_2x3.current_i == 5  # noqa: PLR2004
+        """Tuple indexing should set `current_i` to the position after the row-major offset."""
+        _ = axm_2x3[1, 1]
+        assert axm_2x3.next() is axm_2x3.axs[1, 2]
 
     def test_tuple_key_out_of_bounds_raises(self, axm_2x3):
         """An out-of-range tuple index should raise IndexError."""

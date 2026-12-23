@@ -306,14 +306,14 @@ class AxisManager:
     >>> _ = ax.scatter([1, 2, 3], [2, 4, 6])
     >>> _ = ax.set_title("Plot 2")
 
-    Skip to a specific position (row 1, column 1) using indexing, then continue with `next()` from there:
+    Skip to a specific position (row 1, column 1) using indexing, then continue with `next()` at the position after it:
 
     >>> ax = axm[1, 1]
     >>> _ = ax.bar([1, 2, 3], [3, 2, 1])
     >>> _ = ax.set_title("Plot at (1,1)")
     >>> ax = axm.next()
     >>> _ = ax.hist([1, 2, 2, 3, 3, 3])
-    >>> _ = ax.set_title("Histogram")
+    >>> _ = ax.set_title("Plot at (1,2)")
 
     Process data in a loop with automatic progression:
 
@@ -371,7 +371,7 @@ class AxisManager:
                 raise IndexError(f"Axes index {i}, {j} out of bounds")
             ax = self.axs[i, j]
             # standard row-major indexing
-            self.current_i = i * self.cols + j
+            self.current_i = i * self.cols + j + 1
         return stylize(ax)
 
     def reset(self) -> None:
