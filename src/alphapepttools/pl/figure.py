@@ -304,12 +304,14 @@ class AxisManager:
     >>> _ = ax.scatter([1, 2, 3], [2, 4, 6])
     >>> _ = ax.set_title("Plot 2")
 
-    Skip to a specific position (row 1, column 1) using indexing. Tuple indexing does not advance the position,
-    so a following `next()` returns the same axes again:
+    Skip to a specific position (row 1, column 1) using indexing, then continue with `next()` from there:
 
     >>> ax = axm[1, 1]
     >>> _ = ax.bar([1, 2, 3], [3, 2, 1])
     >>> _ = ax.set_title("Plot at (1,1)")
+    >>> ax = axm.next()
+    >>> _ = ax.hist([1, 2, 2, 3, 3, 3])
+    >>> _ = ax.set_title("Histogram")
 
     Process data in a loop with automatic progression:
 
