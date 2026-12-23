@@ -60,7 +60,7 @@ class StudyData:
     >>> study.df.columns.tolist()
     ['name', 'url', 'search_engine', 'data_type', 'citation', 'description']
 
-    Download the data (not executed here):
+    Download the data:
 
     >>> file_path = study.download(output_dir="./data")  # doctest: +SKIP
 
@@ -251,9 +251,8 @@ class StudyCollection:
         --------
         Load the studies that ship with alphapepttools:
 
-        >>> from pathlib import Path
-        >>> from alphapepttools.data.datasets import StudyCollection
-        >>> collection = StudyCollection.from_yaml(Path(apt.data.__file__).parent / "datasets.yaml")
+        >>> from alphapepttools.data.datasets import STUDY_CONFIG, StudyCollection
+        >>> collection = StudyCollection.from_yaml(STUDY_CONFIG)
         >>> collection.get_study("pelsa_report_diann").search_engine
         'DiaNN'
 
@@ -301,7 +300,7 @@ def available_data() -> StudyCollection:
     >>> pelsa_study.data_type
     'psm'
 
-    Download the study data (not executed here):
+    Download the study data:
 
     >>> file_path = pelsa_study.download()  # doctest: +SKIP
 
@@ -345,8 +344,6 @@ def get_data(study: str, output_dir: str | Path | None = None) -> Path:
 
     Examples
     --------
-    The examples are not executed, as they download data.
-
     Download and load PELSA data:
 
     >>> report_path = apt.data.get_data("pelsa_report_diann")  # doctest: +SKIP
@@ -366,9 +363,7 @@ def get_data(study: str, output_dir: str | Path | None = None) -> Path:
 
     Download to a specific project folder:
 
-    >>> from pathlib import Path
-    >>> data_dir = Path("./my_project/data")
-    >>> file_path = apt.data.get_data("bader2020_pg_alphadia", output_dir=data_dir)  # doctest: +SKIP
+    >>> file_path = apt.data.get_data("bader2020_pg_alphadia", output_dir="./my_project/data")  # doctest: +SKIP
 
     See Also
     --------

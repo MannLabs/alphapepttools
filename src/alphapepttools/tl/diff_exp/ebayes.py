@@ -716,8 +716,8 @@ def diff_exp_ebayes(
     ... )
     >>> significant = de_results[de_results["fdr"] < 0.05]
 
-    Adjust for a confounder that is unevenly distributed across the conditions, and require at least
-    three observed values on each side before a fold change is reported:
+    Adjust for a covariate, e.g. the batch, and require at least three observed values on each side
+    before a fold change is reported:
 
     >>> de_results = apt.tl.diff_exp_ebayes(
     ...     adata=adata_large,

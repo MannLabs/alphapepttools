@@ -87,24 +87,20 @@ def read_psm_table(
 
     Examples
     --------
-    The examples are not executed, as they require search engine output on disk.
-
     Read PSM report (defaults to protein level):
 
-    >>> alphadia_path = "precursors.tsv"
-    >>> adata_proteins = apt.io.read_psm_table(alphadia_path, search_engine="alphadia")  # doctest: +SKIP
+    >>> adata_proteins = apt.io.read_psm_table("precursors.tsv", search_engine="alphadia")  # doctest: +SKIP
 
-    Read precursor intensities from PSM report:
+    Read precursor intensities from PSM report (requires output of AlphaDIA >= 2.0):
 
     >>> adata_precursors = apt.io.read_psm_table(  # doctest: +SKIP
-    ...     alphadia_path, search_engine="alphadia", level="precursors"
+    ...     "precursors.tsv", search_engine="alphadia", level="precursors"
     ... )
 
     Read a non-default intensity column:
 
-    >>> diann_path = "report.parquet"
     >>> adata = apt.io.read_psm_table(  # doctest: +SKIP
-    ...     diann_path, search_engine="diann", level="precursors", intensity_column="Precursor.Quantity"
+    ...     "report.parquet", search_engine="diann", level="precursors", intensity_column="Precursor.Quantity"
     ... )
 
 

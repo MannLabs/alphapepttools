@@ -29,7 +29,7 @@ def nan_safe_bh_correction(
     NaNs are preserved:
 
     >>> pvals = np.array([0.01, 0.05, np.nan, 0.001, np.nan])
-    >>> nan_safe_bh_correction(pvals).tolist()
+    >>> apt.tl.nan_safe_bh_correction(pvals).tolist()
     [0.015, 0.05, nan, 0.003, nan]
     """
     # Convert to numpy array if not already

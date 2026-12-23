@@ -414,23 +414,16 @@ def bpca(
     Examples
     --------
     As the BPCA method supports missing values, you can directly run the dimensionality reduction on the
-    log-transformed dataset. The example is not executed, as it downloads a large dataset:
-
-    >>> path = apt.data.get_data("bader2020_full_diann")  # doctest: +SKIP
-    >>> adata = apt.io.read_psm_table(path, search_engine="diann")  # doctest: +SKIP
+    log-transformed dataset.
 
     Optional: Remove features with little data support:
 
-    >>> apt.pp.filter_data_completeness(  # doctest: +SKIP
-    ...     adata=adata,
-    ...     max_missing_fraction=0.25,
-    ...     action="drop",
-    ... )
+    >>> adata = apt.pp.filter_data_completeness(adata=adata, max_missing_fraction=0.25, action="drop")
 
     BPCA expects a normal noise model, thus the data should be log-transformed:
 
-    >>> apt.pp.nanlog(adata)  # doctest: +SKIP
-    >>> apt.tl.bpca(adata)  # doctest: +SKIP
+    >>> apt.pp.nanlog(adata)
+    >>> apt.tl.bpca(adata)
 
 
     References

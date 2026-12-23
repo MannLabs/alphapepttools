@@ -524,7 +524,7 @@ def impute_bpca(
     Log-transform the data and impute `.X` inplace:
 
     >>> apt.pp.nanlog(adata)
-    >>> apt.pp.impute_bpca(adata, n_components=2)
+    >>> apt.pp.impute_bpca(adata, n_components=3)
     >>> int(np.isnan(adata.X).sum())
     0
 

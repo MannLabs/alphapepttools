@@ -161,12 +161,17 @@ class AnnDataFactory:
         ...     var_columns=["gene_names"],
         ...     obs_columns=["condition"],
         ... )
-        >>> adata.shape
-        (2, 3)
-        >>> adata.var["gene_names"].tolist()
-        ['GENE1', 'GENE2', 'GENE3']
-        >>> adata.obs["condition"].tolist()
-        ['control', 'treated']
+        >>> adata.var
+                      gene_names
+        protein_group
+        PROT1              GENE1
+        PROT2              GENE2
+        PROT3              GENE3
+        >>> adata.obs
+                 condition
+        raw_name
+        sample1    control
+        sample2    treated
 
         """
         # Get defaults for this reader/level, user input overrides
@@ -249,24 +254,22 @@ class AnnDataFactory:
 
         Examples
         --------
-        The examples are not executed, as they require a DIA-NN report on disk.
-
         Load DIA-NN data at protein level, assuming a report called "report.tsv" exists in the current directory:
 
-        >>> from alphapepttools.io.anndata_factory import AnnDataFactory
-        >>> factory = AnnDataFactory.from_files("report.tsv", reader_type="diann")  # doctest: +SKIP
+        >>> factory = apt.io.AnnDataFactory.from_files("report.tsv", reader_type="diann")  # doctest: +SKIP
         >>> adata = factory.create_anndata(level="proteins")  # doctest: +SKIP
 
         Load additional columns. Columns that are not standardized by alphabase can be specified via
         `additional_columns`. Here, the non-default intensity column "Precursor.Quantity" is used, and charge and
         stripped sequence are added to `var` via their alphabase-standardized column names:
 
-        >>> factory = AnnDataFactory.from_files(  # doctest: +SKIP
+        >>> factory = apt.io.AnnDataFactory.from_files(  # doctest: +SKIP
         ...     "report.tsv",
         ...     reader_type="diann",
         ...     additional_columns=["Precursor.Quantity"],
         ... )
         >>> adata = factory.create_anndata(  # doctest: +SKIP
+        ...     level="precursors",
         ...     intensity_column="Precursor.Quantity",
         ...     var_columns=["charge", "sequence"],
         ... )

@@ -35,13 +35,7 @@ def _to_anndata(
 
     Examples
     --------
-    From a numpy array:
-
-    >>> adata = _to_anndata(np.ones((5, 3)))
-    >>> adata.shape
-    (5, 3)
-
-    From a DataFrame with labeled indices:
+    The indices of a DataFrame become the indices of `obs` and `var`:
 
     >>> df = pd.DataFrame(
     ...     np.ones((4, 3)),
@@ -603,25 +597,21 @@ def data_index_to_array(
 
     Examples
     --------
-    >>> import pandas as pd
-    >>> import anndata as ad
-    >>> import numpy as np
-    >>>
-    >>> # DataFrame example
+    From a DataFrame:
+
     >>> df = pd.DataFrame({"A": [1, 2, 3]}, index=["row1", "row2", "row3"])
     >>> data_index_to_array(df, "obs")
     array(['row1', 'row2', 'row3'], dtype=object)
     >>> data_index_to_array(df, "var")
     array(['A'], dtype=object)
-    >>>
-    >>> # AnnData example
-    >>> adata = ad.AnnData(np.random.rand(3, 2))
-    >>> adata.obs_names = ["cell1", "cell2", "cell3"]
-    >>> adata.var_names = ["gene1", "gene2"]
+
+    From an AnnData object:
+
     >>> data_index_to_array(adata, "obs")
-    array(['cell1', 'cell2', 'cell3'], dtype=object)
+    array(['sample1', 'sample2', 'sample3', 'sample4', 'sample5', 'sample6'],
+          dtype=object)
     >>> data_index_to_array(adata, "var")
-    array(['gene1', 'gene2'], dtype=object)
+    array(['protein1', 'protein2', 'protein3', 'protein4'], dtype=object)
     """
     if dim_space not in ["obs", "var"]:
         raise ValueError(f"dim_space must be 'obs' or 'var', got '{dim_space}'")
@@ -852,7 +842,8 @@ def scale_and_center(
     ...     obs=pd.DataFrame(index=["S1", "S2", "S3", "S4"]),
     ...     var=pd.DataFrame(index=["protein1", "protein2"]),
     ... )
-    >>> adata.layers["processed"] = adata.X.copy()
+    >>> for layer in ["processed", "centered", "scaled"]:
+    ...     adata.layers[layer] = adata.X.copy()
     >>> apt.pp.scale_and_center(adata, scaler="standard")
     >>> adata.X.round(2)
     array([[-1.34, -1.34],
@@ -871,7 +862,6 @@ def scale_and_center(
 
     You can selectively center or scale the layer, e.g. only apply median centering:
 
-    >>> adata.layers["centered"] = np.array([[1.0, 10.0], [2.0, 20.0], [3.0, 30.0], [4.0, 40.0]])
     >>> apt.pp.scale_and_center(adata, scaler="robust", center=True, scale=False, layer="centered")
     >>> adata.layers["centered"]
     array([[ -1.5, -15. ],
@@ -881,7 +871,6 @@ def scale_and_center(
 
     Or only scale, without centering:
 
-    >>> adata.layers["scaled"] = np.array([[1.0, 10.0], [2.0, 20.0], [3.0, 30.0], [4.0, 40.0]])
     >>> apt.pp.scale_and_center(adata, scaler="standard", center=False, scale=True, layer="scaled")
     >>> adata.layers["scaled"].round(2)
     array([[0.89, 0.89],

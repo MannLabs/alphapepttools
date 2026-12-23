@@ -349,6 +349,7 @@ def add_legend_to_axes_from_patches(
     --------
     The legend uses the config font sizes for text and title:
 
+    >>> from alphapepttools.pl.plots import make_legend_patches
     >>> patches = make_legend_patches({"WT": "blue", "KO": "red"})
     >>> apt.pl.add_legend_to_axes_from_patches(ax, patches, title="Genotype", loc="upper right")
     """
@@ -390,7 +391,7 @@ def add_legend_to_axes(
         Either a list of labels (colors assigned from palette) or
         a dict mapping labels to specific colors
     legend
-        `"auto"` creates legend from levels, or pass existing Legend object
+        `"auto"` creates legend from levels, or pass existing Legend object, which must belong to `ax`
     palette
         Custom color palette for list-based levels. If `None`, uses
         qualitative palette (or sequential if too many levels)
@@ -419,11 +420,12 @@ def add_legend_to_axes(
     >>> color_dict = {"Significant": "red", "Not significant": "gray", "Borderline": "orange"}
     >>> apt.pl.add_legend_to_axes(ax, levels=color_dict, title="Status")
 
-    Using an existing matplotlib legend:
+    Keep an existing matplotlib legend, which would otherwise be replaced by the second legend:
 
     >>> _ = ax.plot([1, 2], label="A")
-    >>> existing_legend = ax.legend(loc="upper left")
-    >>> apt.pl.add_legend_to_axes(ax, legend=existing_legend)
+    >>> first_legend = ax.legend(loc="upper left")
+    >>> apt.pl.add_legend_to_axes(ax, levels=["Control", "Treatment"], loc="lower right")
+    >>> apt.pl.add_legend_to_axes(ax, legend=first_legend)
     """
     if isinstance(legend, Legend):
         ax.add_artist(legend)
@@ -529,12 +531,12 @@ def _get_plot_lims(
     Examples
     --------
     >>> values = np.array([1, 2, 3, -2, -1])
-    >>> left, right = _get_plot_lims(values, 1.1, sym="max")
+    >>> left, right = _get_plot_lims(values, 1.5, sym="max")
     >>> float(left), float(right)
-    (-3.3, 3.3)
-    >>> left, right = _get_plot_lims(values, 1.1, set_left=0)
+    (-4.5, 4.5)
+    >>> left, right = _get_plot_lims(values, 1.5, set_left=0)
     >>> float(left), float(right)
-    (0.0, 3.3)
+    (0.0, 4.5)
     """
     # Convert to Series for graceful handling of NaNs
     series = pd.Series(values)
@@ -617,12 +619,14 @@ def label_plot(
     ----------
     ax
         Matplotlib axes object to add the labels to.
-    x_values
-        x-coordinates of the labels.
-    y_values
-        y-coordinates of the labels.
-    labels
-        Labels to add to the plot.
+    data
+        Data containing the coordinates and labels.
+    x_column
+        Column in `data` with the x-coordinates of the labels.
+    y_column
+        Column in `data` with the y-coordinates of the labels.
+    label_column
+        Column in `data` with the labels to add to the plot.
     x_anchors
         x-coordinates of the anchors to use for the labels. If None, labels are placed at the x-coordinates of the data points. By default None.
     label_kwargs
@@ -1008,36 +1012,22 @@ def layered_plot(
     Create example differential expression data:
 
     >>> rng = np.random.default_rng(seed=42)
-    >>> testx = rng.normal(0, 1, 300)
-    >>> testy = -np.cos(testx) + rng.normal(0, 0.2, 300)
-    >>> testp = 10 ** -(testy - min(testy))
-    >>> vp_data = pd.DataFrame(
-    ...     {
-    ...         "id": [f"P{10000 + i}" for i in range(300)],
-    ...         "gene": [f"gene_{i}" for i in range(300)],
-    ...         "log2fc": testx,
-    ...         "pval": testp,
-    ...         "neg_log10pval": -np.log10(testp),
-    ...     }
-    ... )
-    >>> vp_data.index = vp_data["id"].astype(str)
-    >>> example_adata_diff = ad.AnnData(
-    ...     X=vp_data[["log2fc", "pval", "neg_log10pval"]].values,
-    ...     obs=vp_data[["id", "gene"]],
-    ...     var=vp_data[["log2fc", "pval", "neg_log10pval"]].columns.to_frame(),
+    >>> log2fc = rng.normal(0, 1, 300)
+    >>> neg_log10pval = -np.cos(log2fc) + rng.normal(0, 0.2, 300)
+    >>> diff_exp_data = pd.DataFrame(
+    ...     {"log2fc": log2fc, "neg_log10pval": neg_log10pval - neg_log10pval.min()},
+    ...     index=[f"P{10000 + i}" for i in range(300)],
     ... )
 
     Add some example categorical and point-of-interest annotations:
 
-    >>> example_adata_diff.obs["diff_exp_status"] = example_adata_diff.to_df()["log2fc"].apply(
+    >>> diff_exp_data["diff_exp_status"] = diff_exp_data["log2fc"].apply(
     ...     lambda x: "upregulated" if x > 1 else ("downregulated" if x < -1 else "unchanged")
     ... )
-    >>> example_adata_diff.obs["pathway"] = rng.choice(
-    ...     ["pathway_A", "pathway_B", "pathway_C", "pathway_D", "pathway_E"], size=example_adata_diff.n_obs
+    >>> diff_exp_data["pathway"] = rng.choice(
+    ...     ["pathway_A", "pathway_B", "pathway_C", "pathway_D", "pathway_E"], size=len(diff_exp_data)
     ... )
-    >>> example_adata_diff.obs["poi_status"] = rng.choice(
-    ...     ["poi", "background"], size=example_adata_diff.n_obs, p=[0.01, 0.99]
-    ... )
+    >>> diff_exp_data["poi_status"] = rng.choice(["poi", "background"], size=len(diff_exp_data), p=[0.01, 0.99])
 
     Specify a custom color dictionary for the categories we want to color:
 
@@ -1053,7 +1043,7 @@ def layered_plot(
     in a configuration. All layers use the same data and numeric columns:
 
     >>> layered_plot_config = apt.pl.make_scatter_config(
-    ...     data=example_adata_diff,
+    ...     data=diff_exp_data,
     ...     x_column="log2fc",
     ...     y_column="neg_log10pval",
     ...     scatter_kwargs={"alpha": 0.7, "s": 30},  # make the points slightly transparent and set a good size
@@ -2269,8 +2259,9 @@ def plot_pca(
 
     Examples
     --------
-    Run a PCA on the example data:
+    Run a PCA on the log-transformed example data:
 
+    >>> apt.pp.nanlog(adata_large)
     >>> apt.tl.pca(adata_large)
 
     Basic PCA plot with sample coloring:
@@ -2285,9 +2276,8 @@ def plot_pca(
     ...     legend="auto",
     ... )
 
-    PCA with custom PC axes (PC2 and PC3) and labels:
+    PCA with custom PC axes (PC2 and PC3), labeled by replicate:
 
-    >>> adata_large.obs["sample_id"] = adata_large.obs_names
     >>> fig, ax = plt.subplots()
     >>> apt.pl.plot_pca(
     ...     data=adata_large,
@@ -2295,7 +2285,7 @@ def plot_pca(
     ...     x_column=2,
     ...     y_column=3,
     ...     label=True,
-    ...     label_column="sample_id",
+    ...     label_column="replicate",
     ...     color_map_column="condition",
     ...     color_dict={"control": "gray", "treated": "red"},
     ... )
@@ -2403,8 +2393,9 @@ def scree_plot(
 
     Examples
     --------
-    Run a PCA on the example data:
+    Run a PCA on the log-transformed example data:
 
+    >>> apt.pp.nanlog(adata_large)
     >>> apt.tl.pca(adata_large)
 
     Basic scree plot:
@@ -2480,8 +2471,9 @@ def plot_pca_loadings(
 
     Examples
     --------
-    Run a PCA on the example data:
+    Run a PCA on the log-transformed example data:
 
+    >>> apt.pp.nanlog(adata_large)
     >>> apt.tl.pca(adata_large)
 
     Basic loadings plot for PC1:
@@ -2583,8 +2575,9 @@ def plot_pca_loadings_2d(
 
     Examples
     --------
-    Run a PCA on the example data:
+    Run a PCA on the log-transformed example data:
 
+    >>> apt.pp.nanlog(adata_large)
     >>> apt.tl.pca(adata_large)
 
     Basic 2D PCA loadings plot:

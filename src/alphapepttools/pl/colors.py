@@ -95,8 +95,8 @@ def _lighten_color(
     Lighten a red color:
 
     >>> red = (1.0, 0.0, 0.0, 1.0)
-    >>> _lighten_color(red, factor=0.3)
-    (1.0, 0.3, 0.3, 1.0)
+    >>> _lighten_color(red, factor=0.5)
+    (1.0, 0.5, 0.5, 1.0)
 
     Darken a blue color:
 
@@ -158,7 +158,7 @@ def clip_colormap(
 
     Examples
     --------
-    Clip the devon colormap to avoid very dark colors:
+    Clip the devon colormap to avoid very light colors:
 
     >>> import cmcrameri.cm as cmc
     >>> clipped = clip_colormap(cmc.devon, lowpoint=0, highpoint=0.8)
@@ -695,7 +695,7 @@ class BaseColormaps:
 
         >>> cmap = apt.pl.BaseColormaps.get("diverging")
 
-        Get a clipped colormap to avoid extreme colors, here the sequential colormap with the darkest 20% removed:
+        Get a clipped colormap to avoid extreme colors, here the sequential colormap with the lightest 20% removed:
 
         >>> cmap = apt.pl.BaseColormaps.get("sequential_clipped")
 
@@ -799,12 +799,14 @@ class MappedColormaps:
 
         Examples
         --------
-        Transform 1D data to an array of RGBA colors. The outlier 100 does not dominate the color range:
+        Transform 1D data to an array of RGBA colors. With a percentile range, the outlier 1000 does not stretch
+        the color range:
 
-        >>> data = np.array([1, 2, 3, 100])
+        >>> data = np.append(np.arange(99), 1000)
         >>> mapper = apt.pl.MappedColormaps(cmap="sequential", percentile=(5, 95))
-        >>> mapper.fit_transform(data).shape
-        (4, 4)
+        >>> colors = mapper.fit_transform(data)
+        >>> float(mapper.vmin), float(mapper.vmax)
+        (4.95, 94.05)
 
         Transform 2D heatmap data:
 
