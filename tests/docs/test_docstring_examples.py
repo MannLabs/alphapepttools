@@ -11,6 +11,20 @@ PACKAGE_DIR = Path(alphapepttools.__file__).parent
 # Examples in such blocks are not picked up by `pytest --doctest-modules`, so nothing verifies that they run
 NOT_EXECUTED_EXAMPLE_FORMAT = ".. code-block:: python"
 
+SKIP_MARKER = "# doctest: +SKIP"
+
+# Skipped examples are not verified. Only examples that need a download, a local file or an optional dependency
+# may be skipped, extend this list deliberately.
+ALLOWED_SKIPS_PER_MODULE = {
+    "data/datasets.py": 6,
+    "io/anndata_factory.py": 4,
+    "io/mulink_reader.py": 7,
+    "io/pg_reader.py": 3,
+    "io/psm_reader.py": 3,
+    "tl/diff_exp/alphaquant_wrapper.py": 4,
+    "tl/embeddings.py": 5,
+}
+
 
 @pytest.mark.parametrize(
     "module_path", sorted(PACKAGE_DIR.rglob("*.py")), ids=lambda path: str(path.relative_to(PACKAGE_DIR))
@@ -25,3 +39,14 @@ def test_examples_are_written_as_doctest(module_path: Path) -> None:
         f"{module_path.relative_to(PACKAGE_DIR)} contains `{NOT_EXECUTED_EXAMPLE_FORMAT}` in lines {offending_lines}. "
         "Write examples in doctest format (`>>>`) instead, see docs/contributing.md"
     )
+
+
+def test_skipped_examples_are_allowed() -> None:
+    """Skipping an example needs an entry in the list of allowed skips."""
+    skips_per_module = {}
+    for module_path in PACKAGE_DIR.rglob("*.py"):
+        skip_count = module_path.read_text().count(SKIP_MARKER)
+        if skip_count:
+            skips_per_module[module_path.relative_to(PACKAGE_DIR).as_posix()] = skip_count
+
+    assert skips_per_module == ALLOWED_SKIPS_PER_MODULE

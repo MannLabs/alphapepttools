@@ -1,5 +1,22 @@
 # API
 
+The examples in the function documentation assume the following setup:
+
+```python
+import anndata as ad
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+
+import alphapepttools as apt
+```
+
+Some examples additionally use prepared objects without creating them:
+
+- `adata`: 6 samples x 4 features with 3 missing values, `obs` columns `condition` and `batch`, layer `raw`
+- `adata_large`: 12 samples x 30 features without missing values, `obs` columns `condition`, `batch` and `replicate`, `var` column `protein_type`
+- `ax`: an empty matplotlib axes
+
 ## Preprocessing
 
 ```{eval-rst}
