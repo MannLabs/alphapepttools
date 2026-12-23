@@ -138,7 +138,7 @@ def detect_special_values(
     """
     warnings.warn(
         "`detect_special_values` is deprecated since version 0.6.0 and will be removed in version 0.7.0. "
-        "Use `alphapepttools.pp.drop_special_values` instead.",
+        "Use `alphapepttools.pp.drop_special_values` to remove special values and `alphapepttools.metrics.special_values` to count special values.",
         FutureWarning,
         stacklevel=2,
     )
