@@ -6,6 +6,7 @@ from typing import Literal, cast
 
 import anndata as ad
 import numpy as np
+import numpy.typing as npt
 import pandas as pd
 from pandas.api.types import is_numeric_dtype
 from sklearn.preprocessing import RobustScaler, StandardScaler
@@ -65,6 +66,52 @@ def _to_anndata(
     elif isinstance(data, np.ndarray):
         adata = ad.AnnData(data)
 
+    return adata
+
+
+def _subset_adata(
+    adata: ad.AnnData,
+    mask: npt.ArrayLike,
+    *,
+    axis: str | int,
+    inplace: bool,
+) -> ad.AnnData:
+    """Subset observations or features of an AnnData object
+
+    Parameters
+    ----------
+    adata
+        AnnData object to subset
+    mask
+        Boolean mask along `axis` selecting the entries to keep
+    axis
+        "obs" or 0 to subset observations, "var" or 1 to subset features
+    inplace
+        If `True`, `adata` itself is subset and returned. If `False`, `adata` is left unchanged
+        and a subset copy is returned
+
+    Returns
+    -------
+    The subset AnnData object, which is never a view
+
+    Raises
+    ------
+    ValueError
+        If `axis` is not one of `{"obs", "var", 0, 1}`
+    """
+    axis = _resolve_axis(axis)
+    mask = np.asarray(mask, dtype=bool)
+
+    if not inplace:
+        # Copying only the subset avoids duplicating the full object before slicing it
+        return adata[mask, :].copy() if axis == "obs" else adata[:, mask].copy()
+
+    # Private anndata API (as used by scanpy): plain slicing would return a view instead of
+    # modifying the passed object
+    if axis == "obs":
+        adata._inplace_subset_obs(mask)  # noqa: SLF001
+    else:
+        adata._inplace_subset_var(mask)  # noqa: SLF001
     return adata
 
 
