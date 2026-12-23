@@ -217,24 +217,24 @@ def diff_exp_alphaquant(
 
     Examples
     --------
-    Run differential expression analysis between treatment groups:
+    Run differential expression analysis between treatment groups. The example is not executed, as it requires
+    the optional `alphaquant` dependency and the precursor report of a search engine:
 
-    .. code-block:: python
+    >>> alphaquant_results = apt.tl.diff_exp_alphaquant(  # doctest: +SKIP
+    ...     adata=adata_precursor,
+    ...     report=full_report,
+    ...     between_column="treatment",
+    ...     comparison=("control", "treated"),
+    ...     valid_values_filter_mode="either",
+    ...     min_valid_values=3,
+    ...     plots="hide",
+    ... )
 
-        alphaquant_results = at.tl.diff_exp_alphaquant(
-            adata=adata_precursor,
-            report=full_report,
-            between_column="treatment",
-            comparison=("control", "treated"),
-            valid_values_filter_mode="either",
-            min_valid_values=3,
-            plots="hide",
-        )
+    Access results for different levels:
 
-        # Access results for different levels
-        protein_results = alphaquant_results[alphaquant_results["modality"] == "protein"]
-        peptide_results = alphaquant_results[alphaquant_results["modality"] == "peptide"]
-        proteoform_results = alphaquant_results[alphaquant_results["modality"] == "proteoform"]
+    >>> protein_results = alphaquant_results[alphaquant_results["modality"] == "protein"]  # doctest: +SKIP
+    >>> peptide_results = alphaquant_results[alphaquant_results["modality"] == "peptide"]  # doctest: +SKIP
+    >>> proteoform_results = alphaquant_results[alphaquant_results["modality"] == "proteoform"]  # doctest: +SKIP
 
     """
     if not _HAS_ALPHAQUANT:  # pragma: no cover - optional dep, env-dependent

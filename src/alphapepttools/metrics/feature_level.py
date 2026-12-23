@@ -117,32 +117,23 @@ def coefficient_of_variation(
     --------
     Compute one CV per feature across all samples:
 
-    .. code-block:: python
+    >>> adata = ad.AnnData(
+    ...     X=np.array([[1, 2], [5, 1], [6, 6], [9, 3], [4, 8], [7, 4]]),
+    ...     obs=pd.DataFrame({"group": ["A", "A", "A", "B", "B", "B"]}, index=[f"sample{i}" for i in range(6)]),
+    ...     var=pd.DataFrame(index=["protein1", "protein2"]),
+    ... )
+    >>> apt.metrics.coefficient_of_variation(adata)
+    >>> adata.var["cv"].round(3).tolist()
+    [0.468, 0.595]
 
-        import numpy as np
-        import anndata as ad
-        import pandas as pd
-        import alphapepttools as apt
+    Compute one CV per feature per group, e.g. for replicate groups. The result is indexed by `var_names`,
+    the columns are the group labels:
 
-        adata = ad.AnnData(
-            X=np.array([[1, 2], [5, 1], [6, 6], [9, 3], [4, 8], [7, 4]]),
-            obs=pd.DataFrame({"group": ["A", "A", "A", "B", "B", "B"]}),
-            var=pd.DataFrame(index=["protein1", "protein2"]),
-        )
-
-        apt.metrics.coefficient_of_variation(adata)
-        print(adata.var["cv"])  # one CV per feature across all samples
-
-    Compute one CV per feature per group, e.g. for replicate groups:
-
-    .. code-block:: python
-
-        apt.metrics.coefficient_of_variation(adata, group_column="group")
-        print(adata.varm["cv"])
-        # DataFrame indexed by var_names, columns are group labels:
-        #            A    B
-        # protein1  0.540062  0.308221
-        # protein2  0.720082  0.432049
+    >>> apt.metrics.coefficient_of_variation(adata, group_column="group")
+    >>> adata.varm["cv"].round(3)
+                 A      B
+    protein1  0.54  0.308
+    protein2  0.72  0.432
 
     Notes
     -----
@@ -187,13 +178,10 @@ def _set_nested_dict(
     value
         Assigned value at end of path
 
-    Example
-    -------
-
-    .. code-block:: python
-
-        _set_nested_dict_keys(dictionary={}, keys=["key1", "key2", "key3"], value="value")
-        > {"key1": {"key2": {"key3": value}}}
+    Examples
+    --------
+    >>> _set_nested_dict(dictionary={}, keys=["key1", "key2", "key3"], value="value")
+    {'key1': {'key2': {'key3': 'value'}}}
     """
     current = dictionary
 
@@ -237,13 +225,13 @@ def _compute_pooled_groupwise_metric(
 
     Examples
     --------
-    .. code-block:: python
+    Compute the pooled CV for each experimental condition:
 
-        from alphapepttools.metrics.feature_level import _compute_pooled_groupwise_metric, _pcv
-
-        # Compute pooled CV for each experimental condition
-        pcv_groupwise = _compute_pooled_groupwise_metric(adata=adata, func=_pcv, group_column="condition", min_valid=3)
-        print(pcv_groupwise)  # {'control': 0.25, 'treated': 0.31}
+    >>> pcv_groupwise = _compute_pooled_groupwise_metric(
+    ...     adata=adata_large, func=_pcv, group_column="condition", min_valid=3
+    ... )
+    >>> {group: round(float(value), 3) for group, value in pcv_groupwise.items()}
+    {'control': 0.763, 'treated': 0.843}
 
     """
     groups = adata.obs.groupby(group_column, observed=False)
@@ -286,15 +274,11 @@ def _pcv(x: np.ndarray, min_valid: int) -> float:
 
     Examples
     --------
-    .. code-block:: python
+    Data for one group (5 samples, 3 features):
 
-        import numpy as np
-        from alphapepttools.metrics.feature_level import _pcv
-
-        # Data for one group (5 samples, 3 features)
-        data = np.array([[10, 20, 30], [11, 22, 31], [9, 19, 28], [12, 21, 32], [8, 20, 30]])
-        pcv_value = _pcv(data, min_valid=3)
-        print(f"PCV: {pcv_value:.3f}")
+    >>> data = np.array([[10, 20, 30], [11, 22, 31], [9, 19, 28], [12, 21, 32], [8, 20, 30]])
+    >>> round(float(_pcv(data, min_valid=3)), 3)
+    0.078
 
     """
     # Compute feature-wise CV (axis=0) and aggregate over all features
@@ -349,26 +333,18 @@ def pooled_coefficient_of_variation(
 
     Examples
     --------
-    .. code-block:: python
+    Compute the PCV for technical replicates:
 
-        import numpy as np
-        import anndata as ad
-        import pandas as pd
-        import alphapepttools as apt
-
-        # Create example data
-        adata = ad.AnnData(
-            X=np.array([[1, 2], [5, 1], [6, 6], [9, 3], [4, 8], [7, 4]]),
-            obs=pd.DataFrame({"replicate_group": ["A", "A", "A", "B", "B", "B"]}),
-            var=pd.DataFrame(index=["feature1", "feature2"]),
-        )
-
-        # Compute PCV for technical replicates
-        apt.metrics.pooled_coefficient_of_variation(adata, group_column="replicate_group")
-
-        # Access results
-        print(adata.uns["metrics"]["pcv"])
-        # # {'A': 0.63, 'B': 0.37}
+    >>> adata = ad.AnnData(
+    ...     X=np.array([[1, 2], [5, 1], [6, 6], [9, 3], [4, 8], [7, 4]]),
+    ...     obs=pd.DataFrame(
+    ...         {"replicate_group": ["A", "A", "A", "B", "B", "B"]}, index=[f"sample{i}" for i in range(6)]
+    ...     ),
+    ...     var=pd.DataFrame(index=["feature1", "feature2"]),
+    ... )
+    >>> apt.metrics.pooled_coefficient_of_variation(adata, group_column="replicate_group")
+    >>> {group: round(float(value), 2) for group, value in adata.uns["metrics"]["pcv"].items()}
+    {'A': 0.63, 'B': 0.37}
 
     See Also
     --------
@@ -412,15 +388,11 @@ def _pmad(x: np.ndarray) -> float:
 
     Examples
     --------
-    .. code-block:: python
+    Data for one group (5 samples, 3 features):
 
-        import numpy as np
-        from alphapepttools.metrics.feature_level import _pmad
-
-        # Data for one group (5 samples, 3 features)
-        data = np.array([[1, 2, 3], [1.1, 2.2, 3.1], [0.9, 1.9, 2.8], [1.2, 2.1, 3.2], [0.8, 2.0, 3.0]])
-        pmad_value = _pmad(data)
-        print(f"PMAD: {pmad_value:.3f}")
+    >>> data = np.array([[1, 2, 3], [1.1, 2.2, 3.1], [0.9, 1.9, 2.8], [1.2, 2.1, 3.2], [0.8, 2.0, 3.0]])
+    >>> round(float(_pmad(data)), 3)
+    0.1
 
     """
     # Compute feature-wise MAD (axis=0) and aggregate over all features
@@ -472,26 +444,19 @@ def pooled_median_absolute_deviation(
 
     Examples
     --------
-    .. code-block:: python
+    Compute the PMAD for biological conditions:
 
-        import numpy as np
-        import anndata as ad
-        import pandas as pd
-        import alphapepttools as apt
-
-        # Create example data
-        adata = ad.AnnData(
-            X=np.array([[1, 2], [5, 1], [6, 6], [9, 3], [4, 8], [7, 4]]),
-            obs=pd.DataFrame({"condition": ["ctrl", "ctrl", "ctrl", "treat", "treat", "treat"]}),
-            var=pd.DataFrame(index=["feature1", "feature2"]),
-        )
-
-        # Compute PMAD for biological conditions
-        apt.metrics.pooled_median_absolute_deviation(adata, group_column="condition")
-
-        # Access results
-        print(adata.uns["metrics"]["pmad"])
-        # {'ctrl': 1, 'treat': 1.5}
+    >>> adata = ad.AnnData(
+    ...     X=np.array([[1, 2], [5, 1], [6, 6], [9, 3], [4, 8], [7, 4]]),
+    ...     obs=pd.DataFrame(
+    ...         {"condition": ["ctrl", "ctrl", "ctrl", "treat", "treat", "treat"]},
+    ...         index=[f"sample{i}" for i in range(6)],
+    ...     ),
+    ...     var=pd.DataFrame(index=["feature1", "feature2"]),
+    ... )
+    >>> apt.metrics.pooled_median_absolute_deviation(adata, group_column="condition")
+    >>> {group: float(value) for group, value in adata.uns["metrics"]["pmad"].items()}
+    {'ctrl': 1.0, 'treat': 1.5}
 
     Notes
     -----
