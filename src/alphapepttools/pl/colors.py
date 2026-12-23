@@ -9,7 +9,6 @@
 
 
 import colorsys
-import logging
 from typing import Any, ClassVar, cast
 
 import cmcrameri.cm as cmc
@@ -21,9 +20,10 @@ import pandas as pd
 from matplotlib import colors as mpl_colors
 from matplotlib.colors import Colormap
 
+from alphapepttools._logging import get_logger
 from alphapepttools.pl import defaults
 
-logger = logging.getLogger(__name__)
+logger = get_logger()
 
 config = defaults.plot_settings.to_dict()
 
@@ -592,7 +592,7 @@ class BaseColors:
             try:
                 color = mpl_colors.to_rgba(color_name)
             except ValueError:
-                logging.warning(f"Unknown color name: {color_name}, cannot parse to RGBA or change lightness/alpha")
+                logger.warning(f"Unknown color name: {color_name}, cannot parse to RGBA or change lightness/alpha")
                 return color_name
 
         if lighten is not None:
@@ -611,14 +611,6 @@ class BasePalettes:
     data visualization. Palettes can be retrieved by name and will cycle to
     provide the requested number of colors.
 
-    Attributes
-    ----------
-    default_palettes : dict
-        Dictionary of available palettes:
-        'qualitative_spectral' - Spectral-based palette with maximum separability
-        'qualitative' - Perceptually uniform palette from cmcrameri
-        'binary' - Two-color palette for binary data
-
     """
 
     default_palettes: ClassVar[dict] = {
@@ -626,6 +618,12 @@ class BasePalettes:
         "qualitative": _perceptually_uniform_qualitative_colorscale(),
         "binary": _base_binary_colorscale(),
     }
+    """Dictionary of available palettes:
+
+    - 'qualitative_spectral' - Spectral-based palette with maximum separability
+    - 'qualitative' - Perceptually uniform palette from cmcrameri
+    - 'binary' - Two-color palette for binary data
+    """
 
     @classmethod
     def get(
@@ -695,9 +693,11 @@ class BaseColormaps:
     """Continuous colormaps for alphapepttools plots
 
     Provides access to perceptually uniform colormaps optimized for continuous
-    data visualization. Uses cmcrameri colormaps to avoid visual distortion
-    (Crameri, F. (2018a), Scientific colour maps. Zenodo.
-    http://doi.org/10.5281/zenodo.1243862).
+    data visualization. Uses cmcrameri colormaps to avoid visual distortion :cite:p:`Crameri.2018`.
+
+    References
+    ----------
+    - :cite:p:`Crameri.2018` Crameri, F. Scientific colour maps. Zenodo (2018). https://doi.org/10.5281/zenodo.1243862
 
     """
 

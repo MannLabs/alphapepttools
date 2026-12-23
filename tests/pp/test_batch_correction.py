@@ -18,7 +18,7 @@ def pycombat_test_data_simple():
             index=list("ABCDEFGHI"),
             dtype=np.float64,
         )
-        md = pd.DataFrame({"batch": list("xxxxxyyyy")}, index=list("ABCDEFGHI"))
+        md = pd.DataFrame({"batch": list("xxxxxyyyy"), "condition": list("ababaabab")}, index=list("ABCDEFGHI"))
         return df, md
 
     return make_dummy_data()
@@ -32,7 +32,10 @@ def pycombat_test_data_complex():
             index=list("ABCDEFGHIJ"),
             dtype=np.float64,
         )
-        md = pd.DataFrame({"batch": [*list("xxx"), np.nan, np.nan, *list("yyyyz")]}, index=list("ABCDEFGHIJ"))
+        md = pd.DataFrame(
+            {"batch": [*list("xxx"), np.nan, np.nan, *list("yyyyz")], "condition": list("ababababab")},
+            index=list("ABCDEFGHIJ"),
+        )
         return df, md
 
     return make_dummy_data()
@@ -76,7 +79,7 @@ def _expected_combat(adata: ad.AnnData, batch: str, covariates: list[str] | None
 
 @pytest.mark.parametrize("inplace", [True, False])
 @pytest.mark.parametrize("layer", [None, "new_layer"])
-@pytest.mark.parametrize("covariates", [None])
+@pytest.mark.parametrize("covariates", [None, ["condition"]])
 @pytest.mark.parametrize(
     ("datatype"),
     [
@@ -136,3 +139,27 @@ def test_scanpy_pycombat_nan_batch(pycombat_test_data_simple, batch_dtype, *, in
     adata = adata if inplace else result
 
     assert_adata_equal(adata, expected)
+
+
+def test_scanpy_pycombat_raises_on_nan_data(pycombat_test_data_simple):
+    """If adata.X contains NaNs, scanpy_pycombat raises ValueError."""
+    df, md = pycombat_test_data_simple
+    df_with_nan = df.copy()
+    df_with_nan.iloc[0, 0] = np.nan
+    adata = ad.AnnData(df_with_nan, obs=md)
+
+    with pytest.raises(ValueError, match="contains NaN"):
+        scanpy_pycombat(adata, batch="batch")
+
+
+def test_scanpy_pycombat_raises_on_singleton_batch():
+    """If a batch contains only one sample, scanpy_pycombat raises ValueError."""
+    df = pd.DataFrame(
+        {"A": [1.0, 2.0, 3.0, 4.0, 5.0], "B": [1.0, 2.0, 3.0, 4.0, 5.0]},
+        index=list("ABCDE"),
+    )
+    md = pd.DataFrame({"batch": ["x", "x", "y", "y", "z"]}, index=list("ABCDE"))  # z is singleton
+    adata = ad.AnnData(df, obs=md)
+
+    with pytest.raises(ValueError, match="only one single sample"):
+        scanpy_pycombat(adata, batch="batch")

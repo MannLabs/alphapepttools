@@ -249,11 +249,27 @@ class TestComputePooledGroupwiseMetric:
             _compute_pooled_groupwise_metric(adata_grouped, func=lambda _: "not a number", group_column="group")
 
 
-@pytest.fixture
-def count_data_pmad() -> tuple[np.ndarray, float]:
+@pytest.fixture(
+    params=[
+        {
+            # Complete dataset
+            "X": np.arange(0, 9, 1).reshape(3, 3),
+            "pmad": 3.0,
+        },
+        {
+            # With missing values
+            # Column 0: [1, 5, 6] -> median 5, MAD 1.0
+            # Column 1: [2, 1, 6] -> median 2, MAD 1.0
+            # Column 2: [3, 4, nan] -> median 3.5, MAD 0.5
+            # Column 3: all NaN -> ignored when averaging across features
+            "X": np.array([[1.0, 2.0, 3.0, np.nan], [5.0, 1.0, 4.0, np.nan], [6.0, 6.0, np.nan, np.nan]]),
+            "pmad": (1.0 + 1.0 + 0.5) / 3,
+        },
+    ]
+)
+def count_data_pmad(request) -> tuple[np.ndarray, float]:
     """Generate count data with known PMAD"""
-    X = np.arange(0, 9, 1).reshape(3, 3)
-    return X, 3.0
+    return request.param["X"], request.param["pmad"]
 
 
 class TestPmad:
@@ -261,14 +277,6 @@ class TestPmad:
         X, pmad = count_data_pmad
 
         assert _pmad(x=X) == pmad
-
-    def test__pmad_with_nans(self) -> None:
-        # Column 0: [1, 5, 6] -> median 5, MAD 1.0
-        # Column 1: [2, 1, 6] -> median 2, MAD 1.0
-        # Column 2: [3, 4, nan] -> median 3.5, MAD 0.5
-        # Column 3: all NaN -> ignored when averaging across features
-        X = np.array([[1.0, 2.0, 3.0, np.nan], [5.0, 1.0, 4.0, np.nan], [6.0, 6.0, np.nan, np.nan]])
-        assert np.isclose(_pmad(x=X), (1.0 + 1.0 + 0.5) / 3)
 
 
 class TestPooledMedianAbsoluteDeviation:
