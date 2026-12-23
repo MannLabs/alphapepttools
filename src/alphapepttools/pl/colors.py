@@ -799,12 +799,14 @@ class MappedColormaps:
 
         Examples
         --------
-        Transform 1D data to an array of RGBA colors. The outlier 100 does not dominate the color range:
+        Transform 1D data to an array of RGBA colors. With a percentile range, the outlier 1000 does not stretch
+        the color range:
 
-        >>> data = np.array([1, 2, 3, 100])
+        >>> data = np.append(np.arange(99), 1000)
         >>> mapper = apt.pl.MappedColormaps(cmap="sequential", percentile=(5, 95))
-        >>> mapper.fit_transform(data).shape
-        (4, 4)
+        >>> colors = mapper.fit_transform(data)
+        >>> float(mapper.vmin), float(mapper.vmax)
+        (4.95, 94.05)
 
         Transform 2D heatmap data:
 
