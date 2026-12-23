@@ -68,8 +68,6 @@ def read_pg_table(
 
     Examples
     --------
-    The examples reading files are not executed by doctest, as they require search engine output on disk.
-
     Read an AlphaDIA protein group matrix:
 
     >>> alphadia_path = "pg.matrix.tsv"

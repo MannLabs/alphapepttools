@@ -217,8 +217,8 @@ def diff_exp_alphaquant(
 
     Examples
     --------
-    Run differential expression analysis between treatment groups. The example is not executed by doctest, as it requires
-    the optional `alphaquant` dependency and the precursor report of a search engine:
+    Run differential expression analysis between treatment groups. This requires the optional
+    `alphaquant` dependency and the precursor report of a search engine:
 
     >>> alphaquant_results = apt.tl.diff_exp_alphaquant(  # doctest: +SKIP
     ...     adata=adata_precursor,

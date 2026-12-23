@@ -254,8 +254,6 @@ class AnnDataFactory:
 
         Examples
         --------
-        The examples are not executed by doctest, as they require a DIA-NN report on disk.
-
         Load DIA-NN data at protein level, assuming a report called "report.tsv" exists in the current directory:
 
         >>> factory = apt.io.AnnDataFactory.from_files("report.tsv", reader_type="diann")  # doctest: +SKIP
