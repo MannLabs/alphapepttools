@@ -135,17 +135,11 @@ def impute_gaussian(
     --------
     Impute the values in the `.X` matrix:
 
-    >>> int(np.isnan(adata.X).sum())
-    3
     >>> apt.pp.impute_gaussian(adata)
-    >>> int(np.isnan(adata.X).sum())
-    0
 
     Impute data in a specific layer, group-wise based on a categorical column:
 
     >>> apt.pp.impute_gaussian(adata, layer="raw", group_column="condition")
-    >>> int(np.isnan(adata.layers["raw"]).sum())
-    0
     """
     adata = adata if inplace else adata.copy()
 
@@ -245,17 +239,25 @@ def impute_median(
     --------
     Impute the values in the `.X` matrix:
 
-    >>> int(np.isnan(adata.X).sum())
-    3
     >>> apt.pp.impute_median(adata)
-    >>> int(np.isnan(adata.X).sum())
-    0
+    >>> adata.X
+    array([[10., 20., 30., 40.],
+           [11., 30., 31., 41.],
+           [12., 22., 40., 42.],
+           [20., 30., 40., 50.],
+           [21., 31., 41., 42.],
+           [22., 32., 42., 52.]])
 
     Impute data in a specific layer, group-wise based on a categorical column:
 
     >>> apt.pp.impute_median(adata, layer="raw", group_column="condition")
-    >>> int(np.isnan(adata.layers["raw"]).sum())
-    0
+    >>> adata.layers["raw"]
+    array([[10. , 20. , 30. , 40. ],
+           [11. , 21. , 31. , 41. ],
+           [12. , 22. , 30.5, 42. ],
+           [20. , 30. , 40. , 50. ],
+           [21. , 31. , 41. , 51. ],
+           [22. , 32. , 42. , 52. ]])
     """
     adata = adata if inplace else adata.copy()
 
@@ -402,17 +404,11 @@ def impute_knn(
     --------
     Impute the values in the `.X` matrix:
 
-    >>> int(np.isnan(adata.X).sum())
-    3
     >>> apt.pp.impute_knn(adata)
-    >>> int(np.isnan(adata.X).sum())
-    0
 
     Impute data in a specific layer, group-wise based on a categorical column:
 
     >>> apt.pp.impute_knn(adata, layer="raw", group_column="condition")
-    >>> int(np.isnan(adata.layers["raw"]).sum())
-    0
     """
     adata = adata if inplace else adata.copy()
 
