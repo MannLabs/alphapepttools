@@ -219,6 +219,7 @@ def extract_pca_anndata(
     --------
     Extract PCA projections after running PCA. The projections of the samples are in `X`:
 
+    >>> apt.pp.nanlog(adata_large)
     >>> apt.tl.pca(adata_large, n_comps=2)
     >>> pca_adata = apt.tl.extract_pca_anndata(adata_large)
     >>> pca_adata.shape
@@ -306,6 +307,7 @@ def prepare_scree_data_to_plot(
     --------
     Prepare data for a scree plot after running PCA:
 
+    >>> apt.pp.nanlog(adata_large)
     >>> apt.tl.pca(adata_large, n_comps=2)
     >>> scree_data = apt.tl.prepare_scree_data_to_plot(adata_large, n_pcs=2)
     >>> scree_data.columns.tolist()
@@ -365,6 +367,7 @@ def prepare_pca_1d_loadings_data_to_plot(
     --------
     Get the top 3 contributing features for PC1:
 
+    >>> apt.pp.nanlog(adata_large)
     >>> apt.tl.pca(adata_large, n_comps=2)
     >>> loadings_df = apt.tl.prepare_pca_1d_loadings_data_to_plot(adata_large, dim=1, nfeatures=3)
     >>> loadings_df.columns.tolist()
@@ -432,6 +435,7 @@ def prepare_pca_2d_loadings_data_to_plot(
     --------
     Get loadings for PC1 vs PC2 with the top 2 features per PC highlighted:
 
+    >>> apt.pp.nanlog(adata_large)
     >>> apt.tl.pca(adata_large, n_comps=2)
     >>> loadings_2d = apt.tl.prepare_pca_2d_loadings_data_to_plot(adata_large, pc_x=1, pc_y=2, nfeatures=2)
     >>> loadings_2d.columns.tolist()

@@ -124,6 +124,7 @@ def principal_component_regression(
     The covariate must be numeric or categorical:
 
     >>> adata_large.obs["batch"] = adata_large.obs["batch"].astype("category")
+    >>> apt.pp.nanlog(adata_large)
     >>> apt.tl.pca(adata_large)
     >>> variance_explained_by_batch = apt.metrics.principal_component_regression(adata_large, covariate="batch")
 
