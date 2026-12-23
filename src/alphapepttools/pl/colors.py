@@ -968,7 +968,7 @@ def invert_color(
     Returns
     -------
     tuple
-        Inverted color as RGBA tuple with values in [0, 1]. The RGB channels are `np.float64`.
+        Inverted color as RGBA tuple with values in [0, 1].
 
     Examples
     --------
@@ -985,11 +985,11 @@ def invert_color(
     >>> tuple(float(channel) for channel in inverted)
     (1.0, 1.0, 0.0, 1.0)
 
-    Invert a hex color, green becomes magenta:
+    Invert a hex color:
 
-    >>> inverted = invert_color("#00FF00")
-    >>> tuple(float(channel) for channel in inverted)
-    (1.0, 0.0, 1.0, 1.0)
+    >>> inverted = invert_color("#FF5733")
+    >>> tuple(round(float(channel), 2) for channel in inverted)
+    (0.0, 0.66, 0.8, 1.0)
     """
     if isinstance(color, str):
         color = mpl_colors.to_rgba(color)
