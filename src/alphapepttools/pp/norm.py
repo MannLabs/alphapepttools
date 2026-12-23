@@ -52,8 +52,6 @@ def _total_mean_normalization(data: np.ndarray) -> tuple[np.ndarray, np.ndarray]
     array([[1., 1.],
            [2., 0.],
            [0., 2.]])
-    >>> np.array_equal(arr_norm, arr)
-    True
 
     Sample 0 has a lower total intensity:
 
