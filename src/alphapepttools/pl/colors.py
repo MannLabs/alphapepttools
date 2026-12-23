@@ -975,23 +975,20 @@ def invert_color(
     Invert an RGBA tuple, red becomes cyan:
 
     >>> from alphapepttools.pl.colors import invert_color
-    >>> inverted = invert_color((1.0, 0.0, 0.0, 1.0))
-    >>> tuple(float(channel) for channel in inverted)
+    >>> invert_color((1.0, 0.0, 0.0, 1.0))
     (0.0, 1.0, 1.0, 1.0)
 
     Invert a color name, blue becomes yellow:
 
-    >>> inverted = invert_color("blue")
-    >>> tuple(float(channel) for channel in inverted)
+    >>> invert_color("blue")
     (1.0, 1.0, 0.0, 1.0)
 
-    Invert a hex color:
+    Invert a hex color, green becomes magenta:
 
-    >>> inverted = invert_color("#FF5733")
-    >>> tuple(round(float(channel), 2) for channel in inverted)
-    (0.0, 0.66, 0.8, 1.0)
+    >>> invert_color("#00FF00")
+    (1.0, 0.0, 1.0, 1.0)
     """
     if isinstance(color, str):
         color = mpl_colors.to_rgba(color)
 
-    return (*tuple(1 - np.array(color[:3])), color[3])  # Preserve alpha channel if present
+    return (*(1 - channel for channel in color[:3]), color[3])  # Preserve alpha channel if present
