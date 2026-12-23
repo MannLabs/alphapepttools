@@ -60,7 +60,7 @@ class StudyData:
     >>> study.df.columns.tolist()
     ['name', 'url', 'search_engine', 'data_type', 'citation', 'description']
 
-    Download the data (not executed here):
+    Download the data (not executed by doctest):
 
     >>> file_path = study.download(output_dir="./data")  # doctest: +SKIP
 
@@ -300,7 +300,7 @@ def available_data() -> StudyCollection:
     >>> pelsa_study.data_type
     'psm'
 
-    Download the study data (not executed here):
+    Download the study data (not executed by doctest):
 
     >>> file_path = pelsa_study.download()  # doctest: +SKIP
 
@@ -344,7 +344,7 @@ def get_data(study: str, output_dir: str | Path | None = None) -> Path:
 
     Examples
     --------
-    The examples are not executed, as they download data.
+    The examples are not executed by doctest, as they download data.
 
     Download and load PELSA data:
 

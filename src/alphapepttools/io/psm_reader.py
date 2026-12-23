@@ -87,7 +87,7 @@ def read_psm_table(
 
     Examples
     --------
-    The examples are not executed, as they require search engine output on disk.
+    The examples are not executed by doctest, as they require search engine output on disk.
 
     Read PSM report (defaults to protein level):
 
