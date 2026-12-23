@@ -390,7 +390,7 @@ def add_legend_to_axes(
         Either a list of labels (colors assigned from palette) or
         a dict mapping labels to specific colors
     legend
-        `"auto"` creates legend from levels, or pass existing Legend object
+        `"auto"` creates legend from levels, or pass existing Legend object, which must belong to `ax`
     palette
         Custom color palette for list-based levels. If `None`, uses
         qualitative palette (or sequential if too many levels)
@@ -419,11 +419,12 @@ def add_legend_to_axes(
     >>> color_dict = {"Significant": "red", "Not significant": "gray", "Borderline": "orange"}
     >>> apt.pl.add_legend_to_axes(ax, levels=color_dict, title="Status")
 
-    Using an existing matplotlib legend:
+    Keep an existing matplotlib legend, which would otherwise be replaced by the second legend:
 
     >>> _ = ax.plot([1, 2], label="A")
-    >>> existing_legend = ax.legend(loc="upper left")
-    >>> apt.pl.add_legend_to_axes(ax, legend=existing_legend)
+    >>> first_legend = ax.legend(loc="upper left")
+    >>> apt.pl.add_legend_to_axes(ax, levels=["Control", "Treatment"], loc="lower right")
+    >>> apt.pl.add_legend_to_axes(ax, legend=first_legend)
     """
     if isinstance(legend, Legend):
         ax.add_artist(legend)
