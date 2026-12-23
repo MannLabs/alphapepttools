@@ -81,5 +81,7 @@ def _docstring_example_setup(
     )
     # Examples may write files, keep them out of the repository
     monkeypatch.chdir(tmp_path)
+    # With an interactive backend, `plt.show()` opens a window and blocks the test run
+    monkeypatch.setattr(plt, "show", lambda: None)
     yield
     plt.close("all")
