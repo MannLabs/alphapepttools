@@ -11,7 +11,7 @@ import pandas as pd
 import alphapepttools as apt
 ```
 
-Some examples additionally use prepared objects without creating them:
+Some examples additionally use prepared objects without creating them. To recreate them, see [conftest.py](https://github.com/MannLabs/alphapepttools/blob/main/conftest.py):
 
 - `adata`: 6 samples x 4 features with 3 missing values, `obs` columns `condition` and `batch`, layer `raw`
 - `adata_large`: 12 samples x 30 features without missing values, `obs` columns `condition`, `batch` and `replicate`, `var` column `protein_type`
