@@ -94,7 +94,7 @@ def read_psm_table(
     >>> alphadia_path = "precursors.tsv"
     >>> adata_proteins = apt.io.read_psm_table(alphadia_path, search_engine="alphadia")  # doctest: +SKIP
 
-    Read precursor intensities from PSM report:
+    Read precursor intensities from PSM report (requires output of AlphaDIA >= 2.0):
 
     >>> adata_precursors = apt.io.read_psm_table(  # doctest: +SKIP
     ...     alphadia_path, search_engine="alphadia", level="precursors"
