@@ -1,3 +1,4 @@
+import logging
 from pathlib import Path
 from unittest.mock import patch
 
@@ -1410,6 +1411,95 @@ def test_diff_exp_ebayes_returns_nan_only_for_contrasts_without_shared_covariate
     # A and B share no batch; C is observed in both batches and shares batch2 with B.
     assert feature.loc["A_VS_B", result_cols].isna().all()
     assert feature.loc["C_VS_B", result_cols].notna().all()
+
+
+# The covariate gate reports the fold changes it removes: one warning per affected contrast that names the
+# features, cut off after 100 names, with the complete list at debug level.
+_LOGGER_NAME = "scverse.alphapepttools"
+
+
+@pytest.mark.skipif(not _HAS_INMOOSE, reason="inmoose not installed")
+def test_diff_exp_ebayes_warns_per_contrast_about_suppressed_fold_changes(covariate_three_condition_adata, caplog):
+    """Each contrast that loses fold changes to the covariate gate is reported with their count and feature names."""
+    with caplog.at_level(logging.WARNING, logger=_LOGGER_NAME):
+        tl.diff_exp_ebayes(
+            adata=covariate_three_condition_adata,
+            between_column="group",
+            comparison=(["A", "C"], "B"),
+            categorical_covariate_column="batch",
+        )
+
+    assert "Suppressing 1 of 7 fold changes in A_VS_B" in caplog.text
+    assert "Affected features: a_batch1_b_batch2" in caplog.text
+    assert "C_VS_B" not in caplog.text
+
+
+@pytest.mark.skipif(not _HAS_INMOOSE, reason="inmoose not installed")
+@pytest.mark.parametrize(
+    ("categorical_covariate_column", "a_min_required"),
+    [
+        (None, None),  # no covariate -> gate disabled
+        ("batch", 4),  # confounded features have 3 values per condition -> already removed by the replicate gate
+    ],
+)
+def test_diff_exp_ebayes_warns_only_if_covariate_gate_removes_fold_changes(
+    covariate_missingness_adata, categorical_covariate_column, a_min_required, caplog
+):
+    """No warning without a covariate, or when the replicate gate already removes the affected fold changes."""
+    with caplog.at_level(logging.WARNING, logger=_LOGGER_NAME):
+        tl.diff_exp_ebayes(
+            adata=covariate_missingness_adata,
+            between_column="group",
+            comparison=("A", "B"),
+            categorical_covariate_column=categorical_covariate_column,
+            a_min_required=a_min_required,
+        )
+
+    assert "Suppressing" not in caplog.text
+
+
+@pytest.fixture
+def many_confounded_adata():
+    """Groups A/B crossed with batch1/batch2, three samples per cell.
+
+    101 features are observed for A only in batch1 and for B only in batch2, one has no values for A; the remaining ones are complete.
+    """
+    sample_names = [f"s{i}" for i in range(12)]
+    groups = np.repeat(["A", "B"], 6)
+    batches = np.tile(np.repeat(["batch1", "batch2"], 3), 2)
+    feature_names = [*[f"confounded_{i:03d}" for i in range(101)], "missing_in_a", *[f"complete_{i}" for i in range(6)]]
+
+    rng = np.random.default_rng(0)
+    noise_sd = 0.05 + 0.03 * (np.arange(len(feature_names)) % 7)  # varies so residual variances stay heterogeneous
+    values = 20.0 + rng.normal(0, noise_sd, size=(len(sample_names), len(feature_names)))
+    x = pd.DataFrame(values, index=sample_names, columns=feature_names)
+    is_confounded = x.columns.str.startswith("confounded")
+    x.loc[(groups == "A") & (batches == "batch2"), is_confounded] = np.nan
+    x.loc[(groups == "B") & (batches == "batch1"), is_confounded] = np.nan
+    x.loc[groups == "A", "missing_in_a"] = np.nan
+
+    obs = pd.DataFrame({"group": groups, "batch": batches}, index=sample_names)
+    return ad.AnnData(X=x, obs=obs)
+
+
+@pytest.mark.skipif(not _HAS_INMOOSE, reason="inmoose not installed")
+def test_diff_exp_ebayes_names_at_most_100_suppressed_features(many_confounded_adata, caplog):
+    """The warning names 100 suppressed features and points to the debug level, which lists all of them."""
+    with caplog.at_level(logging.DEBUG, logger=_LOGGER_NAME):
+        tl.diff_exp_ebayes(
+            adata=many_confounded_adata,
+            between_column="group",
+            comparison=("A", "B"),
+            categorical_covariate_column="batch",
+        )
+    messages = {record.levelname: record.getMessage() for record in caplog.records}
+
+    # `missing_in_a` has no fold change to lose, so it is neither counted nor named.
+    assert "Suppressing 101 of 108 fold changes in A_VS_B" in messages["WARNING"]
+    assert "missing_in_a" not in caplog.text
+
+    assert "confounded_099 [1 more features, set scverse_misc.logging.config.verbosity = 'debug'" in messages["WARNING"]
+    assert "confounded_100" in messages["DEBUG"]
 
 
 # Every contrast is returned in one frame, separated by the condition_pair column rather than by a
