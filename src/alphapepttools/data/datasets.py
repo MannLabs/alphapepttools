@@ -57,7 +57,8 @@ class StudyData:
 
     View the study metadata:
 
-    >>> study_df = study.df
+    >>> study.df.columns.tolist()
+    ['name', 'url', 'search_engine', 'data_type', 'citation', 'description']
 
     Download the data (not executed here):
 
