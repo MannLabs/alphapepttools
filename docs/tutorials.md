@@ -33,5 +33,7 @@ notebooks/tutorials/tutorial_04_volcanoplot
 notebooks/tutorials/tutorial_05_tmt-data
 notebooks/supplementary/supplementary_02_scalability-demo_PCAn.ipynb
 notebooks/supplementary/supplementary_01_filtering_demo
+notebooks/supplementary/supplementary_03_compare_DE_to_R_limma
+
 
 ```
