@@ -49,4 +49,8 @@ def test_skipped_examples_are_allowed() -> None:
         if skip_count:
             skips_per_module[module_path.relative_to(PACKAGE_DIR).as_posix()] = skip_count
 
-    assert skips_per_module == ALLOWED_SKIPS_PER_MODULE
+    assert skips_per_module == ALLOWED_SKIPS_PER_MODULE, (
+        "The number of skipped examples (`+SKIP`) per module differs from `ALLOWED_SKIPS_PER_MODULE`. "
+        "Remove the skip, or update the list if it is no longer needed or required for a download, "
+        "a local file or an optional dependency."
+    )
