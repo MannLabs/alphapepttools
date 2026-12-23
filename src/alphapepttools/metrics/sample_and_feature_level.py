@@ -7,7 +7,7 @@ import numpy as np
 import pandas as pd
 
 from alphapepttools._layers import _resolve_axis, get_matrix, validate_layer
-from alphapepttools.pp.transform import detect_special_values
+from alphapepttools.pp.transform import _detect_special_values
 
 
 def _store_or_return(
@@ -139,7 +139,7 @@ def number_detected(
     validate_layer(adata, layer)
 
     data = get_matrix(adata, layer)
-    special_values_mask = detect_special_values(data, verbosity=0)
+    special_values_mask = _detect_special_values(data, verbosity=0)
 
     result = np.sum(~special_values_mask, axis=1) if axis == "obs" else np.sum(~special_values_mask, axis=0)
 
@@ -188,7 +188,7 @@ def fraction_complete(
     validate_layer(adata, layer)
 
     data = get_matrix(adata, layer)
-    special_values_mask = detect_special_values(data, verbosity=0)
+    special_values_mask = _detect_special_values(data, verbosity=0)
 
     # Fraction of detected features per feature or observation
     sum_axis = 1 if axis == "obs" else 0
