@@ -59,8 +59,7 @@ class PlotSettings:
 
     Create a custom PlotSettings instance with a higher resolution and thicker lines:
 
-    >>> from alphapepttools.pl.defaults import PlotSettings
-    >>> custom_settings = PlotSettings()
+    >>> custom_settings = defaults.PlotSettings()
     >>> custom_settings.resolution["dpi"] = 600
     >>> custom_settings.linewidths["medium"] = 1.0
 
