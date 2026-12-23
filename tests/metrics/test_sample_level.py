@@ -6,7 +6,7 @@ import pandas as pd
 import pytest
 
 from alphapepttools.metrics import neighborhood_preservation
-from alphapepttools.metrics.imputation_evaluation import (
+from alphapepttools.metrics.sample_level import (
     NEIGHBORHOOD_PRESERVATION_KEY,
     _knn_adjacency,
     _neighborhood_overlap,

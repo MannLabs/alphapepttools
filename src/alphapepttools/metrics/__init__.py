@@ -5,7 +5,6 @@ from .feature_level import (
     pooled_coefficient_of_variation,
     pooled_median_absolute_deviation,
 )
-from .imputation_evaluation import neighborhood_preservation
 from .principal_component_regression import principal_component_regression
 from .sample_and_feature_level import (
     calculate_qc_metrics,
@@ -13,6 +12,7 @@ from .sample_and_feature_level import (
     number_detected,
     total_intensity,
 )
+from .sample_level import neighborhood_preservation
 
 __all__ = [
     "calculate_qc_metrics",
