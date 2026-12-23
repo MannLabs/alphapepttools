@@ -10,6 +10,9 @@ import pandas as pd
 import pytest
 
 import alphapepttools as apt
+from alphapepttools.tl.diff_exp.ebayes import _HAS_INMOOSE
+
+EXAMPLES_REQUIRING_INMOOSE = ["alphapepttools.tl.diff_exp.ebayes.diff_exp_ebayes"]
 
 
 def _example_adata() -> ad.AnnData:
@@ -63,6 +66,10 @@ def _docstring_example_setup(
     if not isinstance(request.node, pytest.DoctestItem):
         yield
         return
+
+    # A `+SKIP` directive would also skip the example where inmoose is installed
+    if request.node.name in EXAMPLES_REQUIRING_INMOOSE and not _HAS_INMOOSE:
+        pytest.skip("inmoose not installed")
 
     doctest_namespace = request.getfixturevalue("doctest_namespace")
     _, ax = plt.subplots()
