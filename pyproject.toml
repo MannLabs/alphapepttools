@@ -206,7 +206,7 @@ ini_options.addopts = [
   "--doctest-modules",
 ]
 ini_options.xfail_strict = true
-ini_options.doctest_optionflags = [ "ELLIPSIS", "NORMALIZE_WHITESPACE", "NUMBER" ]
+ini_options.doctest_optionflags = [ "ELLIPSIS", "NORMALIZE_WHITESPACE" ]
 
 [tool.coverage]
 run.source = [ "alphapepttools" ]

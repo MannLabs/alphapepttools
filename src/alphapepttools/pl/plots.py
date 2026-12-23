@@ -529,9 +529,9 @@ def _get_plot_lims(
     Examples
     --------
     >>> values = np.array([1, 2, 3, -2, -1])
-    >>> left, right = _get_plot_lims(values, 1.1, sym="max")
+    >>> left, right = _get_plot_lims(values, 1.5, sym="max")
     >>> float(left), float(right)
-    (-3.3, 3.3)
+    (-4.5, 4.5)
     >>> left, right = _get_plot_lims(values, 1.1, set_left=0)
     >>> float(left), float(right)
     (0.0, 3.3)
