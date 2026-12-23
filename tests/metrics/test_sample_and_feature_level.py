@@ -2,6 +2,7 @@
 
 import anndata as ad
 import numpy as np
+import pandas as pd
 import pytest
 
 from alphapepttools.metrics.sample_and_feature_level import (
@@ -9,6 +10,7 @@ from alphapepttools.metrics.sample_and_feature_level import (
     calculate_qc_metrics,
     fraction_complete,
     number_detected,
+    special_values,
     total_intensity,
 )
 
@@ -398,3 +400,43 @@ class TestCalculateQCMetrics:
         assert "total_feature_intensity" in qc_adata.var.columns
         assert "num_samples_detected" in qc_adata.var.columns
         assert "fraction_detected_samples" in qc_adata.var.columns
+
+
+class TestSpecialValues:
+    @pytest.fixture
+    def special_values_adata(self) -> ad.AnnData:
+        data = np.array([[np.nan, 0.0, -1.0], [np.inf, -np.inf, 2.5]])
+        return ad.AnnData(X=data, layers={"raw": np.array([[1.0, 0.0, 0.0], [2.0, 3.0, 4.0]])})
+
+    @pytest.mark.parametrize(
+        ("layer", "expected_counts"),
+        [
+            pytest.param(None, [1, 1, 2, 1, 1], id="X"),
+            pytest.param("raw", [0, 2, 0, 0, 0], id="layer"),
+        ],
+    )
+    def test_counts(self, special_values_adata: ad.AnnData, layer: str | None, expected_counts: list[int]) -> None:
+        """Counts per category are returned as a DataFrame; -inf counts as both negative and negative_inf."""
+        expected = pd.DataFrame(
+            {"count": expected_counts},
+            index=pd.Index(["nan", "zero", "negative", "inf", "negative_inf"], name="special_value"),
+        )
+
+        result = special_values(special_values_adata, layer=layer, inplace=False)
+
+        pd.testing.assert_frame_equal(result, expected)
+        assert "metrics" not in special_values_adata.uns
+
+    def test_inplace(self, special_values_adata: ad.AnnData) -> None:
+        """With inplace=True the result is stored in adata.uns and nothing is returned."""
+        expected = special_values(special_values_adata, inplace=False)
+
+        result = special_values(special_values_adata, inplace=True)
+
+        assert result is None
+        pd.testing.assert_frame_equal(special_values_adata.uns["metrics"]["special_values"], expected)
+
+    def test_missing_layer(self, special_values_adata: ad.AnnData) -> None:
+        """A layer that does not exist raises a ValueError."""
+        with pytest.raises(ValueError, match=r"not found in adata\.layers"):
+            special_values(special_values_adata, layer="missing")
