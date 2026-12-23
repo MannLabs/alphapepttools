@@ -947,7 +947,7 @@ class Plots(metaclass=_PlotsRemovedMeta):
         )
 
 
-def layered_plot(
+def layered_plot(  # noqa: C901
     ax: plt.Axes,
     base_config: PlotConfig,
     layers: list[tuple] | None = None,
@@ -1182,6 +1182,12 @@ def layered_plot(
     # Check that no points were left unassigned
     if len(glob_spent_idxs) != len(data):
         raise ValueError("Some data points were not assigned to any layer in the volcano plot.")
+
+    # Layers subset the rows, scatter_kwargs is passed on whole
+    if len(glob_layer_idxs) > 1 and _find_iterable_kwargs(
+        kwargs_dict=base_config.to_kwargs().get("scatter_kwargs", {}), match_length=len(data)
+    ):
+        raise ValueError("scatter_kwargs holds one value per data point, which is not supported together with layers.")
 
     # Plot each layer in reverse order so that the first layer is on top
     for layer_idxs, layer_color, _, layer_kwargs in reversed(glob_layer_idxs):
@@ -1643,7 +1649,7 @@ def scatter(
     if x_column is None and y_column is None:
         raise ValueError("At least one of 'x_column' or 'y_column' must be provided.")
 
-    scatter_kwargs = scatter_kwargs or {}
+    scatter_kwargs = dict(scatter_kwargs or {})  # avoid modifying the dict
     legend_kwargs = legend_kwargs or {}
     figure_kwargs = figure_kwargs or {"figsize": (3, 3)}
 
@@ -1688,8 +1694,8 @@ def scatter(
 
     # Order points by color frequency if needed, so that points that occur only rarely are plotted on top.
     # This solves issues with e.g. plotting 1000 points and coloring 10 of them red, where presumable the red ones should overplot the grey ones but not vice versa.
-    if order == "color_frequency":
-        counts = Counter([str(cv) for cv in color_values])
+    counts = Counter([str(cv) for cv in color_values])
+    if order == "color_frequency" and len(counts) > 1:
         order_indices = np.argsort([counts[str(cv)] for cv in color_values])[::-1]
 
         x_values = x_values[order_indices]

@@ -16,6 +16,7 @@ from alphapepttools.pl.plots import (
     _find_iterable_kwargs,
     drop_nan_coordinate_points,
     label_plot,
+    layered_plot,
     make_scatter_config,
     scatter,
 )
@@ -471,6 +472,49 @@ def test_scatter_requires_one_column(example_data, example_ax):
     _, ax = example_ax
     with pytest.raises(ValueError, match="At least one of 'x_column' or 'y_column'"):
         scatter(data=example_data, ax=ax)
+
+
+def test_scatter_reused_kwargs_dict_keeps_values_on_their_points():
+    # The rare group comes first, so ordering by color frequency has to move its points
+    data = pd.DataFrame(
+        {"x": [1.0, 2.0, 3.0, 4.0, 5.0], "y": [5.0, 4.0, 3.0, 2.0, 1.0], "group": ["b", "b", "a", "a", "a"]}
+    )
+    scatter_kwargs = {"s": 10 * data["x"].to_numpy()}
+
+    _, axm = create_figure(nrows=1, ncols=2)
+    for _ in range(2):
+        ax = axm.next()
+        scatter(data=data, x_column="x", y_column="y", color_map_column="group", ax=ax, scatter_kwargs=scatter_kwargs)
+
+        collection = ax.collections[0]
+        assert collection.get_sizes().tolist() == (10 * collection.get_offsets()[:, 0]).tolist()
+
+
+def test_scatter_single_color_keeps_color_tuple_in_kwargs(example_ax):
+    _, ax = example_ax
+    # Four points and four RGBA channels: the tuple is as long as a per-point array would be
+    data = pd.DataFrame({"x": [1.0, 2.0, 3.0, 4.0], "y": [4.0, 3.0, 2.0, 1.0]})
+    edgecolor = (0.1, 0.2, 0.3, 1.0)
+
+    scatter(data=data, x_column="x", y_column="y", ax=ax, scatter_kwargs={"edgecolors": edgecolor})
+
+    np.testing.assert_allclose(ax.collections[0].get_edgecolors(), [edgecolor])
+
+
+def test_layered_plot_rejects_per_point_scatter_kwargs_with_layers(example_ax):
+    _, ax = example_ax
+    data = pd.DataFrame(
+        {"x": [1.0, 2.0, 3.0, 4.0, 5.0], "y": [5.0, 4.0, 3.0, 2.0, 1.0], "group": ["b", "b", "a", "a", "a"]}
+    )
+    base_config = make_scatter_config(
+        data=data, x_column="x", y_column="y", scatter_kwargs={"edgecolors": ["red", "green", "blue", "black", "grey"]}
+    )
+
+    # A single layer holds every row, so per-point values stay on their points
+    layered_plot(ax=ax, base_config=base_config)
+
+    with pytest.raises(ValueError, match="one value per data point"):
+        layered_plot(ax=ax, base_config=base_config, layers=[("group", "b", "b")], color_dict={"b": "red"})
 
 
 ### Test _array_to_str ###
