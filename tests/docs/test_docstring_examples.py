@@ -18,7 +18,6 @@ SKIP_MARKER = "# doctest: +SKIP"
 ALLOWED_SKIPS_PER_MODULE = {
     "data/datasets.py": 6,
     "io/anndata_factory.py": 4,
-    "io/mulink_reader.py": 7,
     "io/pg_reader.py": 3,
     "io/psm_reader.py": 3,
     "tl/diff_exp/alphaquant_wrapper.py": 4,
