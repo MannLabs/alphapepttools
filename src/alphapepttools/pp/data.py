@@ -603,25 +603,21 @@ def data_index_to_array(
 
     Examples
     --------
-    >>> import pandas as pd
-    >>> import anndata as ad
-    >>> import numpy as np
-    >>>
-    >>> # DataFrame example
+    From a DataFrame:
+
     >>> df = pd.DataFrame({"A": [1, 2, 3]}, index=["row1", "row2", "row3"])
     >>> data_index_to_array(df, "obs")
     array(['row1', 'row2', 'row3'], dtype=object)
     >>> data_index_to_array(df, "var")
     array(['A'], dtype=object)
-    >>>
-    >>> # AnnData example
-    >>> adata = ad.AnnData(np.random.rand(3, 2))
-    >>> adata.obs_names = ["cell1", "cell2", "cell3"]
-    >>> adata.var_names = ["gene1", "gene2"]
+
+    From an AnnData object:
+
     >>> data_index_to_array(adata, "obs")
-    array(['cell1', 'cell2', 'cell3'], dtype=object)
+    array(['sample1', 'sample2', 'sample3', 'sample4', 'sample5', 'sample6'],
+          dtype=object)
     >>> data_index_to_array(adata, "var")
-    array(['gene1', 'gene2'], dtype=object)
+    array(['protein1', 'protein2', 'protein3', 'protein4'], dtype=object)
     """
     if dim_space not in ["obs", "var"]:
         raise ValueError(f"dim_space must be 'obs' or 'var', got '{dim_space}'")
