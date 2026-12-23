@@ -2272,8 +2272,9 @@ def plot_pca(
 
     Examples
     --------
-    Run a PCA on the example data:
+    Run a PCA on the log-transformed example data:
 
+    >>> apt.pp.nanlog(adata_large)
     >>> apt.tl.pca(adata_large)
 
     Basic PCA plot with sample coloring:
@@ -2406,8 +2407,9 @@ def scree_plot(
 
     Examples
     --------
-    Run a PCA on the example data:
+    Run a PCA on the log-transformed example data:
 
+    >>> apt.pp.nanlog(adata_large)
     >>> apt.tl.pca(adata_large)
 
     Basic scree plot:
@@ -2483,8 +2485,9 @@ def plot_pca_loadings(
 
     Examples
     --------
-    Run a PCA on the example data:
+    Run a PCA on the log-transformed example data:
 
+    >>> apt.pp.nanlog(adata_large)
     >>> apt.tl.pca(adata_large)
 
     Basic loadings plot for PC1:
@@ -2586,8 +2589,9 @@ def plot_pca_loadings_2d(
 
     Examples
     --------
-    Run a PCA on the example data:
+    Run a PCA on the log-transformed example data:
 
+    >>> apt.pp.nanlog(adata_large)
     >>> apt.tl.pca(adata_large)
 
     Basic 2D PCA loadings plot:
