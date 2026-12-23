@@ -17,11 +17,11 @@ SKIP_MARKER = re.compile(r"#\s*doctest:.*\+SKIP")
 # Skipped examples are not verified. Only examples that need a download, a local file or an optional dependency
 # may be skipped, extend this list deliberately.
 ALLOWED_SKIPS_PER_MODULE = {
-    "data/datasets.py": 6,
-    "io/anndata_factory.py": 4,
-    "io/pg_reader.py": 3,
-    "io/psm_reader.py": 3,
-    "tl/diff_exp/alphaquant_wrapper.py": 4,
+    "data/datasets.py": 6,  # downloads data
+    "io/anndata_factory.py": 4,  # needs a DIA-NN report
+    "io/pg_reader.py": 3,  # needs search engine output
+    "io/psm_reader.py": 3,  # needs search engine output
+    "tl/diff_exp/alphaquant_wrapper.py": 4,  # needs alphaquant and a precursor report
 }
 
 
