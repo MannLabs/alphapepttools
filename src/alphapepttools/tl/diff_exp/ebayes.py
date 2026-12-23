@@ -15,13 +15,16 @@ try:
 except ModuleNotFoundError:
     _HAS_INMOOSE = False
 
-from alphapepttools._utils import get_matrix, validate_layer
+from alphapepttools._layers import get_matrix, validate_layer
+from alphapepttools._logging import get_logger
 from alphapepttools.tl.defaults import tl_defaults
-from alphapepttools.tl.stats import nan_safe_bh_correction
-from alphapepttools.tl.utils import (
+from alphapepttools.tl.diff_exp._output import (
     determine_max_replicates,
     negative_log10_pvalue,
 )
+from alphapepttools.tl.stats import nan_safe_bh_correction
+
+logger = get_logger()
 
 _METHOD_NAME = "limma_ebayes_inmoose"
 
@@ -573,6 +576,51 @@ def _replicate_gate_mask(
     return keep_mask
 
 
+def _shared_covariate_level_mask(
+    adata: ad.AnnData,
+    between_column: str,
+    a_level: str,
+    b_level: str,
+    categorical_covariate_column: str | None,
+    layer: str | None = None,
+) -> np.ndarray:
+    """Per-feature boolean mask: True where both conditions of a contrast are observed in a common covariate level.
+
+    Parameters
+    ----------
+    adata
+        AnnData object subset to the samples that were fit.
+    between_column
+        Column name in adata.obs containing the contrast levels.
+    a_level
+        The A condition of the contrast.
+    b_level
+        The B condition of the contrast.
+    categorical_covariate_column
+        Column name in adata.obs containing the categorical covariate. If None, the gate is disabled.
+    layer, optional
+        Name of the layer in adata.layers to look up observed values in. If None (default), adata.X is used.
+
+    Returns
+    -------
+    np.ndarray
+        Boolean mask of shape (n_features,). All True if `categorical_covariate_column` is None.
+
+    """
+    if categorical_covariate_column is None:
+        return np.ones(adata.n_vars, dtype=bool)
+
+    observed = ~np.isnan(get_matrix(adata=adata, layer=layer))
+    is_a = (adata.obs[between_column] == a_level).to_numpy()
+    is_b = (adata.obs[between_column] == b_level).to_numpy()
+
+    keep_mask = np.zeros(adata.n_vars, dtype=bool)
+    for covariate_level in adata.obs[categorical_covariate_column].unique():
+        in_level = (adata.obs[categorical_covariate_column] == covariate_level).to_numpy()
+        keep_mask |= observed[is_a & in_level].any(axis=0) & observed[is_b & in_level].any(axis=0)
+    return keep_mask
+
+
 def _standardize_contrast_frame(
     contrast_name: str,
     var_names: pd.Index,
@@ -652,10 +700,15 @@ def diff_exp_ebayes(
     The two conditions in each comparison are referred to positionally as A (comparison[0]) and B (comparison[1]);
     the test is the fold changes are meant to be read A - B, so by changing the order of these conditions, the sign of
     the reported fold change will change. Missingness handling inside this function is limited to gating the reported
-    fold changes: per contrast, a feature's fold change and p-value are suppressed (set to NaN, before FDR correction)
-    unless both conditions have at least the required number of observed values (a_min_required for A and
-    b_min_required for B). All features are still fit and contribute to the eBayes variance prior. Pre-fit
-    completeness filtering, if wanted, is the caller's responsibility and should be done upstream (e.g.
+    fold changes: per contrast, the function only reports a fold change and p-value if both of the following are met:
+
+    - both conditions have at least the required number of observed values (i.e. a_min_required and b_min_required are met) AND
+    - the contrast is observed in a common covariate level, with at least one observed value per condition (i.e. contrast doesn't also capture the difference between two covariate levels)
+
+    For example, with conditions "A" and "B", a covariate "batch" with levels "batch1" and "batch2", and a_min_required and b_min_required set to 3: a feature with three values for A in "batch1" and three values for B in "batch2" will get a NaN fold change. If at least one value of B comes from "batch1" or at least one value of A from "batch2", the fold change is reported.
+
+    All features are still fit and contribute to the eBayes variance prior. Pre-fit
+    completeness filtering, if wanted, should be done upstream (e.g. via
     alphapepttools.pp.filter_data_completeness).
 
     Parameters
@@ -671,7 +724,7 @@ def diff_exp_ebayes(
         (["A1", "A2"], "B"). If the first element is set to "_ALL_", all conditions except B are compared against
         it: ("_ALL_", "B").
     categorical_covariate_column, optional
-        Column name in adata.obs containing a categorical covariate to adjust for, by default None.
+        Column name in adata.obs containing a categorical covariate to adjust for, by default None. Fold changes of contrasts which are not observed in a common covariate level are suppressed to avoid cases where contrast levels coincide with mutually exclusive covariate levels (e.g. "treatment" samples are only present in one batch and "control" samples only in the other).
     a_min_required, optional
         Minimum number of observed values required in the A condition (comparison[0]) of each contrast. Per
         contrast, features with fewer observed values in A have their fold change suppressed (set to NaN).
@@ -827,6 +880,30 @@ def diff_exp_ebayes(
             b_min_required=b_min_required,
             layer=layer,
         )
+        # Covariate gate: suppress the fold change unless both conditions are observed in a common covariate level,
+        # as the contrast cannot be separated from the covariate effect otherwise
+        shares_covariate_level = _shared_covariate_level_mask(
+            adata=adata,
+            between_column=between_column,
+            a_level=a_level,
+            b_level=b_level,
+            categorical_covariate_column=categorical_covariate_column,
+            layer=layer,
+        )
+        # Count only and report fold changes which get removed by this gate and are not already nan
+        suppressed_features = adata.var_names[keep & ~shares_covariate_level & ~np.isnan(log2fc)]
+        if len(suppressed_features) > 0:
+            shown_features = suppressed_features[:100]
+            n_hidden = len(suppressed_features) - len(shown_features)
+            hint = f" [{n_hidden} more features, set scverse_misc.logging.config.verbosity = 'debug' to list all]"
+            names = ", ".join(shown_features) + (hint if n_hidden else "")
+            logger.warning(
+                f"tl.diff_exp_ebayes(): Suppressing {len(suppressed_features)} of {adata.n_vars} fold changes in {contrast_name} because the two conditions are not observed in a common level of '{categorical_covariate_column}'. Affected features: {names}"
+            )
+            logger.debug(
+                f"tl.diff_exp_ebayes(): All features suppressed in {contrast_name}: {', '.join(suppressed_features)}"
+            )
+        keep &= shares_covariate_level
         p_values[~keep] = np.nan
         t_values[~keep] = np.nan
         log2fc[~keep] = np.nan

@@ -71,7 +71,7 @@ def read_psm_table(
         Additional columns to annotate observations in the `adata.obs` table. Can be a single column name or a list of column names.
         Defaults to None.
     **reader_kwargs
-        Keyword arguments passed to :meth:`alphabase.psm_reader.psm_reader_provider.get_reader`
+        Keyword arguments passed to :meth:`alphabase.psm_reader.psm_reader.PSMReaderProvider.get_reader`
 
     Returns
     -------
@@ -106,7 +106,7 @@ def read_psm_table(
 
     See Also
     --------
-    :mod:`alphabase.psm_reader`
+    :mod:`alphabase.psm_reader.psm_reader`
     :func:`alphapepttools.io.list_available_reader`
 
     """
