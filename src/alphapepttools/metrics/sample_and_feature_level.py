@@ -13,6 +13,35 @@ from alphapepttools.pp.transform import _detect_special_values, _special_value_m
 SPECIAL_VALUES_KEY = "special_values"
 
 
+def _store_or_return(
+    adata: ad.AnnData, values: np.ndarray, *, axis: str, column: str, inplace: bool
+) -> pd.DataFrame | None:
+    """Write ``values`` to ``adata.obs``/``adata.var`` or return them as a single-column data frame.
+
+    Parameters
+    ----------
+    adata
+        AnnData object whose ``obs_names``/``var_names`` index the result.
+    values
+        One value per observation (``axis="obs"``) or per feature (``axis="var"``).
+    axis
+        Either ``"obs"`` or ``"var"``.
+    column
+        Column name of the result.
+    inplace
+        If True, store the result in ``adata`` and return None. Otherwise, return it without modifying ``adata``.
+
+    Returns
+    -------
+    None if ``inplace=True``, otherwise a data frame with column ``column`` indexed by ``adata.obs_names`` or ``adata.var_names``
+    """
+    annotation = adata.obs if axis == "obs" else adata.var
+    if inplace:
+        annotation[column] = values
+        return None
+    return pd.DataFrame({column: values}, index=annotation.index.copy())
+
+
 def total_intensity(
     adata: ad.AnnData,
     *,
@@ -21,7 +50,7 @@ def total_intensity(
     features: list[str] | None = None,
     column: str = "total_intensity",
     inplace: bool = True,
-) -> np.ndarray | None:
+) -> pd.DataFrame | None:
     """Calculate sum of intensity per observation or per feature.
 
     Parameters
@@ -43,14 +72,13 @@ def total_intensity(
     column
         Name of the column to add. Default is "total_intensity".
     inplace
-        If True (default), modifies adata inplace and adds the result to adata.obs or adata.var.
-        If False, returns the calculated values without modifying adata.
+        If True (default), adds the result as column `column` to adata.obs or adata.var and returns None.
+        If False, returns the result as a data frame without modifying adata.
 
     Returns
     -------
-    np.ndarray | None
-        If inplace is False, returns the sum values as an array.
-        If inplace is True, modifies adata inplace and returns None.
+    None if `inplace=True`. Otherwise, a :class:`pandas.DataFrame` with the sum values in column `column`,
+    indexed by `adata.obs_names` (`axis="obs"`) or `adata.var_names` (`axis="var"`)
     """
     axis = _resolve_axis(axis)
 
@@ -69,13 +97,7 @@ def total_intensity(
 
     result = np.nansum(data, axis=1) if axis == "obs" else np.nansum(data, axis=0)
 
-    if inplace:
-        if axis == "obs":
-            adata.obs[column] = result
-        else:
-            adata.var[column] = result
-        return None
-    return result
+    return _store_or_return(adata, result, axis=axis, column=column, inplace=inplace)
 
 
 def number_detected(
@@ -85,7 +107,7 @@ def number_detected(
     axis: str | int = "obs",
     column: str = "number_detected",
     inplace: bool = True,
-) -> np.ndarray | None:
+) -> pd.DataFrame | None:
     """Count the number of detected features per observation or detected observations per feature.
 
     A value is considered detected if it is not a special value
@@ -107,14 +129,13 @@ def number_detected(
     column
         Name of the column to add. Default is "number_detected".
     inplace
-        If True (default), modifies adata inplace and adds the result to adata.obs or adata.var.
-        If False, returns the calculated values without modifying adata.
+        If True (default), adds the result as column `column` to adata.obs or adata.var and returns None.
+        If False, returns the result as a data frame without modifying adata.
 
     Returns
     -------
-    np.ndarray | None
-        If inplace is False, returns the count values as an array.
-        If inplace is True, modifies adata inplace and returns None.
+    None if `inplace=True`. Otherwise, a :class:`pandas.DataFrame` with the count values in column `column`,
+    indexed by `adata.obs_names` (`axis="obs"`) or `adata.var_names` (`axis="var"`)
     """
     axis = _resolve_axis(axis)
 
@@ -125,13 +146,7 @@ def number_detected(
 
     result = np.sum(~special_values_mask, axis=1) if axis == "obs" else np.sum(~special_values_mask, axis=0)
 
-    if inplace:
-        if axis == "obs":
-            adata.obs[column] = result
-        else:
-            adata.var[column] = result
-        return None
-    return result
+    return _store_or_return(adata, result, axis=axis, column=column, inplace=inplace)
 
 
 def fraction_complete(
@@ -141,7 +156,7 @@ def fraction_complete(
     axis: str | int = "obs",
     column: str = "fraction_complete",
     inplace: bool = True,
-) -> np.ndarray | None:
+) -> pd.DataFrame | None:
     """Calculate the fraction of detected values per observation or per feature.
 
     A value is considered detected if it is not a special value
@@ -163,14 +178,13 @@ def fraction_complete(
     column
         Name of the column to add. Default is "fraction_complete".
     inplace
-        If True (default), modifies adata inplace and adds the result to adata.obs or adata.var.
-        If False, returns the calculated values without modifying adata.
+        If True (default), adds the result as column `column` to adata.obs or adata.var and returns None.
+        If False, returns the result as a data frame without modifying adata.
 
     Returns
     -------
-    np.ndarray | None
-        If inplace is False, returns the fraction values as an array.
-        If inplace is True, modifies adata inplace and returns None.
+    None if `inplace=True`. Otherwise, a :class:`pandas.DataFrame` with the fraction values in column `column`,
+    indexed by `adata.obs_names` (`axis="obs"`) or `adata.var_names` (`axis="var"`)
     """
     axis = _resolve_axis(axis)
 
@@ -183,13 +197,7 @@ def fraction_complete(
     sum_axis = 1 if axis == "obs" else 0
     result = np.mean(~special_values_mask, axis=sum_axis)
 
-    if inplace:
-        if axis == "obs":
-            adata.obs[column] = result
-        else:
-            adata.var[column] = result
-        return None
-    return result
+    return _store_or_return(adata, result, axis=axis, column=column, inplace=inplace)
 
 
 def special_values(

@@ -103,9 +103,8 @@ def warn_future_default(
 ) -> Callable[[Callable[P, R]], Callable[P, R]]:
     """Warn that the default value of a function argument will change
 
-    Emits a warning whenever the decorated function is called without setting `arg` to a value other
-    than its current default. The current default thus acts as a sentinel: the function keeps its legacy
-    behavior for it, and callers silence the warning by passing `arg` explicitly.
+    Emits a warning whenever the decorated function is called without passing `arg`.
+    Callers silence the warning by passing `arg` explicitly, with any value.
 
     Parameters
     ----------
@@ -125,21 +124,21 @@ def warn_future_default(
     .. code-block:: python
 
         @warn_future_default("inplace", Deprecation("0.6.0", "It will change to `True` in version 0.7.0."))
-        def func(adata, *, inplace: bool | None = None): ...
+        def func(adata, *, inplace: bool = False): ...
     """
     warnmsg = f"The default value of the argument {arg} will change in the future."
     if len(msg):
         warnmsg += f" {msg}"
-    warnmsg += f"Pass `{arg}` explicitly to silence this warning."
+    warnmsg += f" Pass `{arg}` explicitly to silence this warning."
 
     def decorator(func: Callable[P, R]) -> Callable[P, R]:
         sig = inspect.signature(func)
-        legacy_default = sig.parameters[arg].default
 
         @functools.wraps(func)
         def wrapper(*args: P.args, **kwargs: P.kwargs) -> R:
-            # Identity rather than membership, so that explicitly passing the sentinel also warns
-            if sig.bind(*args, **kwargs).arguments.get(arg, legacy_default) is legacy_default:
+            # Membership rather than comparison with the default, which can't tell an omitted
+            # argument from one explicitly passed with the default value
+            if arg not in sig.bind(*args, **kwargs).arguments:
                 warnings.warn(warnmsg, category, skip_file_prefixes=(_PACKAGE_DIR,))
             return func(*args, **kwargs)
 
