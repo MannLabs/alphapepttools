@@ -43,7 +43,7 @@ in particular, the [API documentation][].
 
 ## Installation
 
-You need to have Python 3.11 or newer installed on your system (Linux/MacOS/Windows).
+You need to have Python 3.12 or newer installed on your system (Linux/MacOS/Windows).
 If you don't have Python installed, we recommend installing [Mambaforge][].
 
 There are several alternative options to install alphapepttools:
@@ -54,6 +54,16 @@ There are several alternative options to install alphapepttools:
 pip install alphapepttools
 ```
 
+<!-- TODO: Remove once h5py publishes Python 3.15 wheels on PyPI (https://github.com/h5py/h5py/issues/2993) -->
+> [!WARNING]
+> **Python 3.15:** install with
+>
+> ```bash
+> pip install --extra-index-url https://scverse.org/h5py-abi3-index/simple/ alphapepttools
+> ```
+>
+> This works on Linux x86_64, macOS arm64 and Windows. On other platforms, install `h5py` from conda-forge first.
+
 As the package is still under development, consider installing the latest development version with the latest changes, features, and bug fixes:
 
 2. Development version
@@ -62,7 +72,7 @@ As the package is still under development, consider installing the latest develo
 pip install git+https://github.com/MannLabs/alphapepttools.git@main
 ```
 
-For a full list of dependencies, see the dependencies section in the [pyproject.toml](pyproject.toml).
+For a full list of dependencies, see the dependencies section in the [pyproject.toml](https://github.com/MannLabs/alphapepttools/blob/main/pyproject.toml).
 Installation should take less than 5 minutes.
 
 ### Installation extras
@@ -111,7 +121,7 @@ The following labels are used (should be safe-explanatory):
 #### Release a new version
 
 The version number is derived from git tags. Publishing a GitHub release with a `vX.Y.Z` tag builds the package and uploads it to PyPI.
-See [Publishing a release](docs/contributing.md#publishing-a-release) in the contributing guide for step-by-step instructions.
+See [Publishing a release](https://alphapepttools.readthedocs.io/en/latest/contributing.html#publishing-a-release) in the contributing guide for step-by-step instructions.
 
 ## Contact
 

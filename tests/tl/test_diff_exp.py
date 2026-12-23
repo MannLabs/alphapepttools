@@ -1,3 +1,4 @@
+import logging
 from pathlib import Path
 from unittest.mock import patch
 
@@ -26,9 +27,10 @@ from alphapepttools.tl.diff_exp.ebayes import (
     _replicate_gate_mask,
     _resolve_comparison,
     _run_contrasts,
+    _shared_covariate_level_mask,
     _standardize_contrast_frame,
 )
-from alphapepttools.tl.diff_exp.ttest import _standardize_diff_exp_ttest_results
+from alphapepttools.tl.diff_exp.ttest import _standardize_diff_exp_ttest_results, _validate_ttest_inputs
 
 
 @pytest.fixture
@@ -399,7 +401,7 @@ def test_diff_exp_alphaquant():
         assert subset["feature_id"].tolist() == expected_features[level]
 
         # Selecting the expected columns ignores the NaN padding, which is asserted separately above
-        # The tolerances are slightly larger, than for the vanilla ttest, albeit still small, as the package is still in development
+
         pd.testing.assert_frame_equal(
             subset[expected_results[level].columns], expected_results[level], rtol=0.01, atol=1e-6
         )
@@ -435,12 +437,7 @@ def example_adata_ebayes():
 
 @pytest.fixture
 def expected_ebayes_complete_case_df():
-    """Frozen expected values for the B_VS_A comparison on the complete-case feature set.
-
-    The fixture's X4 carries missing values, so these numbers only hold once the adata has been
-    filtered with `filter_data_completeness(max_missing_count=0)`; the eBayes variance prior is
-    estimated from whichever features are present, so the feature set is part of the expectation.
-    """
+    """Frozen expected values for the B_VS_A comparison on the complete-case feature set."""
     return pd.DataFrame(
         {
             "protein": ["X1", "X2", "X3"],
@@ -651,17 +648,8 @@ def test__standardize_alphaquant_results(
 def _inmoose_limma_reference(adata, between_column, comparison):
     """Run the pre-port eBayes chain by calling inmoose.limma directly.
 
-    This is the independent numerical oracle for the numpy reimplementations in
-    `tl.diff_exp.ebayes`: `_nan_lmfit`, `_make_contrasts`, `_run_contrasts` and the topTable
-    equivalent all replaced a limma call that this helper still makes. eBayes moderation itself is
-    shared between the two paths (`_ebayes_moderation` calls `limma.eBayes`), so it is not what is
-    under test here.
-
-    Requires complete (NaN-free) data, which is why callers pre-filter with
-    `filter_data_completeness`. Imports are function-local: patsy only reaches the environment
-    transitively via inmoose, so a module-level import would break collection of this whole file in
-    the non-`full` CI legs. Every caller is gated on `_HAS_INMOOSE`.
-
+    This is the independent numerical reference for the numpy reimplementations in
+    `tl.diff_exp.ebayes`.
     Returns
     -------
     pd.DataFrame
@@ -713,9 +701,8 @@ def test_diff_exp_ebayes_matches_inmoose_limma_reference(
 ):
     """diff_exp_ebayes reproduces a direct inmoose.limma chain on complete data.
 
-    diff_exp_ebayes fits every feature whereas the limma chain cannot handle NaNs at all, so we
-    filter incomplete features upfront (the intended workflow) to give both paths the same feature
-    set and therefore the same eBayes variance prior. The moderated statistics must then agree to
+    Test the numpy reimplementation and the inmoose.limma reference on the same complete feature set,
+    and therefore the same eBayes variance prior. The moderated statistics must then agree to
     numerical precision.
     """
     adata = filter_data_completeness(example_adata_ebayes.copy(), max_missing_count=0, action="drop")
@@ -827,13 +814,7 @@ def test__build_design_matrix_column_order_follows_first_appearance():
 
 
 def test__build_design_matrix_column_set_matches_observed_levels():
-    """The design matrix carries exactly the observed levels, minus the dropped covariate reference.
-
-    The column *set* is the load-bearing part, as opposed to the order: a level missing here leaves
-    its samples without a coefficient to absorb them, which inflates the residual variance of every
-    feature and corrupts the shared eBayes prior -- silently, for a covariate, since covariates never
-    appear in a contrast.
-    """
+    """The design matrix carries exactly the observed levels, minus the dropped covariate reference."""
     obs = pd.DataFrame(
         {
             "group": ["treated", "treated", "ctrl", "ctrl", "ctrl"],
@@ -857,13 +838,7 @@ def test__build_design_matrix_column_set_matches_observed_levels():
 
 @pytest.mark.skipif(not _HAS_INMOOSE, reason="inmoose not installed")
 def test_diff_exp_ebayes_invariant_to_design_matrix_column_order(three_condition_adata):
-    """Results do not depend on the design matrix column order, only on the name-to-index map.
-
-    _one_hot's first-appearance ordering is presentation only: every consumer resolves columns by
-    name through col_info, and the fit itself is column-permutation-equivariant. Reversing the
-    samples flips the first-appearance order of both the condition and the covariate block, and must
-    leave the results untouched.
-    """
+    """Results do not depend on the design matrix column order, only on the name-to-index map."""
     adata = three_condition_adata.copy()
     adata.obs["batch"] = ["p", "q", "r"] * 3  # crossed with group, so the design stays full rank
     permuted = adata[adata.obs_names[::-1]].copy()
@@ -1141,11 +1116,9 @@ def test__run_contrasts_log2fc_correct_under_interspersed_order(interspersed_ada
 
 
 def test__run_contrasts_dead_condition_only_nulls_its_own_contrast(interspersed_adata):
-    """A condition with no fitted coefficient NaNs only the contrasts that involve it.
-
-    The B_VS_A contrast weights C with a zero; that zero must not let C's NaN coefficient
-    (0 * nan = nan) leak into an otherwise complete contrast.
-    """
+    """A condition with no fitted coefficient NaNs only the contrasts that involve it."""
+    # The B_VS_A contrast weights C with a zero; that zero must not let C's NaN coefficient
+    # (0 * nan = nan) leak into an otherwise complete contrast.
     design_matrix, col_info = _build_design_matrix(interspersed_adata, "group")
     fit = _nan_lmfit(interspersed_adata, design_matrix)
     cm = _make_contrasts(interspersed_adata, between_column="group", control_condition="A", control_is=-1)
@@ -1167,12 +1140,7 @@ def test__run_contrasts_dead_condition_only_nulls_its_own_contrast(interspersed_
 # pipeline of tl.diff_exp_ebayes. Instead, we mock the fit and contrast step and check the correct ordering
 # of the results by name, which is what we are guarding against.
 def test_fit_and_contrasts_invariant_to_sample_permutation(example_adata_ebayes):
-    """Permuting the input samples must not change the per-contrast log2fc/variance (matched by name).
-
-    The permutation flips the condition appearance order (B-first to A-first), which reorders the
-    internal design and contrast rows; the named results must nonetheless be identical. This stops
-    before the eBayes step so it runs without inmoose -- the scatter-back is what we are guarding.
-    """
+    """Permuting the input samples must not change the per-contrast log2fc/variance (matched by name)."""
 
     def fit_and_contrasts_by_name(adata):
         design_matrix, col_info = _build_design_matrix(adata, "group")
@@ -1294,9 +1262,7 @@ def confounded_batch_adata():
     """Groups A/B with an unbalanced batch: A is mostly b1, B is mostly b2.
 
     Every feature carries the same true group effect, plus a feature-specific offset on the b2
-    samples. Because batch is unevenly distributed across the groups, the unadjusted group
-    difference measures the group effect plus most of that offset. Values are already additive,
-    so no nanlog is applied.
+    samples.
     """
     sample_names = [f"s{i}" for i in range(8)]
     groups = np.array(["A", "A", "A", "A", "B", "B", "B", "B"])
@@ -1351,15 +1317,196 @@ def test_diff_exp_ebayes_covariate_corrects_confounded_batch(confounded_batch_ad
     assert (adjusted_error < unadjusted_error).all()
 
 
+# Missing values can leave each condition observed in a different covariate level for a single
+# feature. Condition and covariate are then indistinguishable and the contrast is not estimable.
+@pytest.fixture
+def covariate_missingness_adata():
+    """Groups A/B crossed with batch1/batch2, three samples per cell, with missingness tied to batch.
+
+    Four features are named after the samples they are observed in; the remaining ones are complete.
+    """
+    sample_names = [f"s{i}" for i in range(12)]
+    groups = np.repeat(["A", "B"], 6)
+    batches = np.tile(np.repeat(["batch1", "batch2"], 3), 2)
+    is_a = groups == "A"
+    is_batch1 = batches == "batch1"
+
+    observed_samples = {
+        "a_batch1_b_batch2": (is_a & is_batch1) | (~is_a & ~is_batch1),
+        "a_batch2_b_batch1": (is_a & ~is_batch1) | (~is_a & is_batch1),
+        "batch2_only": ~is_batch1,
+        "batch1_only": is_batch1,
+    }
+    observed_samples |= {f"complete_{i}": np.ones(len(sample_names), dtype=bool) for i in range(6)}
+
+    rng = np.random.default_rng(0)
+    features = {}
+    for feature_idx, (name, observed) in enumerate(observed_samples.items()):
+        noise_sd = 0.05 + 0.03 * feature_idx  # varies so residual variances stay heterogeneous
+        values = 20.0 + np.where(is_batch1, 0.0, 1.0) + rng.normal(0, noise_sd, size=len(sample_names))
+        features[name] = np.where(observed, values, np.nan)
+
+    x = pd.DataFrame(features, index=sample_names)
+    obs = pd.DataFrame({"group": groups, "batch": batches}, index=sample_names)
+    return ad.AnnData(X=x, obs=obs)
+
+
+@pytest.mark.skipif(not _HAS_INMOOSE, reason="inmoose not installed")
+def test_diff_exp_ebayes_returns_nan_where_missingness_confounds_covariate(covariate_missingness_adata):
+    """A contrast is NaN where each condition is observed in a different covariate level, and unchanged elsewhere."""
+    results = tl.diff_exp_ebayes(
+        adata=covariate_missingness_adata,
+        between_column="group",
+        comparison=("A", "B"),
+        categorical_covariate_column="batch",
+    )
+
+    confounded = ["a_batch1_b_batch2", "a_batch2_b_batch1"]
+    assert results.loc[confounded, ["log2fc", "p_value", "fdr", "stat"]].isna().all(axis=None)
+
+    # Everywhere else both conditions share a batch, so the fold change is the difference of the observed means.
+    estimable = results.index.difference(confounded)
+    values = covariate_missingness_adata.to_df()
+    is_a = (covariate_missingness_adata.obs["group"] == "A").to_numpy()
+    expected = values[is_a].mean() - values[~is_a].mean()
+    np.testing.assert_allclose(results.loc[estimable, "log2fc"], expected[estimable])
+
+
+# With several conditions, each contrast is gated on its own two conditions: a third condition observed in
+# both covariate levels does not rescue a contrast whose conditions share none.
+@pytest.fixture
+def covariate_three_condition_adata():
+    """Groups A/B/C crossed with batch1/batch2, two samples per cell.
+
+    In the feature `a_batch1_b_batch2`, A is observed only in batch1 and B only in batch2; the remaining ones are complete.
+    """
+    sample_names = [f"s{i}" for i in range(12)]
+    groups = np.repeat(["A", "B", "C"], 4)
+    batches = np.tile(np.repeat(["batch1", "batch2"], 2), 3)
+    feature_names = ["a_batch1_b_batch2", *[f"complete_{i}" for i in range(6)]]
+
+    rng = np.random.default_rng(0)
+    noise_sd = 0.05 + 0.03 * np.arange(len(feature_names))  # varies so residual variances stay heterogeneous
+    values = 20.0 + rng.normal(0, noise_sd, size=(len(sample_names), len(feature_names)))
+    x = pd.DataFrame(values, index=sample_names, columns=feature_names)
+    x.loc[(groups == "A") & (batches == "batch2"), "a_batch1_b_batch2"] = np.nan
+    x.loc[(groups == "B") & (batches == "batch1"), "a_batch1_b_batch2"] = np.nan
+
+    obs = pd.DataFrame({"group": groups, "batch": batches}, index=sample_names)
+    return ad.AnnData(X=x, obs=obs)
+
+
+@pytest.mark.skipif(not _HAS_INMOOSE, reason="inmoose not installed")
+def test_diff_exp_ebayes_returns_nan_only_for_contrasts_without_shared_covariate_level(covariate_three_condition_adata):
+    """A feature is NaN only in the contrasts whose two conditions share no covariate level."""
+    results = tl.diff_exp_ebayes(
+        adata=covariate_three_condition_adata,
+        between_column="group",
+        comparison=(["A", "C"], "B"),
+        categorical_covariate_column="batch",
+    )
+    feature = results.loc["a_batch1_b_batch2"].set_index("condition_pair")
+    result_cols = ["log2fc", "p_value", "fdr", "stat"]
+
+    # A and B share no batch; C is observed in both batches and shares batch2 with B.
+    assert feature.loc["A_VS_B", result_cols].isna().all()
+    assert feature.loc["C_VS_B", result_cols].notna().all()
+
+
+# The covariate gate reports the fold changes it removes: one warning per affected contrast that names the
+# features, cut off after 100 names, with the complete list at debug level.
+_LOGGER_NAME = "scverse.alphapepttools"
+
+
+@pytest.mark.skipif(not _HAS_INMOOSE, reason="inmoose not installed")
+def test_diff_exp_ebayes_warns_per_contrast_about_suppressed_fold_changes(covariate_three_condition_adata, caplog):
+    """Each contrast that loses fold changes to the covariate gate is reported with their count and feature names."""
+    with caplog.at_level(logging.WARNING, logger=_LOGGER_NAME):
+        tl.diff_exp_ebayes(
+            adata=covariate_three_condition_adata,
+            between_column="group",
+            comparison=(["A", "C"], "B"),
+            categorical_covariate_column="batch",
+        )
+
+    assert "Suppressing 1 of 7 fold changes in A_VS_B" in caplog.text
+    assert "Affected features: a_batch1_b_batch2" in caplog.text
+    assert "C_VS_B" not in caplog.text
+
+
+@pytest.mark.skipif(not _HAS_INMOOSE, reason="inmoose not installed")
+@pytest.mark.parametrize(
+    ("categorical_covariate_column", "a_min_required"),
+    [
+        (None, None),  # no covariate -> gate disabled
+        ("batch", 4),  # confounded features have 3 values per condition -> already removed by the replicate gate
+    ],
+)
+def test_diff_exp_ebayes_warns_only_if_covariate_gate_removes_fold_changes(
+    covariate_missingness_adata, categorical_covariate_column, a_min_required, caplog
+):
+    """No warning without a covariate, or when the replicate gate already removes the affected fold changes."""
+    with caplog.at_level(logging.WARNING, logger=_LOGGER_NAME):
+        tl.diff_exp_ebayes(
+            adata=covariate_missingness_adata,
+            between_column="group",
+            comparison=("A", "B"),
+            categorical_covariate_column=categorical_covariate_column,
+            a_min_required=a_min_required,
+        )
+
+    assert "Suppressing" not in caplog.text
+
+
+@pytest.fixture
+def many_confounded_adata():
+    """Groups A/B crossed with batch1/batch2, three samples per cell.
+
+    101 features are observed for A only in batch1 and for B only in batch2, one has no values for A; the remaining ones are complete.
+    """
+    sample_names = [f"s{i}" for i in range(12)]
+    groups = np.repeat(["A", "B"], 6)
+    batches = np.tile(np.repeat(["batch1", "batch2"], 3), 2)
+    feature_names = [*[f"confounded_{i:03d}" for i in range(101)], "missing_in_a", *[f"complete_{i}" for i in range(6)]]
+
+    rng = np.random.default_rng(0)
+    noise_sd = 0.05 + 0.03 * (np.arange(len(feature_names)) % 7)  # varies so residual variances stay heterogeneous
+    values = 20.0 + rng.normal(0, noise_sd, size=(len(sample_names), len(feature_names)))
+    x = pd.DataFrame(values, index=sample_names, columns=feature_names)
+    is_confounded = x.columns.str.startswith("confounded")
+    x.loc[(groups == "A") & (batches == "batch2"), is_confounded] = np.nan
+    x.loc[(groups == "B") & (batches == "batch1"), is_confounded] = np.nan
+    x.loc[groups == "A", "missing_in_a"] = np.nan
+
+    obs = pd.DataFrame({"group": groups, "batch": batches}, index=sample_names)
+    return ad.AnnData(X=x, obs=obs)
+
+
+@pytest.mark.skipif(not _HAS_INMOOSE, reason="inmoose not installed")
+def test_diff_exp_ebayes_names_at_most_100_suppressed_features(many_confounded_adata, caplog):
+    """The warning names 100 suppressed features and points to the debug level, which lists all of them."""
+    with caplog.at_level(logging.DEBUG, logger=_LOGGER_NAME):
+        tl.diff_exp_ebayes(
+            adata=many_confounded_adata,
+            between_column="group",
+            comparison=("A", "B"),
+            categorical_covariate_column="batch",
+        )
+    messages = {record.levelname: record.getMessage() for record in caplog.records}
+
+    # `missing_in_a` has no fold change to lose, so it is neither counted nor named.
+    assert "Suppressing 101 of 108 fold changes in A_VS_B" in messages["WARNING"]
+    assert "missing_in_a" not in caplog.text
+
+    assert "confounded_099 [1 more features, set scverse_misc.logging.config.verbosity = 'debug'" in messages["WARNING"]
+    assert "confounded_100" in messages["DEBUG"]
+
+
 # Every contrast is returned in one frame, separated by the condition_pair column rather than by a
 # dictionary key, so a multi-contrast run must stack cleanly and keep its blocks distinguishable.
 @pytest.fixture
 def three_condition_adata():
-    """Conditions A, B, C (three samples each), with C shifted twice as far from A as B is.
-
-    Each feature scales the shift differently and carries its own noise level, which keeps the
-    residual variances heterogeneous.
-    """
+    """Conditions A, B, C (three samples each), with C shifted twice as far from A as B is."""
     sample_names = [f"s{i}" for i in range(9)]
     groups = np.array(["A", "A", "A", "B", "B", "B", "C", "C", "C"])
 
@@ -1503,6 +1650,57 @@ def test__replicate_gate_mask(gate_mask_adata, a_min_required, b_min_required, e
     np.testing.assert_array_equal(keep, np.array(expected))
 
 
+# The covariate gate mask keeps a feature if one observed value per condition falls into the same covariate
+# level; without a covariate the gate is disabled.
+@pytest.fixture
+def covariate_gate_mask_adata():
+    """Conditions A and B with one sample in each of three batches.
+
+    Features are named after the batches in which both conditions are observed.
+    """
+    x = np.array(
+        [
+            # shared_all, shared_batch2, shared_none
+            [1.0, 1.0, 1.0],  # A, batch1
+            [2.0, 2.0, np.nan],  # A, batch2
+            [3.0, np.nan, np.nan],  # A, batch3
+            [4.0, np.nan, np.nan],  # B, batch1
+            [5.0, 5.0, 5.0],  # B, batch2
+            [6.0, 6.0, 6.0],  # B, batch3
+        ]
+    )
+    obs = pd.DataFrame(
+        {"group": ["A"] * 3 + ["B"] * 3, "batch": ["batch1", "batch2", "batch3"] * 2},
+        index=[f"s{i}" for i in range(6)],
+    )
+    var = pd.DataFrame(index=["shared_all", "shared_batch2", "shared_none"])
+    return ad.AnnData(X=x, obs=obs, var=var)
+
+
+@pytest.mark.parametrize(
+    ("categorical_covariate_column", "expected"),
+    [
+        ("batch", [True, True, False]),  # kept wherever one batch holds a value of each condition
+        (None, [True, True, True]),  # no covariate -> gate disabled, everything kept
+    ],
+)
+@pytest.mark.parametrize("layer", [None, _TEST_LAYER])
+def test__shared_covariate_level_mask(covariate_gate_mask_adata, categorical_covariate_column, expected, layer):
+    """The mask keeps a feature only where both conditions are observed in a common covariate level."""
+    keep = _shared_covariate_level_mask(
+        adata=_move_data_to_layer(adata=covariate_gate_mask_adata, layer=layer),
+        between_column="group",
+        a_level="A",
+        b_level="B",
+        categorical_covariate_column=categorical_covariate_column,
+        layer=layer,
+    )
+
+    assert keep.dtype == bool
+    assert keep.shape == (covariate_gate_mask_adata.n_vars,)
+    np.testing.assert_array_equal(keep, np.array(expected))
+
+
 # Output standardization is the single place the shared diff_exp column contract is applied to the
 # eBayes results, and the only place FDR correction happens.
 _MAX_A_SAMPLES = 4
@@ -1612,3 +1810,42 @@ def test_diff_exp_ebayes_requires_inmoose():
         pytest.raises(ImportError, match="inmoose is required"),
     ):
         tl.diff_exp_ebayes(adata=_abc_adata(), between_column="group", comparison=("B", "A"))
+
+
+### Test _validate_ttest_inputs ###
+
+
+@pytest.fixture
+def simple_ttest_adata():
+    """AnnData with 5 samples of group A and 3 of group B (imbalanced for sample-count tests)."""
+    return ad.AnnData(
+        X=np.random.rand(8, 3),
+        obs=pd.DataFrame(
+            {"condition": ["A"] * 5 + ["B"] * 3},
+            index=[f"s{i}" for i in range(8)],
+        ),
+    )
+
+
+@pytest.mark.parametrize(
+    ("between_column", "comparison", "min_valid_values", "match"),
+    [
+        # missing between_column
+        ("nonexistent", ("A", "B"), 2, "not found in adata.obs"),
+        # comparison is a list, not a tuple
+        ("condition", ["A", "B"], 2, "tuple of exactly two"),
+        # comparison has wrong length
+        ("condition", ("A", "B", "C"), 2, "tuple of exactly two"),
+        # g1 not in available groups
+        ("condition", ("Z", "B"), 2, "Group 'Z' not found"),
+        # g2 not in available groups
+        ("condition", ("A", "Z"), 2, "Group 'Z' not found"),
+        # g1 has too few samples (A=5 < 6)
+        ("condition", ("A", "B"), 6, "Group 'A' has only"),
+        # g2 has too few samples (g1 passes first: A=5≥4, then B=3 < 4)
+        ("condition", ("A", "B"), 4, "Group 'B' has only"),
+    ],
+)
+def test_validate_ttest_inputs_raises(simple_ttest_adata, between_column, comparison, min_valid_values, match):
+    with pytest.raises(ValueError, match=match):
+        _validate_ttest_inputs(simple_ttest_adata, between_column, comparison, min_valid_values=min_valid_values)
