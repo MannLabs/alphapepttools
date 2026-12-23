@@ -42,22 +42,14 @@ def stylize(
     --------
     Apply styling to a single plot:
 
-    .. code-block:: python
-
-        import matplotlib.pyplot as plt
-        import numpy as np
-        from alphapepttools.pl.figure import stylize
-
-        fig, ax = plt.subplots(figsize=(6, 4))
-        stylize(ax)
-
-        x = np.linspace(0, 10, 100)
-        ax.plot(x, np.sin(x), label="sin(x)")
-        ax.plot(x, np.cos(x), label="cos(x)")
-        ax.set_xlabel("X axis")
-        ax.set_ylabel("Y axis")
-        ax.legend()
-        plt.show()
+    >>> fig, ax = plt.subplots(figsize=(6, 4))
+    >>> ax = stylize(ax)
+    >>> x = np.linspace(0, 10, 100)
+    >>> _ = ax.plot(x, np.sin(x), label="sin(x)")
+    >>> _ = ax.plot(x, np.cos(x), label="cos(x)")
+    >>> _ = ax.set_xlabel("X axis")
+    >>> _ = ax.set_ylabel("Y axis")
+    >>> _ = ax.legend()
 
     Notes
     -----
@@ -122,74 +114,45 @@ def label_axes(
     --------
     Label a single plot with title and axis labels:
 
-    .. code-block:: python
-
-        import matplotlib.pyplot as plt
-        import numpy as np
-        from alphapepttools.pl.figure import label_axes
-
-        fig, ax = plt.subplots(figsize=(6, 4))
-
-        x = np.linspace(0, 10, 100)
-        ax.plot(x, np.sin(x))
-
-        label_axes(ax, xlabel="Time (seconds)", ylabel="Amplitude", title="Sine Wave")
-        plt.show()
+    >>> fig, ax = plt.subplots(figsize=(6, 4))
+    >>> x = np.linspace(0, 10, 100)
+    >>> _ = ax.plot(x, np.sin(x))
+    >>> apt.pl.label_axes(ax, xlabel="Time (seconds)", ylabel="Amplitude", title="Sine Wave")
+    >>> ax.get_xlabel(), ax.get_ylabel(), ax.get_title()
+    ('Time (seconds)', 'Amplitude', 'Sine Wave')
 
     Create a multi-panel figure with enumeration:
 
-    .. code-block:: python
+    >>> import string
+    >>> fig, axes = plt.subplots(2, 2, figsize=(10, 8))
+    >>> for i, ax in enumerate(axes.flatten()):
+    ...     _ = ax.plot(x, np.sin(x * (i + 1)))
+    ...     apt.pl.label_axes(
+    ...         ax,
+    ...         xlabel="X values",
+    ...         ylabel="Y values",
+    ...         title=f"Function {i + 1}",
+    ...         enumeration=string.ascii_uppercase[i],
+    ...     )
+    >>> fig.tight_layout()
 
-        import matplotlib.pyplot as plt
-        import numpy as np
-        import string
-        from alphapepttools.pl.figure import label_axes
+    Use a label parser to format computational names, here converting underscore notation to title case:
 
-        fig, axes = plt.subplots(2, 2, figsize=(10, 8))
-        axes = axes.flatten()
-
-        for i, ax in enumerate(axes):
-            x = np.linspace(0, 10, 100)
-            ax.plot(x, np.sin(x * (i + 1)))
-
-            label_axes(
-                ax,
-                xlabel="X values",
-                ylabel="Y values",
-                title=f"Function {i + 1}",
-                enumeration=string.ascii_uppercase[i],
-            )
-
-        plt.tight_layout()
-        plt.show()
-
-    Use a label parser to format computational names:
-
-    .. code-block:: python
-
-        import matplotlib.pyplot as plt
-        from alphapepttools.pl.figure import label_axes
-
-
-        def format_label(label):
-            if label is None:
-                return None
-            # Convert underscore notation to title case
-            return label.replace("_", " ").title()
-
-
-        fig, ax = plt.subplots(figsize=(6, 4))
-        ax.scatter([1, 2, 3], [4, 5, 6])
-
-        label_axes(
-            ax,
-            xlabel="sample_id",
-            ylabel="protein_abundance",
-            title="abundance_distribution",
-            label_parser=format_label,
-        )
-        # Results in: "Sample Id", "Protein Abundance", "Abundance Distribution"
-        plt.show()
+    >>> def format_label(label):
+    ...     if label is None:
+    ...         return None
+    ...     return label.replace("_", " ").title()
+    >>> fig, ax = plt.subplots(figsize=(6, 4))
+    >>> _ = ax.scatter([1, 2, 3], [4, 5, 6])
+    >>> apt.pl.label_axes(
+    ...     ax,
+    ...     xlabel="sample_id",
+    ...     ylabel="protein_abundance",
+    ...     title="abundance_distribution",
+    ...     label_parser=format_label,
+    ... )
+    >>> ax.get_xlabel(), ax.get_ylabel(), ax.get_title()
+    ('Sample Id', 'Protein Abundance', 'Abundance Distribution')
 
     Notes
     -----
@@ -251,28 +214,21 @@ def _indexable_axes(
     --------
     Convert a single axes to 2D array:
 
-    .. code-block:: python
+    >>> fig, ax = plt.subplots()
+    >>> result = _indexable_axes(ax)
+    >>> result.shape
+    (1, 1)
+    >>> result[0, 0] is ax
+    True
 
-        import matplotlib.pyplot as plt
-        from alphapepttools.pl.figure import _indexable_axes
+    Convert a 1D array of axes to a 2D array, which is accessible with consistent 2D indexing:
 
-        fig, ax = plt.subplots()
-        result = _indexable_axes(ax)
-        print(result.shape)  # (1, 1)
-        print(result[0, 0] is ax)  # True
-
-    Convert a 1D list of axes to 2D array:
-
-    .. code-block:: python
-
-        import matplotlib.pyplot as plt
-        from alphapepttools.pl.figure import _indexable_axes
-
-        fig, axes = plt.subplots(1, 3)  # Creates 1D array
-        result = _indexable_axes(axes)
-        print(result.shape)  # (1, 3)
-        # Now accessible with consistent 2D indexing
-        print(result[0, 1])  # Middle subplot
+    >>> fig, axes = plt.subplots(1, 3)
+    >>> result = _indexable_axes(axes)
+    >>> result.shape
+    (1, 3)
+    >>> result[0, 1] is axes[1]
+    True
 
     Notes
     -----
@@ -333,80 +289,50 @@ class AxisManager:
     --------
     Sequential iteration through subplots:
 
-    .. code-block:: python
+    >>> fig, axm = apt.pl.create_figure(1, 2)
+    >>> x = np.linspace(0, 10, 100)
+    >>> ax = axm.next()
+    >>> _ = ax.plot(x, np.sin(x))
+    >>> _ = ax.set_title("Sine Wave")
+    >>> ax = axm.next()
+    >>> _ = ax.plot(x, np.cos(x))
+    >>> _ = ax.set_title("Cosine Wave")
 
-        from alphapepttools.pl.figure import create_figure
-        import numpy as np
+    Mix sequential and indexed access. Use `next()` for the first two plots:
 
-        fig, axm = create_figure(1, 2)
+    >>> fig, axm = apt.pl.create_figure(2, 3)
+    >>> ax = axm.next()
+    >>> _ = ax.plot([1, 2, 3], [1, 4, 9])
+    >>> _ = ax.set_title("Plot 1")
+    >>> ax = axm.next()
+    >>> _ = ax.scatter([1, 2, 3], [2, 4, 6])
+    >>> _ = ax.set_title("Plot 2")
 
-        # First figure
-        ax = axm.next()
-        x = np.linspace(0, 10, 100)
-        ax.plot(x, np.sin(x))
-        ax.set_title("Sine Wave")
+    Skip to a specific position (row 1, column 1) using indexing, then continue with `next()` from there:
 
-        # Second figure
-        ax = axm.next()
-        ax.plot(x, np.cos(x))
-        ax.set_title("Cosine Wave")
-
-        plt.show()
-
-    Mix sequential and indexed access:
-
-    .. code-block:: python
-
-        from alphapepttools.pl.figure import create_figure
-        import numpy as np
-
-        fig, axm = create_figure(2, 3)
-
-        # Use next() for first two plots
-        ax = axm.next()
-        ax.plot([1, 2, 3], [1, 4, 9])
-        ax.set_title("Plot 1")
-
-        ax = axm.next()
-        ax.scatter([1, 2, 3], [2, 4, 6])
-        ax.set_title("Plot 2")
-
-        # Skip to specific position using indexing
-        ax = axm[1, 1]  # Row 1, Column 1
-        ax.bar([1, 2, 3], [3, 2, 1])
-        ax.set_title("Plot at (1,1)")
-
-        # Continue with next() from there
-        ax = axm.next()
-        ax.hist(np.random.randn(100))
-        ax.set_title("Histogram")
-
-        plt.show()
+    >>> ax = axm[1, 1]
+    >>> _ = ax.bar([1, 2, 3], [3, 2, 1])
+    >>> _ = ax.set_title("Plot at (1,1)")
+    >>> ax = axm.next()
+    >>> _ = ax.hist([1, 2, 2, 3, 3, 3])
+    >>> _ = ax.set_title("Histogram")
 
     Process data in a loop with automatic progression:
 
-    .. code-block:: python
-
-        from alphapepttools.pl.figure import create_figure
-        import numpy as np
-
-        fig, axm = create_figure(2, 2)
-
-        datasets = [
-            ("Dataset A", np.random.randn(100)),
-            ("Dataset B", np.random.randn(100) + 2),
-            ("Dataset C", np.random.randn(100) * 2),
-            ("Dataset D", np.random.randn(100) - 1),
-        ]
-
-        for title, data in datasets:
-            ax = axm.next()
-            ax.hist(data, bins=20, alpha=0.7)
-            ax.set_title(title)
-            ax.set_xlabel("Value")
-            ax.set_ylabel("Frequency")
-
-        plt.show()
+    >>> fig, axm = apt.pl.create_figure(2, 2)
+    >>> rng = np.random.default_rng(0)
+    >>> datasets = {
+    ...     "Dataset A": rng.normal(size=100),
+    ...     "Dataset B": rng.normal(size=100) + 2,
+    ...     "Dataset C": rng.normal(size=100) * 2,
+    ...     "Dataset D": rng.normal(size=100) - 1,
+    ... }
+    >>> for title, data in datasets.items():
+    ...     ax = axm.next()
+    ...     _ = ax.hist(data, bins=20, alpha=0.7)
+    ...     _ = ax.set_title(title)
+    ...     _ = ax.set_xlabel("Value")
+    ...     _ = ax.set_ylabel("Frequency")
 
     Notes
     -----
@@ -459,20 +385,18 @@ class AxisManager:
 
         Examples
         --------
-        .. code-block:: python
+        Fill the subplots in a first pass, then reset and add titles in a second pass:
 
-            fig, axm = create_figure(1, 3)
-
-            # First pass
-            for i in range(3):
-                ax = axm.next()
-                ax.plot([1, 2, 3], [i, i + 1, i + 2])
-
-            # Reset and make second pass
-            axm.reset()
-            for i in range(3):
-                ax = axm.next()
-                ax.set_title(f"Plot {i + 1}")
+        >>> fig, axm = apt.pl.create_figure(1, 3)
+        >>> for i in range(3):
+        ...     ax = axm.next()
+        ...     _ = ax.plot([1, 2, 3], [i, i + 1, i + 2])
+        >>> axm.reset()
+        >>> for i in range(3):
+        ...     ax = axm.next()
+        ...     _ = ax.set_title(f"Plot {i + 1}")
+        >>> [ax.get_title() for ax in fig.axes]
+        ['Plot 1', 'Plot 2', 'Plot 3']
 
         """
         self.current_i = 0
@@ -495,17 +419,15 @@ class AxisManager:
 
         Examples
         --------
-        .. code-block:: python
+        Get the first subplot, then the second:
 
-            fig, axm = create_figure(1, 2)
-
-            # Get first subplot
-            ax = axm.next()
-            ax.plot([1, 2, 3], [1, 4, 9])
-
-            # Get second subplot
-            ax = axm.next()
-            ax.scatter([1, 2, 3], [2, 4, 6])
+        >>> fig, axm = apt.pl.create_figure(1, 2)
+        >>> ax = axm.next()
+        >>> _ = ax.plot([1, 2, 3], [1, 4, 9])
+        >>> ax = axm.next()
+        >>> _ = ax.scatter([1, 2, 3], [2, 4, 6])
+        >>> ax is fig.axes[1]
+        True
 
         """
         if self.current_i >= len(self._axs_flat):
@@ -606,31 +528,26 @@ def create_figure(
     --------
     Create a 2x2 grid of subplots:
 
-    .. code-block:: python
-
-        import numpy as np
-        from alphapepttools.pl.figure import create_figure
-
-        fig, axm = create_figure(nrows=2, ncols=2, figsize=(4, 4))
-        x = np.linspace(0, 10, 100)
-        functions = [lambda x: np.sin(x + 1), lambda x: np.sin(x) * 2, lambda x: np.sin(x) + 2, lambda x: np.sin(x) - 2]
-        for i, func in enumerate(functions):
-            ax = axm[i]
-            ax.scatter(x, func(x))
+    >>> x = np.linspace(0, 10, 100)
+    >>> functions = [
+    ...     lambda x: np.sin(x + 1),
+    ...     lambda x: np.sin(x) * 2,
+    ...     lambda x: np.sin(x) + 2,
+    ...     lambda x: np.sin(x) - 2,
+    ... ]
+    >>> fig, axm = apt.pl.create_figure(nrows=2, ncols=2, figsize=(4, 4))
+    >>> for i, func in enumerate(functions):
+    ...     ax = axm[i]
+    ...     _ = ax.scatter(x, func(x))
+    >>> len(fig.axes)
+    4
 
     Create the same plots in a 1x4 layout:
 
-    .. code-block:: python
-
-        import numpy as np
-        from alphapepttools.pl.figure import create_figure
-
-        fig, axm = create_figure(nrows=1, ncols=4, figsize=(8, 2))
-        x = np.linspace(0, 10, 100)
-        functions = [lambda x: np.sin(x + 1), lambda x: np.sin(x) * 2, lambda x: np.sin(x) + 2, lambda x: np.sin(x) - 2]
-        for i, func in enumerate(functions):
-            ax = axm[i]
-            ax.scatter(x, func(x))
+    >>> fig, axm = apt.pl.create_figure(nrows=1, ncols=4, figsize=(8, 2))
+    >>> for i, func in enumerate(functions):
+    ...     ax = axm[i]
+    ...     _ = ax.scatter(x, func(x))
 
     """
     # set global rcParams
@@ -708,27 +625,20 @@ def save_figure(
     --------
     Save a figure with default settings:
 
-    .. code-block:: python
-
-        from alphapepttools.pl.figure import create_figure, save_figure
-        import numpy as np
-
-        fig, axm = create_figure(1, 1)
-        ax = axm.next()
-        ax.plot(np.random.randn(100))
-
-        save_figure(fig, "my_plot.png", "figures/")
+    >>> from pathlib import Path
+    >>> fig, axm = apt.pl.create_figure(1, 1)
+    >>> ax = axm.next()
+    >>> _ = ax.plot([1, 3, 2])
+    >>> apt.pl.save_figure(fig, "my_plot.png", "figures/")
+    >>> Path("figures/my_plot.png").exists()
+    True
 
     Save with custom DPI and transparency:
 
-    .. code-block:: python
-
-        from alphapepttools.pl.figure import create_figure, save_figure
-
-        fig, axm = create_figure(1, 2, figsize=(8, 4))
-        # ... create plots ...
-
-        save_figure(fig, "figure_transparent.pdf", "output/publication/", dpi=600, transparent=True)
+    >>> fig, axm = apt.pl.create_figure(1, 2, figsize=(8, 4))
+    >>> apt.pl.save_figure(fig, "figure_transparent.pdf", "output/publication/", dpi=600, transparent=True)
+    >>> Path("output/publication/figure_transparent.pdf").exists()
+    True
 
     Notes
     -----
