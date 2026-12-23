@@ -35,13 +35,7 @@ def _to_anndata(
 
     Examples
     --------
-    From a numpy array:
-
-    >>> adata = _to_anndata(np.ones((5, 3)))
-    >>> adata.shape
-    (5, 3)
-
-    From a DataFrame with labeled indices:
+    The indices of a DataFrame become the indices of `obs` and `var`:
 
     >>> df = pd.DataFrame(
     ...     np.ones((4, 3)),
