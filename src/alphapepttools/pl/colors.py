@@ -158,7 +158,7 @@ def clip_colormap(
 
     Examples
     --------
-    Clip the devon colormap to avoid very dark colors:
+    Clip the devon colormap to avoid very light colors:
 
     >>> import cmcrameri.cm as cmc
     >>> clipped = clip_colormap(cmc.devon, lowpoint=0, highpoint=0.8)
@@ -695,7 +695,7 @@ class BaseColormaps:
 
         >>> cmap = apt.pl.BaseColormaps.get("diverging")
 
-        Get a clipped colormap to avoid extreme colors, here the sequential colormap with the darkest 20% removed:
+        Get a clipped colormap to avoid extreme colors, here the sequential colormap with the lightest 20% removed:
 
         >>> cmap = apt.pl.BaseColormaps.get("sequential_clipped")
 
