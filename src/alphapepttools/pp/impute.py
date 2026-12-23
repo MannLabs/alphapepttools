@@ -135,11 +135,17 @@ def impute_gaussian(
     --------
     Impute the values in the `.X` matrix:
 
+    >>> int(np.isnan(adata.X).sum())
+    3
     >>> apt.pp.impute_gaussian(adata)
+    >>> int(np.isnan(adata.X).sum())
+    0
 
     Impute data in a specific layer, group-wise based on a categorical column:
 
     >>> apt.pp.impute_gaussian(adata, layer="raw", group_column="condition")
+    >>> int(np.isnan(adata.layers["raw"]).sum())
+    0
     """
     adata = adata if inplace else adata.copy()
 
@@ -404,11 +410,17 @@ def impute_knn(
     --------
     Impute the values in the `.X` matrix:
 
+    >>> int(np.isnan(adata.X).sum())
+    3
     >>> apt.pp.impute_knn(adata)
+    >>> int(np.isnan(adata.X).sum())
+    0
 
     Impute data in a specific layer, group-wise based on a categorical column:
 
     >>> apt.pp.impute_knn(adata, layer="raw", group_column="condition")
+    >>> int(np.isnan(adata.layers["raw"]).sum())
+    0
     """
     adata = adata if inplace else adata.copy()
 
