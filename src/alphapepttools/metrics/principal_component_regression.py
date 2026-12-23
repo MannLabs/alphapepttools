@@ -128,12 +128,12 @@ def principal_component_regression(
     >>> apt.tl.pca(adata_large)
     >>> variance_explained_by_batch = apt.metrics.principal_component_regression(adata_large, covariate="batch")
 
-    With custom PCA keys:
+    With custom PCA keys, e.g. for a PCA on a normalized layer:
 
-    >>> adata_large.layers["layer_batch_corrected"] = adata_large.X.copy()
-    >>> apt.tl.pca(adata_large, layer="layer_batch_corrected", embeddings_name="pca_batch_corrected")
+    >>> adata_large.layers["normalized"] = adata_large.X - np.median(adata_large.X, axis=1, keepdims=True)
+    >>> apt.tl.pca(adata_large, layer="normalized", embeddings_name="pca_normalized")
     >>> variance_explained_by_batch = apt.metrics.principal_component_regression(
-    ...     adata_large, covariate="batch", pca_key="pca_batch_corrected", pca_key_uns="pca_batch_corrected"
+    ...     adata_large, covariate="batch", pca_key="pca_normalized", pca_key_uns="pca_normalized"
     ... )
 
     Notes
