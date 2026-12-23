@@ -245,6 +245,10 @@ def diff_exp_ttest(
 
     Examples
     --------
+    The test expects log-transformed intensities:
+
+    >>> apt.pp.nanlog(adata_large)
+
     Run differential expression t-test between conditions:
 
     >>> ttest_results = apt.tl.diff_exp_ttest(
@@ -259,14 +263,14 @@ def diff_exp_ttest(
 
     >>> significant = ttest_results[ttest_results["fdr"] < 0.05]
 
-    Test a layer instead of adata.X:
+    Test a layer instead of adata.X, here the intensities after subtracting the median of each sample:
 
-    >>> adata_large.layers["log2"] = np.log2(adata_large.X)
+    >>> adata_large.layers["normalized"] = adata_large.X - np.median(adata_large.X, axis=1, keepdims=True)
     >>> ttest_results = apt.tl.diff_exp_ttest(
     ...     adata=adata_large,
     ...     between_column="condition",
     ...     comparison=("treated", "control"),
-    ...     layer="log2",
+    ...     layer="normalized",
     ... )
 
     """

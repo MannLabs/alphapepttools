@@ -703,6 +703,10 @@ def diff_exp_ebayes(
 
     Examples
     --------
+    The test expects log-transformed intensities:
+
+    >>> apt.pp.nanlog(adata_large)
+
     Compare two conditions:
 
     >>> de_results = apt.tl.diff_exp_ebayes(
@@ -738,14 +742,14 @@ def diff_exp_ebayes(
     ['6h_VS_0h', '24h_VS_0h']
     >>> late = de_results[de_results["condition_pair"] == "24h_VS_0h"]
 
-    Test a layer instead of adata.X:
+    Test a layer instead of adata.X, here the intensities after subtracting the median of each sample:
 
-    >>> adata_large.layers["log2"] = np.log2(adata_large.X)
+    >>> adata_large.layers["normalized"] = adata_large.X - np.median(adata_large.X, axis=1, keepdims=True)
     >>> de_results = apt.tl.diff_exp_ebayes(
     ...     adata=adata_large,
     ...     between_column="condition",
     ...     comparison=("treated", "control"),
-    ...     layer="log2",
+    ...     layer="normalized",
     ... )
 
     See Also
