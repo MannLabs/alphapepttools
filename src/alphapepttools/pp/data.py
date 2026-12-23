@@ -842,7 +842,8 @@ def scale_and_center(
     ...     obs=pd.DataFrame(index=["S1", "S2", "S3", "S4"]),
     ...     var=pd.DataFrame(index=["protein1", "protein2"]),
     ... )
-    >>> adata.layers["processed"] = adata.X.copy()
+    >>> for layer in ["processed", "centered", "scaled"]:
+    ...     adata.layers[layer] = adata.X.copy()
     >>> apt.pp.scale_and_center(adata, scaler="standard")
     >>> adata.X.round(2)
     array([[-1.34, -1.34],
@@ -861,7 +862,6 @@ def scale_and_center(
 
     You can selectively center or scale the layer, e.g. only apply median centering:
 
-    >>> adata.layers["centered"] = np.array([[1.0, 10.0], [2.0, 20.0], [3.0, 30.0], [4.0, 40.0]])
     >>> apt.pp.scale_and_center(adata, scaler="robust", center=True, scale=False, layer="centered")
     >>> adata.layers["centered"]
     array([[ -1.5, -15. ],
@@ -871,7 +871,6 @@ def scale_and_center(
 
     Or only scale, without centering:
 
-    >>> adata.layers["scaled"] = np.array([[1.0, 10.0], [2.0, 20.0], [3.0, 30.0], [4.0, 40.0]])
     >>> apt.pp.scale_and_center(adata, scaler="standard", center=False, scale=True, layer="scaled")
     >>> adata.layers["scaled"].round(2)
     array([[0.89, 0.89],
