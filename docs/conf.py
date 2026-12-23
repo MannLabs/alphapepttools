@@ -64,6 +64,10 @@ extensions = [
     *[p.stem for p in (HERE / "extensions").glob("*.py")],
 ]
 
+# Strip doctest prompts and output when copying docstring examples
+copybutton_prompt_text = r">>> |\.\.\. "
+copybutton_prompt_is_regexp = True
+
 autosummary_generate = True
 autodoc_member_order = "groupwise"
 default_role = "literal"

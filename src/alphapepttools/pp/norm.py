@@ -46,25 +46,21 @@ def _total_mean_normalization(data: np.ndarray) -> tuple[np.ndarray, np.ndarray]
     --------
     Each sample has the same total intensity:
 
-    .. code-block:: python
-
-        arr = np.array([[1, 1], [2, 0], [0, 2]])
-        arr_norm, factors = _total_mean_normalization(arr)
-        arr_norm
-        > array([[1., 1.],
-                [2., 0.],
-                [0., 2.]])
-        (arr_norm == arr).all()
-        > True
+    >>> arr = np.array([[1, 1], [2, 0], [0, 2]])
+    >>> arr_norm, factors = _total_mean_normalization(arr)
+    >>> arr_norm
+    array([[1., 1.],
+           [2., 0.],
+           [0., 2.]])
+    >>> np.array_equal(arr_norm, arr)
+    True
 
     Sample 0 has a lower total intensity:
 
-    .. code-block:: python
-
-        arr = np.array([[0.8, 1], [2, 0], [0, 2]])
-        arr_norm, factors = _total_mean_normalization(arr)
-        arr_norm.sum(axis=1)
-        > array([1.93333333, 1.93333333, 1.93333333])
+    >>> arr = np.array([[0.8, 1], [2, 0], [0, 2]])
+    >>> arr_norm, factors = _total_mean_normalization(arr)
+    >>> arr_norm.sum(axis=1)
+    array([1.93333333, 1.93333333, 1.93333333])
     """
     # Compute sample-wise means
     # NaNs are interpreted as zero-values
@@ -94,21 +90,17 @@ def _total_median_normalization(data: np.ndarray) -> tuple[np.ndarray, np.ndarra
     --------
     Each sample has the same total intensity:
 
-    .. code-block:: python
-
-        arr = np.array([[1, 1], [2, 0], [0, 2]])
-        arr_norm, factors = _total_median_normalization(arr)
-        (arr_norm == arr).all()
-        > True
+    >>> arr = np.array([[1, 1], [2, 0], [0, 2]])
+    >>> arr_norm, factors = _total_median_normalization(arr)
+    >>> np.array_equal(arr_norm, arr)
+    True
 
     Sample 0 has a lower total intensity:
 
-    .. code-block:: python
-
-        arr = np.array([[0.8, 1], [2, 0], [0, 3]])
-        arr_norm, factors = _total_median_normalization(arr)
-        arr_norm.sum(axis=1)
-        > array([2., 2., 2.])
+    >>> arr = np.array([[0.8, 1], [2, 0], [0, 3]])
+    >>> arr_norm, factors = _total_median_normalization(arr)
+    >>> arr_norm.sum(axis=1)
+    array([2., 2., 2.])
 
     See Also
     --------
@@ -168,44 +160,39 @@ def normalize(
     --------
     Create an AnnData object with intensity data:
 
-    .. code-block:: python
-
-        adata = ad.AnnData(X=np.array([[0.8, 1.0], [2.0, 0.0], [0.0, 2.0]]))
-        adata.X
-        > array([[0.8, 1.0],
-                [2.0, 0.0],
-                [0.0, 2.0]])
+    >>> adata = ad.AnnData(X=np.array([[0.8, 1.0], [2.0, 0.0], [0.0, 2.0]]))
+    >>> adata.X
+    array([[0.8, 1. ],
+           [2. , 0. ],
+           [0. , 2. ]])
 
     The anndata object gets normalized in place. Per default, the `.X` attribute will be modified:
 
-    .. code-block:: python
+    >>> apt.pp.normalize(adata)
+    >>> adata.X
+    array([[0.85925926, 1.07407407],
+           [1.93333333, 0.        ],
+           [0.        , 1.93333333]])
 
-        normalize(adata)
-        adata.X
-        > array([[0.85925926, 1.07407407],
-                [1.93333333, 0.        ],
-                [0.        , 1.93333333]])
+    Alternatively, we can normalize a different layer and keep `.X` untouched:
 
-    Alternatively, we can normalize a different layer:
-
-    .. code-block:: python
-
-        adata.layers["normalized"] = adata.X.copy()
-        normalize(adata, strategy="total_mean", layer="normalized")
-        adata.X
-        > array([[0.8, 1.0],
-                [2.0, 0.0],
-                [0.0, 2.0]])
-        adata.layers["normalized"]
-        > array([[0.85925926, 1.07407407],
-                [1.93333333, 0.        ],
-                [0.        , 1.93333333]])
+    >>> adata = ad.AnnData(X=np.array([[0.8, 1.0], [2.0, 0.0], [0.0, 2.0]]))
+    >>> adata.layers["normalized"] = adata.X.copy()
+    >>> apt.pp.normalize(adata, strategy="total_mean", layer="normalized")
+    >>> adata.X
+    array([[0.8, 1. ],
+           [2. , 0. ],
+           [0. , 2. ]])
+    >>> adata.layers["normalized"]
+    array([[0.85925926, 1.07407407],
+           [1.93333333, 0.        ],
+           [0.        , 1.93333333]])
 
     Or, with `inplace=False`, we leave `adata` unchanged and return a normalized object:
 
-    .. code-block:: python
-
-        new_adata = normalize(adata, inplace=False)
+    >>> new_adata = apt.pp.normalize(adata, inplace=False)
+    >>> new_adata is adata
+    False
     """
     _validate_strategies(strategy=strategy)
 
