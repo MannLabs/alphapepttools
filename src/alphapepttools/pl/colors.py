@@ -952,7 +952,7 @@ class MappedColormaps:
 
 def invert_color(
     color: tuple | str,
-) -> tuple:
+) -> tuple | str:
     """Invert a color by subtracting RGB values from 1
 
     Inverts the RGB components of a color while preserving the alpha channel.
@@ -967,8 +967,9 @@ def invert_color(
 
     Returns
     -------
-    tuple
-        Inverted color as RGBA tuple with values in [0, 1].
+    tuple | str
+        Inverted color in the same format as input. If input is a tuple, returns
+        RGBA tuple. If input is a string, returns hex string.
 
     Examples
     --------
@@ -994,4 +995,6 @@ def invert_color(
     if isinstance(color, str):
         color = mpl_colors.to_rgba(color)
 
-    return (*tuple(1 - np.array(color[:3])), color[3])  # Preserve alpha channel if present
+    inverted_color = (*tuple(1 - np.array(color[:3])), color[3])  # Preserve alpha channel if present
+
+    return mpl_colors.to_hex(inverted_color, keep_alpha=True) if isinstance(color, str) else inverted_color
