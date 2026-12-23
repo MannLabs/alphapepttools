@@ -37,21 +37,20 @@ def _example_adata() -> ad.AnnData:
 
 def _example_adata_large() -> ad.AnnData:
     """Create the complete dataset that docstring examples use as `adata_large`, e.g. for PCA."""
-    n_samples, n_features = 12, 30
     rng = np.random.default_rng(0)
     return ad.AnnData(
-        X=rng.lognormal(mean=10, size=(n_samples, n_features)),
+        X=rng.lognormal(mean=10, size=(12, 30)),
         obs=pd.DataFrame(
             {
                 "condition": ["control"] * 6 + ["treated"] * 6,
                 "batch": ["A", "B"] * 6,
                 "replicate": ["1", "2", "3"] * 4,
             },
-            index=[f"sample{i}" for i in range(1, n_samples + 1)],
+            index=[f"sample{i}" for i in range(1, 13)],
         ),
         var=pd.DataFrame(
             {"protein_type": ["protein_type_A", "protein_type_B", "protein_type_C"] * 10},
-            index=[f"protein{i}" for i in range(1, n_features + 1)],
+            index=[f"protein{i}" for i in range(1, 31)],
         ),
     )
 
