@@ -4,7 +4,12 @@ import pandas as pd
 import pytest
 
 from alphapepttools.pp import irs, normalize
-from alphapepttools.pp.norm import _total_mean_normalization, _total_median_normalization, _validate_strategies
+from alphapepttools.pp.norm import (
+    _median_normalization,
+    _total_mean_normalization,
+    _total_median_normalization,
+    _validate_strategies,
+)
 
 
 class TestDataFactory:
@@ -19,10 +24,12 @@ class TestDataFactory:
                 "expected_arrays": {
                     "total_mean": np.array([[1.0, 1.0], [2.0, 0.0], [0.0, 2.0]]),
                     "total_median": np.array([[1.0, 1.0], [2.0, 0.0], [0.0, 2.0]]),
+                    "median": np.array([[1.0, 1.0], [2.0, 0.0], [0.0, 2.0]]),
                 },
                 "expected_factors": {
                     "total_mean": np.array([1.0, 1.0, 1.0]),
                     "total_median": np.array([1.0, 1.0, 1.0]),
+                    "median": np.array([1.0, 1.0, 1.0]),
                 },
             },
             "different": {
@@ -30,10 +37,12 @@ class TestDataFactory:
                 "expected_arrays": {
                     "total_mean": np.array([[0.85925926, 1.07407407], [1.93333333, 0.0], [0.0, 1.93333333]]),
                     "total_median": np.array([[0.88888889, 1.11111111], [2.0, 0.0], [0.0, 2.0]]),
+                    "median": np.array([[0.85925926, 1.07407407], [1.93333333, 0.0], [0.0, 1.93333333]]),
                 },
                 "expected_factors": {
                     "total_mean": np.array([1.07407407, 0.96666667, 0.96666667]),
                     "total_median": np.array([1.111111, 1.0, 1.0]),
+                    "median": np.array([1.07407407, 0.96666667, 0.96666667]),
                 },
             },
             "nan": {
@@ -41,10 +50,12 @@ class TestDataFactory:
                 "expected_arrays": {
                     "total_mean": np.array([[0, 1.45], [1.45, 0.0], [1.45, np.nan], [np.nan, 1.45]]),
                     "total_median": np.array([[0.0, 1.5], [1.5, 0.0], [1.5, np.nan], [np.nan, 1.5]]),
+                    "median": np.array([[0.0, 2.15], [2.15, 0.0], [1.075, np.nan], [np.nan, 1.075]]),
                 },
                 "expected_factors": {
                     "total_mean": np.array([1.45, 0.725, 1.8124999, 0.725]),
                     "total_median": np.array([1.5, 0.75, 1.875, 0.75]),
+                    "median": np.array([2.15, 1.075, 1.34375, 0.5375]),
                 },
             },
         }
@@ -76,7 +87,7 @@ def nan_count_data() -> tuple[np.ndarray, np.ndarray, np.ndarray]:
 class TestValidation:
     """Test input validation"""
 
-    @pytest.mark.parametrize("strategy", ["total_mean", "total_median"])
+    @pytest.mark.parametrize("strategy", ["total_mean", "total_median", "median"])
     def test__validate_strategies(self, strategy) -> None:
         # Valid strategy
         _validate_strategies(strategy)
@@ -90,13 +101,17 @@ class TestValidation:
 class TestNormalizationFunctions:
     """Test low-level normalization functions"""
 
-    @pytest.mark.parametrize("strategy", ["total_mean", "total_median"])
+    @pytest.mark.parametrize("strategy", ["total_mean", "total_median", "median"])
     @pytest.mark.parametrize("data_type", ["all_equal", "different", "nan"])
     def test_normalization_function(self, strategy, data_type, test_data_factory) -> None:
         """Test correctness of normalization function"""
         X, expected_arrays, expected_factors = test_data_factory.get_test_data(data_type)
 
-        norm_func = {"total_mean": _total_mean_normalization, "total_median": _total_median_normalization}[strategy]
+        norm_func = {
+            "total_mean": _total_mean_normalization,
+            "total_median": _total_median_normalization,
+            "median": _median_normalization,
+        }[strategy]
 
         norm_array, norm_factors = norm_func(X)
 
@@ -107,7 +122,7 @@ class TestNormalizationFunctions:
 class TestNormalizeFunction:
     """Test the high-level normalize function"""
 
-    @pytest.mark.parametrize("strategy", ["total_mean", "total_median"])
+    @pytest.mark.parametrize("strategy", ["total_mean", "total_median", "median"])
     @pytest.mark.parametrize("data_type", ["all_equal", "different", "nan"])
     def test_normalize_function_default(self, strategy, data_type, test_data_factory) -> None:
         X, expected_arrays, _ = test_data_factory.get_test_data(data_type)
@@ -118,7 +133,7 @@ class TestNormalizeFunction:
         assert len(adata.obs.columns) == 0
         assert [k for k in adata.layers if k is not None] == []
 
-    @pytest.mark.parametrize("strategy", ["total_mean", "total_median"])
+    @pytest.mark.parametrize("strategy", ["total_mean", "total_median", "median"])
     @pytest.mark.parametrize("data_type", ["all_equal", "different", "nan"])
     def test_normalize_function_group_column(self, strategy, data_type, test_data_factory) -> None:
         """Test that groupwise normalization works"""
@@ -145,7 +160,7 @@ class TestNormalizeFunction:
         assert np.allclose(adata.X, expected_result, atol=1e-6, equal_nan=True)
         assert np.allclose(adata.obs["norm_factors"], expected_factors_tiled, atol=1e-6, equal_nan=True)
 
-    @pytest.mark.parametrize("strategy", ["total_mean", "total_median"])
+    @pytest.mark.parametrize("strategy", ["total_mean", "total_median", "median"])
     @pytest.mark.parametrize("data_type", ["all_equal", "different", "nan"])
     def test_normalize_function_key_added(self, strategy, data_type, test_data_factory) -> None:
         X, expected_arrays, _ = test_data_factory.get_test_data(data_type)
@@ -158,7 +173,7 @@ class TestNormalizeFunction:
 
     @pytest.mark.parametrize("inplace", [True, False])
     @pytest.mark.parametrize("layer", [None, "new_layer", "different_layer"])
-    @pytest.mark.parametrize("strategy", ["total_mean", "total_median"])
+    @pytest.mark.parametrize("strategy", ["total_mean", "total_median", "median"])
     def test_normalize_function_layer_operations(
         self,
         strategy: str,

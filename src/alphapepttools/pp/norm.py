@@ -11,7 +11,7 @@ from alphapepttools._layers import get_matrix
 
 from ._validation import _raise_on_missing_value, _raise_on_nan_values
 
-STRATEGIES = ["total_mean", "total_median"]
+STRATEGIES = ["total_mean", "total_median", "median"]
 
 
 def _validate_strategies(strategy: str) -> None:
@@ -40,7 +40,7 @@ def _total_mean_normalization(data: np.ndarray) -> tuple[np.ndarray, np.ndarray]
     Parameters
     ----------
     data
-        Count data of shape (samples, features)
+        Intensity data of shape (samples, features)
 
     Examples
     --------
@@ -83,7 +83,7 @@ def _total_median_normalization(data: np.ndarray) -> tuple[np.ndarray, np.ndarra
     Parameters
     ----------
     data
-        Count data of shape (samples, features)
+        Intensity data of shape (samples, features)
 
     Returns
     -------
@@ -122,31 +122,68 @@ def _total_median_normalization(data: np.ndarray) -> tuple[np.ndarray, np.ndarra
     return data * norm_factors.reshape(-1, 1), norm_factors
 
 
+def _median_normalization(data: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Scale based on sample-wise median intensities
+
+    Normalizes intensities so that the median intensity of each sample is equal
+    across all samples, specifically equal to the mean of median intensities across samples.
+
+    Parameters
+    ----------
+    data
+        Intensity data of shape (samples, features)
+
+    Returns
+    -------
+    tuple[np.ndarray, np.ndarray]
+        Tuple of normalized data and scaling factors
+
+    References
+    ----------
+    - :cite:p:`Arend.2025` Arend, L. et al. Systematic evaluation of normalization approaches in tandem mass tag and label-free protein
+      quantification data using PRONE. *Briefings in Bioinformatics*, 26, bbaf201 (2025).
+    """
+    median_intensities = np.nanmedian(data, axis=1)
+    norm_factors = np.nanmean(median_intensities) / median_intensities
+
+    return data * norm_factors.reshape(-1, 1), norm_factors
+
+
 @deprecated_copy(since="0.5.0", removed_in="0.6.0")
 def normalize(
     adata: ad.AnnData,
     layer: str | None = None,
-    strategy: Literal["total_mean", "total_median"] = "total_mean",
+    strategy: Literal["total_mean", "total_median", "median"] = "total_mean",
     group_column: str | None = None,
     key_added: str | None = None,
     *,
     inplace: bool = True,
 ) -> ad.AnnData | None:
-    """Normalize measured counts per sample
+    """Normalize measured intensities per sample
+
+    Multiplies all intensities by a sample-specific scaling factor to make samples comparable.
+    All strategies assume that differences in overall intensity between samples are technical
+    (e.g. due to unequal loading amounts) and that the overall summed protein abundance stays constant.
+
+    Expects linear-scale intensities, with missing values encoded as `NaN`.
 
     Parameters
     ----------
     adata
-        Count data
+        Intensity data
     layer:
         Layer that will be normalized. If `None` uses `anndata.AnnData.X`
     strategy
         Normalization strategy
 
-            - *total_mean* The intensity of each feature is adjusted by a normalizing factor so that the
-              total sample intensity is equal to the mean of the total sample intensities across all samples
-            - *total_median* The intensity of each feature is adjusted by a normalizing factor so that the
-              total sample intensity is equal to the median of the total sample intensities across all samples
+            - *total_mean* The intensity of each feature is adjusted by a sample-wise normalizing factor so that the
+              total sample intensity is equal to the mean of the total sample intensities across all samples.
+            - *total_median* The intensity of each feature is adjusted by a sample-wise normalizing factor so that the
+              total sample intensity is equal to the median of the total sample intensities across all samples.
+            - *median* The intensity of each feature is adjusted by a sample-wise normalizing factor so that the
+              median sample intensity is equal to the mean of the median sample intensities across all samples.
+              This is useful if few proteins dominate the total intensity, e.g. in neat plasma studies.
+
     group_column
         Column name in `adata.obs` defining groups for group-wise normalization.
         If `None` (default), computes statistics across all samples.
@@ -213,7 +250,13 @@ def normalize(
 
     data = get_matrix(adata, layer)
 
-    norm_func = _total_mean_normalization if strategy == "total_mean" else _total_median_normalization
+    match strategy:
+        case "total_mean":
+            norm_func = _total_mean_normalization
+        case "total_median":
+            norm_func = _total_median_normalization
+        case "median":
+            norm_func = _median_normalization
 
     if group_column is None:
         normalized_data, norm_factors = norm_func(data)
