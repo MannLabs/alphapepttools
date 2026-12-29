@@ -67,7 +67,9 @@
     metrics.calculate_qc_metrics
     metrics.fraction_complete
     metrics.number_detected
+    metrics.special_values
     metrics.total_intensity
+    metrics.neighborhood_preservation
 
 ```
 

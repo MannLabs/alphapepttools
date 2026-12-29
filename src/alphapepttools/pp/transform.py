@@ -14,6 +14,37 @@ from alphapepttools._logging import get_logger
 logger = get_logger()
 
 
+def _special_value_masks(data: np.ndarray) -> dict[str, np.ndarray]:
+    """Compute one boolean mask per category of special values.
+
+    Parameters
+    ----------
+    data
+        Input data to check for special values.
+
+    Returns
+    -------
+    Mapping from special value category (``nan``, ``zero``, ``negative``, ``inf``, ``negative_inf``) to a
+    boolean mask of the same shape as `data`. Categories can overlap, e.g. ``-inf`` is both ``negative`` and
+    ``negative_inf``.
+
+    Raises
+    ------
+    TypeError
+        If `data` is not a `numpy.ndarray`.
+    """
+    if not isinstance(data, np.ndarray):
+        raise TypeError("Input data must be a numpy.ndarray.")
+
+    return {
+        "nan": np.isnan(data),
+        "zero": data == 0,
+        "negative": data < 0,
+        "inf": data == np.inf,
+        "negative_inf": data == -np.inf,
+    }
+
+
 def _detect_special_values(
     data: np.ndarray,
     verbosity: int = 0,
@@ -67,16 +98,7 @@ def _detect_special_values(
         # Logs warnings about found special values
 
     """
-    if not isinstance(data, np.ndarray):
-        raise TypeError("Input data must be a numpy.ndarray.")
-
-    special_values = {}
-
-    special_values["nan"] = np.isnan(data)
-    special_values["zero"] = data == 0
-    special_values["negative"] = data < 0
-    special_values["inf"] = data == np.inf
-    special_values["negative_inf"] = data == -np.inf
+    special_values = _special_value_masks(data)
 
     special_values_mask = np.zeros_like(data, dtype=bool)
     for parameter, status in special_values.items():
@@ -138,7 +160,7 @@ def detect_special_values(
     """
     warnings.warn(
         "`detect_special_values` is deprecated since version 0.6.0 and will be removed in version 0.7.0. "
-        "Use `alphapepttools.pp.drop_special_values` instead.",
+        "Use `alphapepttools.pp.drop_special_values` to remove special values and `alphapepttools.metrics.special_values` to count special values.",
         FutureWarning,
         stacklevel=2,
     )

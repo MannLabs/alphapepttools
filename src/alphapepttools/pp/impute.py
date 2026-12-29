@@ -357,7 +357,7 @@ def impute_knn(
     inplace: bool = True,
     **kwargs,
 ) -> ad.AnnData | None:
-    """Impute missing values using median imputation
+    """Impute missing values using k-nearest neighbors (knn) imputation
 
     Replace missing (NaN) values for each feature in the data matrix with the estimate based on non-missing
     values in the k nearest observations. Can perform global imputation using all samples or group-wise imputation
