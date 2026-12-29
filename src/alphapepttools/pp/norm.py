@@ -40,7 +40,7 @@ def _total_mean_normalization(data: np.ndarray) -> tuple[np.ndarray, np.ndarray]
     Parameters
     ----------
     data
-        Count data of shape (samples, features)
+        Intensity data of shape (samples, features)
 
     Examples
     --------
@@ -83,7 +83,7 @@ def _total_median_normalization(data: np.ndarray) -> tuple[np.ndarray, np.ndarra
     Parameters
     ----------
     data
-        Count data of shape (samples, features)
+        Intensity data of shape (samples, features)
 
     Returns
     -------
@@ -131,7 +131,7 @@ def _median_normalization(data: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     Parameters
     ----------
     data
-        Count data of shape (samples, features)
+        Intensity data of shape (samples, features)
 
     Returns
     -------
@@ -153,7 +153,7 @@ def _median_normalization(data: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
 def normalize(
     adata: ad.AnnData,
     layer: str | None = None,
-    strategy: Literal["total_mean", "total_median"] = "total_mean",
+    strategy: Literal["total_mean", "total_median", "median"] = "total_mean",
     group_column: str | None = None,
     key_added: str | None = None,
     *,
@@ -161,10 +161,14 @@ def normalize(
 ) -> ad.AnnData | None:
     """Normalize measured intensities per sample
 
+    Normalize measured intensities, assuming equivalent loading amounts of the sample.
+    The intensities are shifted with a sample-specific scale factor that makes them comparable.
+    All methods expect raw intensities.
+
     Parameters
     ----------
     adata
-        Count data
+        Intensity data
     layer:
         Layer that will be normalized. If `None` uses `anndata.AnnData.X`
     strategy
