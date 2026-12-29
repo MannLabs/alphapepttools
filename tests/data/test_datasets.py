@@ -5,7 +5,14 @@ import pandas as pd
 import pytest
 import yaml
 
-from alphapepttools.data.datasets import StudyCollection, StudyData, available_data, get_data, study_collection
+from alphapepttools.data.datasets import (
+    DATA_DIR_ENV_VAR,
+    StudyCollection,
+    StudyData,
+    available_data,
+    get_data,
+    study_collection,
+)
 
 
 @pytest.fixture
@@ -210,6 +217,53 @@ def test_get_data_should_download_from_correct_study(tmp_path) -> None:
     # then
     assert result == expected_path
     mock_downloader.download.assert_called_once()
+
+
+def test_get_data_defaults_to_env_var_dir(tmp_path, monkeypatch) -> None:
+    """Test that get_data falls back to a study-specific directory below the one given by the environment variable."""
+    # given
+    monkeypatch.setenv(DATA_DIR_ENV_VAR, str(tmp_path))
+    mock_downloader = Mock()
+    mock_downloader.download.return_value = tmp_path / "data.tsv"
+
+    # when
+    with patch("alphapepttools.data.datasets.DataShareDownloader", return_value=mock_downloader) as mock_class:
+        get_data("bader2020_pg_alphadia")
+
+    # then
+    assert mock_class.call_args.kwargs["output_dir"] == tmp_path / "bader2020_pg_alphadia"
+
+
+def test_get_data_defaults_to_cwd(tmp_path, monkeypatch) -> None:
+    """Test that get_data falls back to a study-specific directory below the current working directory."""
+    # given
+    monkeypatch.delenv(DATA_DIR_ENV_VAR, raising=False)
+    monkeypatch.chdir(tmp_path)
+    mock_downloader = Mock()
+    mock_downloader.download.return_value = tmp_path / "data.tsv"
+
+    # when
+    with patch("alphapepttools.data.datasets.DataShareDownloader", return_value=mock_downloader) as mock_class:
+        get_data("bader2020_pg_alphadia")
+
+    # then
+    assert mock_class.call_args.kwargs["output_dir"] == Path.cwd() / "bader2020_pg_alphadia"
+
+
+def test_get_data_output_dir_overrides_env_var(tmp_path, monkeypatch) -> None:
+    """Test that an explicit output_dir takes precedence over the environment variable."""
+    # given
+    monkeypatch.setenv(DATA_DIR_ENV_VAR, str(tmp_path / "from_env"))
+    output_dir = tmp_path / "explicit"
+    mock_downloader = Mock()
+    mock_downloader.download.return_value = output_dir / "data.tsv"
+
+    # when
+    with patch("alphapepttools.data.datasets.DataShareDownloader", return_value=mock_downloader) as mock_class:
+        get_data("bader2020_pg_alphadia", output_dir)
+
+    # then
+    assert mock_class.call_args.kwargs["output_dir"] == output_dir
 
 
 def test_get_data_should_raise_keyerror_when_study_not_found() -> None:

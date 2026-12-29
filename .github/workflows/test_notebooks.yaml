@@ -45,6 +45,7 @@ jobs:
     env:
       OS: ${{ matrix.os }}
       PYTHON: ${{ matrix.python }}
+      ALPHAPEPTTOOLS_DATA_DIR: ${{ github.workspace }}/notebook_data
 
     steps:
       - uses: actions/checkout@v7.0.1
@@ -73,6 +74,14 @@ jobs:
           else
             pip install ${{ matrix.pip-flags }} ".[dev,test]"
           fi
+      - name: Cache notebook data
+        uses: actions/cache@v6
+        with:
+          path: ${{ env.ALPHAPEPTTOOLS_DATA_DIR }}
+          key: notebook-data-${{ hashFiles('src/alphapepttools/data/datasets.yaml', 'tests/prefetch_notebook_data.py') }}
+      - name: Download notebook data
+        run: |
+          python tests/prefetch_notebook_data.py
       - name: Test notebooks
         run: |
           cd tests
