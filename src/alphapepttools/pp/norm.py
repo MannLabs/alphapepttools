@@ -161,9 +161,11 @@ def normalize(
 ) -> ad.AnnData | None:
     """Normalize measured intensities per sample
 
-    Normalize measured intensities, assuming equivalent loading amounts of the sample.
-    The intensities are shifted with a sample-specific scale factor that makes them comparable.
-    All methods expect raw intensities.
+    Multiplies all intensities by a sample-specific scaling factor to make samples comparable.
+    All strategies assume that differences in overall intensity between samples are technical
+    (e.g. due to unequal loading amounts) and that the overall summed protein abundance stays constant.
+
+    Expects linear-scale intensities, with missing values encoded as `NaN`.
 
     Parameters
     ----------
