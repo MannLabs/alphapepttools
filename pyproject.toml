@@ -200,11 +200,13 @@ rules.unresolved-import = "ignore"
 rules.unsupported-operator = "ignore"
 
 [tool.pytest]
-ini_options.testpaths = [ "tests" ]
+ini_options.testpaths = [ "tests", "src" ]
 ini_options.addopts = [
   "--import-mode=importlib", # allow using test files with same name
+  "--doctest-modules",
 ]
 ini_options.xfail_strict = true
+ini_options.doctest_optionflags = [ "ELLIPSIS", "NORMALIZE_WHITESPACE", "NUMBER" ]
 
 [tool.coverage]
 run.source = [ "alphapepttools" ]
